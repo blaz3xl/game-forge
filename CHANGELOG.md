@@ -9,6 +9,7 @@
 **Why some of it still looked polygonal and misshapen, and what was done about it** ([dense.md](skills/game-forge/references/dense.md)): first a dense model with its folds, thickness, seams and cracks; then a light one with the same outline; the relief of the first laid on the second; and the colour comes out of that relief.
 
 New:
+- **Sculpted relief**, the ordinary way for realistic, painted and dark styles: `views` draws the smooth grey model, the painter gives it back as a master sculptor's clay, `carve` measures the height out of it and lays it on the model. Few triangles, and the light finds every vein, nail and crack. numpy alone, about half a minute a picture; `carve --surface` for matter that is repeated ([dense.md](skills/game-forge/references/dense.md)).
 - **`/game-forge:make`, one thing quickly**, in three showings: its pictures; the model in grey, already moving with real clips, to be turned in 3D; and the same, painted. The fine work comes after you like it, not before.
 - **Anime as a road of its own** ([cel.md](skills/game-forge/references/cel.md)): large eyes that lie on the face, hair in thick pointed locks, a dark line, and two tones of shade that the game works out by itself. `look --cel` draws it so, and the page of the trial too.
 - **Four sheets for whatever has a body**: turnaround, large head, attitudes and hands. `beside` puts the clay under each of them, in the same views and attitudes, for one look before it moves.
