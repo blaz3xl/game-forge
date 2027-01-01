@@ -1,6 +1,7 @@
 """python3 -m unittest discover tests   (Pillow is needed only where a picture is opened)"""
 import contextlib
 import http.client
+import importlib.util
 import io
 import json
 import math
@@ -21,6 +22,8 @@ sys.path.insert(0, str(SKILL / 'scripts'))
 
 from forge import pages, painters, plan, shape, start, stone, ways
 from forge.memory import Memory
+
+PILLOW = unittest.skipUnless(importlib.util.find_spec('PIL'), 'no Pillow')
 
 
 def run(*args, cwd, fine=True):
@@ -216,7 +219,7 @@ class Bones(unittest.TestCase):
         self.assertIn('1 January 2027', text)
 
     def test_mixamo_never_for_the_browser(self):
-        has = {'system': 'Linux', 'blender': True, 'card_gb': 24, 'node': True}; things = [{'id': 'a', 'kind': 'person'}]
+        has = {'system': 'Linux', 'card_gb': 24, 'node': True}; things = [{'id': 'a', 'kind': 'person'}]
         self.assertNotIn('mixamo', dict(ways.choose(things, {'engine': 'three.js', 'family': 'toon'}, has))); self.assertIn('mixamo', dict(ways.choose(things, {'engine': 'Unity', 'family': 'toon'}, has)))
 
 
@@ -576,7 +579,7 @@ class Stone(unittest.TestCase):
 
 
 class Dense(unittest.TestCase):
-    """What the dense model is made of. The shapes need numpy only; cloth, sheet and baking need Blender."""
+    """What the dense model is made of, the light one that comes from it, its picture, and what is painted on it. Only numpy is needed."""
     def setUp(self):
         try: import numpy
         except ImportError: self.skipTest('no numpy')
@@ -605,26 +608,129 @@ class Dense(unittest.TestCase):
             for fine in (False, .0007):
                 h = f(p, n, None, fine, 1); self.assertTrue(np.isfinite(h).all(), name); self.assertGreater(h.std(), 1e-6, name); self.assertLess(abs(h).max(), .01, name); self.assertFalse(np.allclose(h, f(p, n, None, fine, 2)), name)
 
-    def test_in_blender_from_the_field_to_the_baked_file(self):
-        from forge import workshop
-        if os.environ.get('NO_BLENDER') or not (b := workshop.blender()): self.skipTest('no Blender')
+    # --- the way from the dense one to the file, in plain Python -----------------------------------------------------------------------
+    def pear(self, cell=.004):
+        d = self.d; return d.grow(d.melt(.02, d.ball((0, .1, 0), .06), d.limb((0, .1, 0), (0, .2, 0), .03, .02)), (-.1, 0, -.1), (.1, .25, .1), cell, 'pear', 'leather')
+
+    def quiet(self, f, *a, **k):
+        with contextlib.redirect_stdout(io.StringIO()) as s: got = f(*a, **k)
+        return got, s.getvalue()
+
+    def test_a_field_becomes_a_closed_even_skin(self):
+        p = self.pear(); self.closed(p); self.assertTrue((p.f >= 0).all()); self.assertLess(self.np.abs(self.np.linalg.norm(p.v[p.v[:, 1] < .08] - [0, .1, 0], axis=1) - .06).max(), .001)
+        q = p.finer(); self.closed(q); self.assertEqual(q.count, p.count * 4); _, said = self.quiet(self.d.grow, self.d.ball((0, 0, 0), .1), (-.05,) * 3, (.2,) * 3, .01); self.assertIn('out of its box', said)
+
+    def test_a_lighter_net_keeps_its_outline(self):
+        d, np = self.d, self.np; from forge import rays; p = self.pear(); self.closed(l := d.light(p, 400)); self.assertLessEqual(l.count, 410); self.assertGreater(l.count, 300)
+        off = rays.Tree(l.v, l.tris()).nearest(p.v)[2]; self.assertLess(off.mean(), .0012); self.assertLess(off.max(), .006)
+        for a in range(3): self.assertLess(abs(np.ptp(l.v[:, a]) - np.ptp(p.v[:, a])), .004)
+        x, y = np.meshgrid(np.linspace(0, .2, 41), np.linspace(0, .1, 21)); i = np.arange(x.size).reshape(x.shape); sheet = d.Piece('sheet', np.stack([x, y, .01 * np.sin(x * 30)], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4))
+        s = d.light(sheet, 120, iron=0); e = s.edges(once=True); rim = s.v[np.unique(e)]; on = (np.abs(rim[:, 1]) < 1e-9) | (np.abs(rim[:, 1] - .1) < 1e-9) | (np.abs(rim[:, 0]) < 1e-9) | (np.abs(rim[:, 0] - .2) < 1e-9); self.assertTrue(on.all())                 # an open border runs only along itself
+        for c in ((0, 0), (.2, 0), (0, .1), (.2, .1)): self.assertLess(np.linalg.norm(s.v[:, :2] - c, axis=1).min(), 1e-9)
+
+    def test_a_lighter_net_keeps_its_bones_and_the_borders_of_its_picture(self):
+        d, np = self.d, self.np; p = d.light(self.pear(), 3000); self.quiet(d.unfold, p, 256); k = np.clip(p.v[:, 1] / .2, 0, 1); p.w = np.stack([1 - k, k], 1); q = d.light(p, 500, iron=0)
+        self.assertLessEqual(q.count, 510); self.assertLess(abs(q.w.sum(1) - 1).max(), 1e-9); self.assertLess(abs(q.w[:, 1] - np.clip(q.v[:, 1] / .2, 0, 1)).max(), 1e-6)
+        from forge import rays; a = p.v[p.tris()]; where, t, _ = rays.Tree(p.v, p.tris()).nearest(q.v[q.tris()].mean(1)); s = rays.shares(p.v, p.tris()[t], where); uv = (p.uv[t] * s[..., None]).sum(1); off = np.linalg.norm(uv - q.uv.mean(1), axis=1); self.assertLess(np.median(off), .006); self.assertLess(np.percentile(off, 97), .05)      # the picture has not slid
+        whole = lambda u: np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 1, 1] - u[:, 0, 1]) * (u[:, 2, 0] - u[:, 0, 0])).sum(); self.assertLess(abs(whole(q.uv) / whole(p.uv) - 1), .06)
+
+    def test_what_is_closed_is_laid_flat_without_lying_on_itself(self):
+        d, np = self.d, self.np; from forge import rays; path = d.curve([(0, 0, 0), (.05, .03, 0), (.1, 0, .02)], 20); few = [d.light(self.pear(), 400), d.tube(path, .006, 8).called('cord')]; self.quiet(d.unfold, few, 256, share={'cord': 2.}); hit = np.zeros((256, 256), int)
+        for p in few:
+            self.assertTrue((p.uv >= 0).all() and (p.uv <= 1).all()); a, u = p.v[p.f[:, :3]], p.uv
+            for _, x, y, s in rays.dots(u * 256 - .5, 256, 256): ok = s.min(1) > .02; np.add.at(hit, (y[ok], x[ok]), 1)
+        self.assertLessEqual(hit.max(), 1); self.assertGreater((hit > 0).mean(), .25)
+        dots = lambda p: np.median(np.linalg.norm(p.uv[:, 0] - p.uv[:, 1], axis=1) / np.linalg.norm(p.v[p.f[:, 0]] - p.v[p.f[:, 1]], axis=1)); self.assertLess(abs(dots(few[1]) / dots(few[0]) - 2), .35)
+
+    def test_a_known_relief_is_read_back_from_the_picture(self):
+        """A hill laid on a curved thing has to lean the right way wherever its chart lies and however it is turned; what reads the file has to see it so."""
+        d, np = self.d, self.np; from forge import finish, over, view; p = d.light(self.pear(), 400); self.quiet(d.unfold, p, 512); hill = d.swell((0, .1, .06), .012, .003)
         with tempfile.TemporaryDirectory() as t:
-            at = Path(t) / 'mi juego ñ'; at.mkdir(); (at / 'make.py').write_text(f"""import sys; sys.path.insert(0, {str(SKILL / 'scripts')!r})
-from forge.dense import *
-bpy.ops.wm.read_factory_settings(use_empty=True)
-d = emboss(grow(melt(.02, ball((0, .1, 0), .06), limb((0, .1, 0), (0, .2, 0), .03, .02)), (-.1, 0, -.1), (.1, .25, .1), .003, 'pear', 'leather'), 'leather')
-p = curve([(-.03, .1, .063), (0, .1, .066), (.03, .1, .063)], 30); s = tube(p, .002, 8).called('seam', 'wool', over=('pear',))
-few = light(d, 300).called('pear', 'leather'); unfold([few], 128); bake([few], [d, s], {str(at / 'out')!r}, 128); save({str(at / 'pear.glb')!r}, [few], plain({str(at / 'out')!r})); print('FACES', few.count)
-print('WHOLE'); swaps([few], [d]); c = few.v[few.tris()].mean(1); print('HOLED'); swaps([few.without(np.linalg.norm(c - [0, .1, .06], axis=1) < .02)], [d])
-""", 'utf-8')
-            r = subprocess.run([b[0], '--background', '--factory-startup', '--python-exit-code', '1', '--python', str(at / 'make.py')], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300); self.assertEqual(r.returncode, 0, (r.stdout + r.stderr)[-1500:])
-            whole, holed = r.stdout.split('WHOLE')[1].split('HOLED'); self.assertIn('nowhere in a lump', whole); self.assertIn('a face from behind', holed)
-            np = self.np; got = {k: np.load(at / 'out' / f'{k}.npy') for k in ('place', 'way', 'lean', 'shade', 'piece')}; names = json.loads((at / 'out' / 'pieces.json').read_text('utf-8'))
+            self.quiet(d.bake, p, None, t, 512, heights=hill); f = finish.Finish(t); near = f.on & (np.linalg.norm(f.place - [0, .1, .06], axis=-1) < .014) & (np.linalg.norm(f.place - [0, .1, .06], axis=-1) > .004); self.assertGreater(near.sum(), 200)
+            away = f.place[near] - [0, .1, .06]; away /= np.linalg.norm(away, axis=1, keepdims=True); net = view.nets(p); T, B, N, ok = over.frames(f, net, near); self.assertTrue(ok.mean() > .95); l = f.lean[near]; way = T * l[:, :1] + B * l[:, 1:2] + N * l[:, 2:]
+            self.assertLess(np.abs(way - f.way[near])[ok].max(), .03); self.assertGreater((((way - N) * away).sum(1)[ok] > 0).mean(), .97)                                             # its sides look away from its top
+            self.quiet(d.save, f'{t}/p.glb', p, d.plain(t)); a, b = (view.draw(x, 0, 0, 120, (-.07, .03, .07, .17), True, shadow=False).mean(-1) for x in (f'{t}/p.glb', p)); self.assertGreater((a - b)[46:56, 45:57].mean() - (a - b)[65:75, 60:75].mean(), .02)                 # the light comes from above, on the left
+            self.assertLess(f.shade[near].min(), 1.01)
+
+    def test_no_border_of_the_picture_is_seen(self):
+        d, np = self.d, self.np; from forge import finish; p = d.light(self.pear(), 400); self.quiet(d.unfold, p, 256)
+        with tempfile.TemporaryDirectory() as t:
+            self.quiet(d.bake, p, None, t, 256, heights=lambda q: .001 * np.sin(q[:, 1] * 300)); f = finish.Finish(t); on = f.on; v = f.place[on]; rows = np.r_[np.c_[v, f.way[on], f.hollow[on], f.edge[on]]]
+            e = p.v[np.unique(np.concatenate([p.f[:, [0, 1]], p.f[:, [1, 2]]]), axis=0)]; c = np.zeros((256, 256), bool)
+            inner = np.zeros((256, 256), bool)
+            for n, m in ((1, 0), (-1, 0), (0, 1), (0, -1)): c |= np.roll(~on, (n, m), (0, 1)) & on
+            rim = np.flatnonzero(c[on]); got = []
+            for i in rim[:: max(1, len(rim) // 200)]: l = np.linalg.norm(v - v[i], axis=1); j = np.flatnonzero((l < .0016) & (np.abs(np.flatnonzero(on.ravel()) // 256 - np.flatnonzero(on.ravel())[i] // 256) > 12)); got += [np.abs(rows[i, 3:] - rows[k, 3:]).max() for k in j[:3]]
+            self.assertGreater(len(got), 30); self.assertLess(np.median(got), .2)
+
+    def test_bare_places_have_no_relief(self):
+        d, np = self.d, self.np; p = d.light(self.pear(), 400); self.quiet(d.unfold, p, 128)
+        with tempfile.TemporaryDirectory() as t:
+            self.quiet(d.bake, [p], [], t, 128, heights={'pear': lambda q: .001 * np.sin(q[:, 1] * 400)}, bare=lambda q: (q[:, 1] > .12).astype(float)); place, lean, n = (np.load(f'{t}/{k}.npy') for k in ('place', 'lean', 'piece')); top, low = (n > 0) & (place[..., 1] > .125), (n > 0) & (place[..., 1] < .11); self.assertLess(np.abs(lean[top][:, :2]).max(), .02); self.assertGreater(np.abs(lean[low][:, :2]).max(), .2)
+
+    def test_from_the_field_to_the_baked_file(self):
+        d, np = self.d, self.np; dense = d.emboss(self.pear(.003), 'leather'); s = d.tube(d.curve([(-.03, .1, .053), (0, .1, .061), (.03, .1, .053)], 30), .002, 8).called('seam', 'wool', over=('pear',)); few = d.light(dense, 300)
+        with tempfile.TemporaryDirectory() as t:
+            at = Path(t) / 'mi juego ñ'; at.mkdir(); self.quiet(d.unfold, few, 128); self.quiet(d.bake, few, [dense, s], str(at / 'out'), 128); self.quiet(d.save, str(at / 'pear.glb'), few, d.plain(str(at / 'out'))); got = {k: np.load(at / 'out' / f'{k}.npy') for k in ('place', 'way', 'lean', 'shade', 'piece')}; names = json.loads((at / 'out' / 'pieces.json').read_text('utf-8'))
             for k, a in got.items(): self.assertEqual(a.shape, (128, 128) if k in ('shade', 'piece') else (128, 128, 3)); self.assertEqual(a.dtype, np.int16 if k == 'piece' else np.float32)
             self.assertEqual([names[k]['name'] for k in ('1', '2')], ['pear', 'seam']); on = got['piece'] == 1; self.assertGreater(on.mean(), .2); self.assertTrue((got['piece'] == 2).any())
             way, place = got['way'][on], got['place'][on]; self.assertLess(abs(np.linalg.norm(way, axis=1) - 1).max(), .02); self.assertGreater(((place - [0, .1, 0]) * way).sum(1).mean(), .03)      # outwards, metres, y up
-            self.assertTrue(0 <= got['shade'].min() and got['shade'].max() <= 1); self.assertLess(int(re.search(r'FACES (\d+)', r.stdout)[1]), 330)
-            doc = (at / 'pear.glb').read_bytes(); self.assertEqual(doc[:4], b'glTF'); self.assertIn(b'"pear"', doc)
+            self.assertTrue(0 <= got['shade'].min() and got['shade'].max() <= 1); doc = (at / 'pear.glb').read_bytes(); self.assertEqual(doc[:4], b'glTF'); self.assertIn(b'"pear"', doc)
+            with self.assertRaises(SystemExit): self.quiet(d.bake, few, [dense.copy().called('apple')], str(at / 'no'), 64)
+            from forge import glb, rig, wear; pics = d.plain(str(at / 'out')); self.assertEqual(wear.take(few, pics)[0].image, pics['base']); few.w = np.tile([.25, .75] + [0] * (len(rig.Rig(Made.BANK).joints) - 2), (len(few.v), 1)); r = rig.Rig(Made.BANK); part, = wear.take([few], pics, r); self.assertEqual(r.weights(part)[0][0][1], .75); wear.follow([part], r, [part]); glb.write(at / 'hung.glb', [part], r); self.assertEqual(len(part.f), few.count)
+
+    def test_a_piece_that_comes_through_and_a_hole_are_told(self):
+        d, np = self.d, self.np; p = self.pear(); few = d.light(p, 400); out, said = self.quiet(d.swaps, few, [p]); self.assertIn('nowhere in a lump', said); self.assertEqual(list(out), ['pear'])
+        c = few.v[few.tris()].mean(1); self.assertIn('a hole', self.quiet(d.swaps, [few.without(np.linalg.norm(c - [0, .1, .06], axis=1) < .02)], p)[1])
+
+    def test_nobody_loses_what_can_be_seen(self):
+        """A scarf of two open turns round a neck: seen faces stay, and hidden ones only go when it is said."""
+        d, np = self.d, self.np; a = np.linspace(0, 4 * np.pi, 160); x, h = np.meshgrid(a, np.linspace(0, .09, 20)); g = np.stack([(.06 + .0006 * x) * np.cos(x), .1 + h, (.06 + .0006 * x) * np.sin(x)], -1); out = g * [1, 0, 1]; out /= np.linalg.norm(out, axis=-1, keepdims=True); scarf = d.slab(g, out, .002).called('scarf'); self.closed(scarf)
+        self.assertEqual(len(d.light(scarf, 900).edges(once=True)), 0); few, _ = self.quiet(d.light, scarf, 900, unseen=True); self.assertIn('nowhere in a lump', self.quiet(d.swaps, few, scarf)[1]); seen = d.seen(scarf); self.assertLess(seen.mean(), 1); self.assertGreater(seen.mean(), .4)
+
+    def test_a_helper_finds_the_seam_between_two_places(self):
+        d, np = self.d, self.np; from forge import flat; t = d.tube(np.stack([0 * np.arange(20), np.arange(20) * .01, 0 * np.arange(20)], 1), .02, 16); e = flat.route(t.v, t.tris(), [(0, .01, -.02), (0, .18, -.02)]); self.assertGreater(len(e), 10); self.assertLess(t.v[np.unique(e)][:, 2].max(), .005)
+
+    def test_what_is_painted_over_the_clay_is_laid_where_it_belongs(self):
+        """The painter is played here: true colours, on a canvas a little larger and moved, which is what painters do."""
+        d, np = self.d, self.np
+        try: from PIL import Image
+        except ImportError: self.skipTest('no Pillow')
+        from forge import finish, onto, over, sheet, view; p = d.light(self.pear(), 400); self.quiet(d.unfold, p, 256); true = lambda q: np.stack([.5 + .3 * np.sin(q[:, 1] * 60), .45 + .2 * np.sin(q[:, 0] * 80 + q[:, 2] * 50), .4 + 0 * q[:, 0]], 1)
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t); (t / 'sheets').mkdir(); self.quiet(d.bake, p, None, str(t / 'b'), 256); self.quiet(over.clay, t, p, {'all': {'what': 'a pear', 'views': ['front', 'side', 'back', 'other']}}); told = json.loads((t / 'clay/views.json').read_text())['all']; W, H = told['size']; im = np.full((H, W, 3), 107 / 255); n, = view.nets(p); n.tone = true(n.v)
+            for o in told['views']: f, k, (x, y) = o['frame'], o['k'], o['at']; h = int((f[3] - f[1]) * k); pic = view.draw(n, o['yaw'], 0, h, [f[0], f[1], f[0] + int((f[2] - f[0]) * k) / k, f[1] + h / k], ground=(107 / 255,) * 3, flat=True); im[y:y + pic.shape[0], x:x + pic.shape[1]] = pic
+            view.image(im).resize((int(W * 1.02), int(H * 1.02))).crop((3, 9, 3 + W, 9 + H)).save(t / 'sheets/all.png'); f = finish.Finish(str(t / 'b')); _, said = self.quiet(over.lay, f, p, t); self.assertNotIn('LOOK', said); off = np.abs(f.colour[f.on] - true(f.place[f.on])); self.assertLess(off[f.seen[f.on] > .6].mean(), .035); self.assertLess(off.mean(), .06)
+            pics = f.save(str(t / 'p')); self.quiet(d.save, str(t / 'p.glb'), p, pics); q = d.light(self.pear(), 200); self.quiet(d.unfold, q, 128); self.quiet(d.bake, q, None, str(t / 'c'), 128); g = finish.Finish(str(t / 'c')); share, _ = self.quiet(onto.carry, g, q, None, str(t / 'p.glb')); self.assertGreater(share, .97); self.assertLess(np.abs(g.colour[g.on] - true(g.place[g.on])).mean(), .07)
+            words = sheet.order('all', {'look': 'grim', 'genre': 'fantasy', 'light': 'hard moonlight'}, {'over': {'all': {'what': 'a pear of leather.'}}}); self.assertIn('It shows a pear of leather.\n', words); self.assertNotIn('moonlight', words)
+
+    def test_paint_goes_from_one_body_to_another_by_its_bones(self):
+        """Another body, longer in its limbs and standing otherwise: each dot finds the same place of the same limb."""
+        d, np = self.d, self.np; from forge import body, finish, onto, view, wear; from forge.rig import Rig; a, b = Rig(Made.BANK), Rig(Made.BANK); pa = d.of(body.arm(a, 'l'), a)
+        i, j = a.find(a.names[a.role('fore', 'l')]), a.role('hand', 'l'); move = np.array([.05, -.04, .03]); part = body.arm(b, 'l'); rows = b.weights(part); low = {n for n, x in enumerate(b.joints) if i in b._line(x)}; away = {n for n, x in enumerate(b.joints) if j in b._line(x)}
+        k = np.array([sum(w for n, w in r if n in away) for r in rows]); axis = np.array(b.bind[i][12:15]); tip = np.array(b.bind[j][12:15]); v = np.array(part.v, float); s = np.array([sum(w for n, w in r if n in low) for r in rows]); u = np.clip((v - axis) @ (tip - axis) / ((tip - axis) @ (tip - axis)), 0, 1) * (s > .5); moved = v + np.maximum(u, k)[:, None] * move; part.v = [tuple(x) for x in moved]; b.told[id(part)] = rows
+        for x in range(len(b.bind)):
+            if j in b._line(x): b.bind[x] = [*b.bind[x][:12], *(np.array(b.bind[x][12:15]) + move), 1.]
+        pb = d.of(part, b); mark = lambda q: np.stack([np.clip((q - axis) @ (tip - axis) / ((tip - axis) @ (tip - axis)) * .4 + .3, 0, 1)] * 3, 1); na = view.Net('arm', pa.v, pa.normals(), pa.tris(), tone=mark(pa.v)); self.quiet(d.unfold, pb, 256)
+        with tempfile.TemporaryDirectory() as t: self.quiet(d.bake, pb, None, t, 256); f = finish.Finish(t); share, _ = self.quiet(onto.carry, f, pb, b, ([na], a, [pa.w]))
+        self.assertGreater(share, .9); axis2, tip2 = axis, tip + move; q = f.place[f.on]; u2 = (q - axis2) @ (tip2 - axis2) / ((tip2 - axis2) @ (tip2 - axis2)); mid = (u2 > .1) & (u2 < .9) & (f.seen[f.on] > .5); self.assertGreater(mid.sum(), 300); self.assertLess(np.abs(f.colour[f.on][mid, 0] - (u2[mid] * .4 + .3)).mean(), .03)
+
+    def test_nothing_else_is_asked_for(self):
+        """Plain Python and numpy: no other program, and no other module, stands behind it."""
+        r = subprocess.run([sys.executable, '-c', f'import sys; sys.path.insert(0, {str(SKILL / "scripts")!r}); sys.modules.update(torch=None, scipy=None, bpy=None)\nfrom forge import dense, finish, flat, lighter, onto, over, rays, view, wear; dense.light(dense.grow(dense.ball((0, 0, 0), .1), (-.12,) * 3, (.12,) * 3, .02), 60)'], capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class Flesh(unittest.TestCase):
+    """Skin: one field of heights gives its light and its colour."""
+    def test_hollows_are_warm_and_dark_and_have_no_edge(self):
+        try: import numpy as np
+        except ImportError: self.skipTest('numpy is not here')
+        from forge import dense as d, finish
+        arm = d.grow(d.limb((0, 0, 0), (0, .3, 0), .045, .04), (-.06, -.06, -.06), (.06, .36, .06), .006, 'arm'); few = [d.light(arm, 700)]; field = d.heights(d.flesh((0, 0, 0), (0, .3, 0), .5, 0, .2, 40, .004), d.flesh((0, 0, 0), (0, .3, 0), .5, 90, .2, 22, -.004)); front, side = np.array([[0, .15, .045], [.045, .15, 0]])
+        self.assertGreater(field(front[None])[0], .0035); self.assertLess(field(side[None])[0], -.0035); self.assertLess(abs(field(np.array([[.5, .15, 0]]))[0]), 1e-5); d.unfold(few, 384)
+        with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()):
+            d.bake(few, None, t, 384, heights={'arm': field}); f = finish.Finish(t).skin('arm', '#b98a6c', blood=[((0, 0, 0), .05, 1)], alive=0); m = f.on; p, c = f.place[m], f.colour[m]
+            near = lambda q, r=.014: c[np.linalg.norm(p - q, axis=1) < r].mean(0); up, low, red = near(front), near(side), near(np.array([0, -.04, 0]), .03); self.assertGreater(up.sum(), low.sum() + .02); self.assertGreater(low[0] / low[2], up[0] / up[2]); self.assertGreater(red[0] / red[1], up[0] / up[1] + .05)
 
 
 class Joints(unittest.TestCase):
@@ -641,6 +747,7 @@ class Joints(unittest.TestCase):
             self.assertEqual(len(made.rig.names), len(rig.names))
             return {(c, f['joint']): f['left'] for c in ('Greet', 'Walk') for f in through.clip(made, c)['flesh']}
 
+    @PILLOW
     def test_a_bone_in_the_middle_keeps_the_flesh(self):
         before, after = self.left(False), self.left(True)
         for key in (('Greet', 'right elbow'), ('Greet', 'right shoulder'), ('Walk', 'left knee')):
@@ -650,6 +757,7 @@ class Joints(unittest.TestCase):
         from forge.rig import Rig
         a, b = Rig(self.BANK), Rig(self.BANK).halves(); self.assertEqual(a.names, b.names[:len(a.names)]); self.assertEqual(len(b.half), 8); self.assertEqual(a.clips.keys(), b.clips.keys())
 
+    @PILLOW
     def test_hands_are_as_long_as_real_ones(self):
         from forge import body, glb, measure
         from forge.rig import Rig
@@ -661,19 +769,7 @@ class Joints(unittest.TestCase):
                 self.assertEqual(len(hands), 2); self.assertEqual(all('ok' in x for x in hands), fixed, hands)
             self.assertTrue(measure.body(Path(d) / 'a.glb', height=1.3, meant=['hand', 'arm', 'thigh', 'shin', 'foot'])[1])      # a style may want them so
 
-    def test_the_workshop_is_looked_for_and_never_installed(self):
-        from forge import workshop
-        import os, stat
-        with tempfile.TemporaryDirectory() as d:
-            p = Path(d) / 'blender'; p.write_text('#!/bin/sh\necho "Blender 9.8.7"\n'); p.chmod(p.stat().st_mode | stat.S_IXUSR); was = os.environ.get('BLENDER'); os.environ['BLENDER'] = str(p)
-            try:
-                if os.name != 'nt': self.assertEqual(workshop.blender(), (str(p), '9.8.7'))
-                seen, workshop.blender = workshop.blender, lambda: None
-                try: self.assertIn('Ask the user before', ' '.join(workshop.say('realistic'))); self.assertIn('hardly needs', ' '.join(workshop.say('cel')))
-                finally: workshop.blender = seen
-            finally:
-                os.environ.pop('BLENDER') if was is None else os.environ.__setitem__('BLENDER', was)
-
+    @PILLOW
     def test_a_piece_is_measured_against_what_was_written(self):
         from forge import glb, measure, shape
         with tempfile.TemporaryDirectory() as d:
@@ -757,6 +853,19 @@ class Through(unittest.TestCase):
         r = run('through', 'a.glb', '--meant', 'hand:leg', cwd=self.at, fine=False); self.assertIn('WHAT:IN:why', r.stdout + r.stderr); self.assertNotIn('Traceback', r.stderr)
         r = run('through', 'a.glb', '--held', 'nothing.glb:hold.json', cwd=self.at, fine=False); self.assertIn('both of them there', r.stdout + r.stderr)
 
+    def test_skin_that_comes_out_of_close_clothes_is_told(self):
+        """Linen over a thigh: with the shares of the flesh it covers it in every clip; hung from the trunk alone, the thigh comes out of it."""
+        try: import numpy                                                         # noqa: F401
+        except ImportError: self.skipTest('no numpy')
+        from forge import body, glb, through
+        from forge.shape import Part, add, mul
+        r = self.rig; leg = body.leg(r, 'l'); thigh, knee = r.at(r.names[r.role('thigh', 'l')]), r.at(r.names[r.role('shin', 'l')]); near = [i for i, p in enumerate(leg.v) if knee[1] + .03 < p[1] < thigh[1] - .03]; new = {i: n for n, i in enumerate(near)}; got = {}
+        for name in ('same', 'stiff'):
+            linen = Part('linen', [add(leg.v[i], mul(tuple((a - b) / max(1e-9, math.hypot(leg.v[i][0] - thigh[0], leg.v[i][2] - thigh[2])) if k != 1 else 0. for k, (a, b) in enumerate(zip(leg.v[i], thigh))), .008)) for i in near], [tuple(new[i] for i in t) for t in leg.f if all(i in new for i in t)], '#888888'); rows = r.weights(leg); hip = r.joints.index(r.role('hips')); r.told[id(linen)] = [rows[i] if name == 'same' else [(hip, 1.), (0, 0.), (0, 0.), (0, 0.)] for i in near]
+            glb.write(self.at / f'{name}.glb', [leg, linen], r, clips=['Good', 'Walk']); got[name] = [f for f in through.clip(through.Body(self.at / f'{name}.glb'), 'Walk')['faults'] if 'shows' in f]
+        self.assertEqual(got['same'], []); self.assertTrue(got['stiff']); f = got['stiff'][0]; self.assertEqual(f['in'], 'linen'); self.assertGreater(f['deep'], .01)
+        lines, fine = through.told({'clip': 'Walk', 'seconds': 1., 'moments': 9, 'asked': 1, 'moved': 1., 'blind': [], 'flesh': [], 'faults': got['stiff']}); self.assertFalse(fine); self.assertIn('comes', ' '.join(lines))
+
     def test_four_lights(self):
         from forge import look
         r = run('lights', 'a.glb', '--px', '120', '--out', 'l.png', cwd=self.at); self.assertIn('by a fire', r.stdout); self.assertTrue((self.at / 'l.png').exists())
@@ -774,7 +883,7 @@ class Gate(Folder):
         from forge.rig import Rig
         f = self.forge([ONE]); out = f.at / 'things' / 'keeper' / 'out'; out.mkdir(parents=True, exist_ok=True); r = Rig(Made.BANK); glb.write(out / 'k.glb', [body.leg(r, 'l')], r, clips=['Idle'])
         with self.assertRaises(SystemExit) as no: f.gate('keeper', 'bones', 'pass', 'me')
-        self.assertIn('through', str(no.exception)); f.gate('keeper', 'bones', 'redo', 'me', 'x'); f.gate('keeper', 'bones', 'pass', 'user'); f.gate('keeper', 'paint', 'pass', 'me')
+        self.assertIn('through', str(no.exception)); f.gate('keeper', 'bones', 'redo', 'me', 'x'); f.gate('keeper', 'bones', 'pass', 'user'); f.gate('keeper', 'paint', 'pass', 'user')
         (out / 'k.glb').rename(out / 'k_trials.glb'); f.gate('keeper', 'bones', 'pass', 'me')                                                     # hard poses in a file of their own hold nobody back
 
 
@@ -835,6 +944,111 @@ class Words(unittest.TestCase):
         for k in w['en']: self.assertEqual(sorted(re.findall(r'{\w+}', w['en'][k])), sorted(re.findall(r'{\w+}', w['es'][k])), k)
 
 
+class Better(Folder):
+    """A game that exists already: what is read of it, and whether a new model can take the place of an old one."""
+    MAIN = """import * as THREE from 'three';
+// anime look, please keep it
+const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(50, 1, .1, 200);
+scene.add(new THREE.AmbientLight('#ffffff', 2));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#6fae5a' })); scene.add(ground);
+new GLTFLoader().load('models/hero.glb', (g) => {
+  const mixer = new THREE.AnimationMixer(g.scene); scene.add(g.scene);
+  const idle = mixer.clipAction(THREE.AnimationClip.findByName(g.animations, 'Idle')); idle.play();
+  const walk = g.animations.find((c) => c.name === 'Walk');
+  g.scene.getObjectByName('hat').visible = true;
+});
+"""
+
+    def game(self):
+        from forge import glb
+        from forge.rig import Rig
+        from forge.shape import tube
+        (self.at / 'src').mkdir(); (self.at / 'public' / 'models').mkdir(parents=True); (self.at / 'package.json').write_text('{"dependencies":{"three":"^0.170.0"}}'); (self.at / 'README.md').write_text('# Petal Road\nA little adventure with an anime look.')
+        (self.at / 'src' / 'main.js').write_text(self.MAIN, 'utf-8'); rig = Rig(SKILL / 'assets' / 'bank' / 'starter-human.glb')
+
+        def make(name, k=1., clips=('Idle', 'Walk'), hat='hat'):
+            return glb.write(str(self.at / name), [tube('body', [(0, 0, 0), (0, .9 * k, 0), (0, 1.6 * k, 0)], [.2, .2, .1], sides=6), tube(hat, [(0, 1.6 * k, 0), (0, 1.8 * k, 0)], [.15, .05], sides=6)], rig, clips=list(clips))
+        make('public/models/hero.glb'); return make
+
+    def test_a_poor_anime_game_is_read_with_sense(self):
+        self.game(); found = start.scan(self.at); told = '\n'.join(start.tell(found, 'es')); what = ' | '.join(h['what'] for h in found['hints'])
+        self.assertEqual(start.family_of(found), 'cel'); self.assertFalse(found['empty'])
+        for x in ('shaded smoothly', 'no dark line', 'no light with a direction', 'throws a shadow', 'no sky', 'ground is one bare colour', 'hero.glb'): self.assertIn(x, what)
+        self.assertLess(what.index('no dark line'), what.index('hero.glb')); self.assertEqual(set(found['drawn']['asks']['clips']), {'Idle', 'Walk'}); self.assertIn('hat', found['drawn']['asks']['nodes']); self.assertIn('references/improve.md', told); self.assertIn('src/main.js:4', told)
+
+    @PILLOW
+    def test_what_takes_the_place_of_another_keeps_what_the_game_asks_for(self):
+        from forge import instead
+        make = self.game(); old = str(self.at / 'public/models/hero.glb'); scan = start.scan(self.at)['drawn']; make('same.glb'); self.assertTrue(instead.compare(old, str(self.at / 'same.glb'), scan=scan)[1])
+        make('other.glb', k=1.4, clips=('Idle',), hat='cap'); lines, ok = instead.compare(old, str(self.at / 'other.glb'), scan=scan); said = '\n'.join(lines)
+        self.assertFalse(ok); self.assertIn('Walk', said); self.assertIn('hat', said); self.assertIn('+40 %', said)
+        self.assertNotEqual(run('instead', 'public/models/hero.glb', 'other.glb', '--game', '.', cwd=self.at, fine=False).returncode, 0)
+
+
+class Drawn(unittest.TestCase):
+    """Anime: what is drawn lies on the face, and the line leaves it alone."""
+    def test_eyes_lie_on_the_face_and_lock_by_lock_the_hair_has_names(self):
+        from forge import body, cel
+        from forge.shape import size, sub
+        lm = cel.face(chin=.88, scale=1.14); face = cel.calm(body.head(lm, soft=.12)); eyes = cel.eyes(face); names = [p.name for p in eyes]
+        for n in ('eye_l', 'iris_r', 'pupil_l', 'lash_r', 'light_l'): self.assertIn(n, names)
+        mid = (0., face.skin((0, 0, 1))[1], face.skin((0, 1, 0))[2])
+        for p in eyes:
+            self.assertTrue(p.unlit and p.double)
+            for q in p.v[::7]: d = sub(q, mid); l = size(d); out = l - size(sub(face.skin(tuple(x / l for x in d)), mid)); self.assertTrue(-.0006 < out < .005, (p.name, out))
+        hair = cel.hair(face, '#4a3a7c'); self.assertIn('lock_01', [p.name for p in hair]); self.assertGreater(len(hair), 15)
+        lined = {p.name for p in cel.lines([face, *eyes, *hair])}; self.assertIn('cap_line', lined); self.assertFalse([n for n in lined if n.startswith(('eye', 'iris', 'lash'))])
+        self.assertEqual(cel.mouth(face).name, 'mouth'); self.assertEqual(cel.mouth(face, open_=.6).name, 'mouth')
+
+    def test_the_person_of_the_guide_comes_out_as_it_is_written(self):
+        said = (SKILL / 'references' / 'cel.md').read_text('utf-8'); code = re.search(r'```python\n(.*?)```', said, re.S)[1].replace('PATH OF THE SKILL', SKILL.as_posix()).replace('things/ID/out/ID', 'ana')
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / 'forge').mkdir(); r = subprocess.run([sys.executable, '-c', code], cwd=t, capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr); got = start._glb(Path(t) / 'forge' / 'ana.glb'); self.assertEqual(got['clips'], ['Idle', 'Walk']); self.assertGreater(got['bones'], 20)
+
+    def test_a_drawn_style_has_two_tones_and_no_more(self):
+        try: import numpy as np
+        except ImportError: self.skipTest('numpy is not here')
+        from forge import view
+        from forge.shape import lathe
+        ball = lathe('ball', [(.3 * math.sin(math.pi * k / 24), .3 - .3 * math.cos(math.pi * k / 24)) for k in range(25)], sides=48, tone='#cc5544'); im = view.draw(ball, 30, 0, 160, cel=True, ground=(0, 0, 0)); mid = np.round(im[60:100, 60:100].reshape(-1, im.shape[-1])[:, :3], 2); self.assertLessEqual(len(np.unique(mid, axis=0)), 6)
+
+
+class Attitudes(Folder):
+    """Whatever has a body stands beside its sheets, in the same attitudes, before it is painted."""
+    def body(self):
+        from forge import body, glb
+        from forge.rig import Rig
+        rig = Rig(SKILL / 'assets' / 'bank' / 'starter-human.glb').fit(1.).hands(1.8); rig.stance(arms=45); at = self.at / 'clay.glb'
+        glb.write(str(at), [body.head(), body.torso(rig), body.arm(rig, 'r'), body.hand(rig, 'r'), body.arm(rig, 'l'), body.leg(rig, 'l'), body.leg(rig, 'r')], rig, clips=['Idle', 'Walk']); return at
+
+    def test_no_paint_before_the_clay_stood_beside_its_sheets(self):
+        try: from PIL import Image
+        except ImportError: self.skipTest('no Pillow')
+        f = self.forge([ONE]); clay = self.body(); here = f.at / 'things' / 'keeper'
+        with self.assertRaises(SystemExit) as no: f.gate('keeper', 'paint', 'pass', 'me')
+        for n in ('turnaround', 'head', 'attitudes', 'legs', 'hands'): self.assertIn(f'{n}: no such sheet', str(no.exception))
+        (here / 'sheets').mkdir(parents=True, exist_ok=True); [Image.new('RGB', (300, 200), '#c8c8c8').save(here / 'sheets' / f'{n}.png') for n in ('turnaround', 'attitudes', 'hands')]
+        for n in ('head', 'legs'): f.gate('keeper', n, 'skip', 'me', 'this one needs none')
+        with self.assertRaises(SystemExit) as no: f.gate('keeper', 'paint', 'pass', 'me')
+        self.assertIn('beside keeper hands', str(no.exception)); self.assertNotIn('legs', str(no.exception))
+        said = run('beside', 'keeper', 'hands', str(clay), 'back', 'palm@fist', cwd=self.at).stdout; self.assertRegex(said, r'palm: (Walk|Idle) at'); run('beside', 'keeper', 'attitudes', str(clay), 'side@arms up', cwd=self.at); run('beside', 'keeper', 'turnaround', str(clay), 'front', cwd=self.at)
+        f.gate('keeper', 'paint', 'pass', 'me')
+
+    def test_the_attitudes_are_what_they_say(self):
+        from forge import attitude
+        from forge.rig import Rig
+        rig = Rig(self.body()); at = lambda w, role, s: w[rig.role(role, s)][12:15]
+        w = attitude.strike(rig, 'arms up'); self.assertGreater(at(w, 'hand', 'r')[1], at(w, 'head', 'r')[1] + .1); w = attitude.strike(rig, 'squat'); self.assertGreater(at(w, 'shin', 'l')[2], at(w, 'thigh', 'l')[2] + .25)
+        w = attitude.strike(rig, 'bent forward'); self.assertGreater(at(w, 'head', 'l')[2], at(w, 'hips', 'l')[2] + .25); w = attitude.strike(rig, 'rest'); self.assertEqual(at(w, 'hand', 'l'), at(rig.bind, 'hand', 'l'))
+        closed = attitude.fists(rig); self.assertLess(closed[0][0], closed[-1][0])
+
+    @PILLOW
+    def test_the_orders_say_hands_fingers_and_what_is_held(self):
+        from forge import sheet
+        style = start.draft(start.scan(self.at), 'cel'); say = lambda k, **more: sheet.order(k, style, {'name': 'K', 'brief': 'a smith', **more})
+        self.assertIn('four fingers and one thumb', say('hands')); self.assertIn('a round wooden haft 4 cm thick', say('grip', grip='a round wooden haft 4 cm thick')); self.assertIn('arms straight up', say('attitudes')); self.assertIn('three fingers', say('hands', fingers='three fingers and one thumb'))
+
+
 class Package(unittest.TestCase):
     def test_manifests(self):
         p, m = (json.loads((ROOT / '.claude-plugin' / f'{n}.json').read_text('utf-8')) for n in ('plugin', 'marketplace'))
@@ -862,6 +1076,7 @@ class Package(unittest.TestCase):
 
 class Seen(unittest.TestCase):
     """What makes a thing look polygonal, and the paint that comes out of the relief."""
+    @PILLOW
     def test_a_coarse_ball_is_refused_and_a_round_one_is_not(self):
         import math
         from forge import facets, glb
