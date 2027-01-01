@@ -2,7 +2,7 @@
 name: game-forge
 description: The 3D skill for Claude Code that makes the art of a whole video game in ONE style - characters, creatures, bosses, clothes, weapons, items, maps, skills, effects, HUD, sounds - from the first design sheet to a finished .glb that moves in the game. It looks at the project (or asks a few questions), has the sheets painted by whoever can (Codex, a connected image tool, ChatGPT or Gemini in the user's own browser, or the user), models them in 3D with plain Python in named pieces, puts ready-made bones and free movements on them, and shows two pages to say yes or again to - the general idea and a cheap trial - before going ahead alone, remembering what was refused. Use it whenever somebody wants to create, model, rig, animate, redesign or give effects or sounds to anything in a game, even one single piece ("make me a war hammer", "a boss for level 3", "the chin is too sharp", "put this animation on it", "hazme un personaje en 3D", "ponle huesos", "sonidos para los monstruos", "crea el mapa de esta imagen"), and when they only ask for a character sheet, a rig, a VFX or a style guide for a game.
 license: Apache-2.0
-compatibility: Claude Code. Python 3.9 or newer with Pillow. Node only for the effects stage and for unpacking movements. Blender, Codex and a browser are used when they are there, never needed.
+compatibility: Claude Code. Python 3.9 or newer with Pillow. Node only for the effects stage and for unpacking movements. Blender (recommended for realistic people and clothes), Codex and a browser are used when they are there, never needed.
 ---
 
 # Game forge

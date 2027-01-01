@@ -149,9 +149,24 @@ Layers, from the inside out, each its own piece with its own bones: body in its 
 
 Cloth shaped by hand or by formula stands like cardboard; cloth that has FALLEN is believed at once. With Blender: a garment a little too large, cut open at neck, cuffs and hem, dropped on the body with belt and cuffs pulled in; then a light piece made from it, with the folds kept in its relief. Without Blender: fewer folds, larger, each one beginning where something holds the cloth (a belt, a shoulder, an elbow).
 
-### With Blender, if the user has it or wants it
+### With Blender
 
-The forge needs only Python. Blender without its window (`blender --background --python x.py`) adds what is dear to write by hand: thinning that respects the islands of the paint, normals of the dense model baked on the light one, first weights for shoulders and hands, cloth that falls by itself. It is a tool of the workshop, never of the game. The order does not change: sheet, clay, hair and cloth, paint, bones; and the same judge.
+`$F workshop FAMILY` says whether it is in this computer and whether the style gains by it. Blender is free and runs without its window (`blender --background --python x.py`), written by you as everything else here. It is a tool of the workshop, never of the game.
+
+| | With the forge alone | With Blender |
+|---|---|---|
+| cloth, capes, scarves, bags | stiff; folds invented one by one | sewn from flat patterns and let fall on the body |
+| leather, boots, seams, creases | painted on | carved in a dense model, its relief baked on the light one |
+| bodies that bend | rings round the bones | even quads that follow the muscles, more of them at shoulders, elbows, knees |
+| a face | the head by landmarks with its sheet baked on it: as good | the same sheet; Blender does not draw a better face by itself |
+| weapons, houses, rocks, what is faceted, cel | quick, exact, one number corrects it | little to gain |
+
+**If the style is realistic, painted or dark fantasy, or somebody is dressed, propose it** in the first message, with what it weighs, and go on without it if they say no: simpler clothes, said so. For cel, toon and low-poly do not even mention it unless they ask.
+
+- **Clothes**: flat pieces, sewing springs, a garment 4 to 8 % larger than the body, belt and cuffs pulled in, 60 to 120 moments until it rests; then thickness, turned hems, buttons. A closed surface that is made smaller is not a garment: it has no seams, and it shows.
+- **Two models**: the dense one is for looking and baking; the light one is made from it with its outline kept, and is what the clay is judged by. Show both side by side.
+- **Bake** direction, shadow and colour to the light one; then the grain of each matter at true size, from its own small tile.
+- It does not know sizes nor taste: centimetres first, and the same judge. The order does not change: sheet, clay, hair and cloth, paint, bones.
 
 ## 7. Bones
 

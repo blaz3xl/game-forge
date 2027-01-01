@@ -33,6 +33,7 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
   bend FILE.glb CLIP [--feet .5] [--stand .7] [--shoulders 6] [--arms 8] [--rest l] [--weight l] ...   the clip as this body would do it, before and after, and the line for build.py
   gesture MINE.glb CLIP --for light|call|threaten|point|show|give [--hand l] [--at S] [--weapon FILE.glb --hold hold.json]   is it high enough, away from the body, and read as a shadow
   joints MINE.glb BANK.glb CLIP... [--meant BONE,BONE]   does it move as the original, do the joints hold (meant: turned on purpose)
+  workshop [FAMILY]                     is Blender in this computer, and does this style gain by it
   measure MINE.glb [--thing thing.json] [--height 1.78] [--meant hand,foot]   the lengths of the body against a real one, and the pieces against the centimetres written in "sizes"
   through MINE.glb [CLIP...] [--held FILE.glb:hold.json]... [--meant "WHAT:IN:why"]... [--out PNG]   does it go through itself, and how much flesh its joints lose; in clay already
   film MINE.glb BANK.glb CLIP [--out NAME] [--frames N] [--weapon FILE.glb --hold hold.json]   a bank beside itself is drawn as sticks
@@ -232,6 +233,9 @@ def main():
         add('mine'); add('bank'); add('clips', nargs='+'); add('--meant', default=''); a = done()
         for c in a.clips:
             lines, ok = judge.joints(a.mine, a.bank, c, meant=[x.strip() for x in a.meant.split(',') if x.strip()]); show(lines); fine &= ok
+    elif cmd == 'workshop':
+        from forge import workshop
+        add('family', nargs='?'); a = done(); show(workshop.say(a.family))
     elif cmd == 'measure':
         from forge import measure
         add('file'); add('--thing'); add('--height', type=float); add('--meant', default=''); a = done()

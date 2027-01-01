@@ -8,6 +8,7 @@ What a script cannot see, you look at: open two or three of its pictures and the
 
 - **One message, all the questions, each with its proposal**, so that "yes to all" is a complete answer. Leave out whatever the project answers.
 - The six that can be open: kind of game and camera; how realistic or how cartoon; colours and mood; references, and what they hate; engine and device; how heavy a model may be.
+- `$F workshop FAMILY` before the message: if the style gains by Blender and it is not here, propose it in the same message (free, its size, what is lost without it).
 - If they answer "whatever you think", decide, say it in one line and go on. Do not ask twice.
 - The language of the two pages is the one they write in: `--lang`.
 

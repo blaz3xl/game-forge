@@ -473,6 +473,19 @@ class Joints(unittest.TestCase):
                 self.assertEqual(len(hands), 2); self.assertEqual(all('ok' in x for x in hands), fixed, hands)
             self.assertTrue(measure.body(Path(d) / 'a.glb', height=1.3, meant=['hand', 'arm', 'thigh', 'shin', 'foot'])[1])      # a style may want them so
 
+    def test_the_workshop_is_looked_for_and_never_installed(self):
+        from forge import workshop
+        import os, stat
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'blender'; p.write_text('#!/bin/sh\necho "Blender 9.8.7"\n'); p.chmod(p.stat().st_mode | stat.S_IXUSR); was = os.environ.get('BLENDER'); os.environ['BLENDER'] = str(p)
+            try:
+                if os.name != 'nt': self.assertEqual(workshop.blender(), (str(p), '9.8.7'))
+                seen, workshop.blender = workshop.blender, lambda: None
+                try: self.assertIn('Ask the user before', ' '.join(workshop.say('realistic'))); self.assertIn('hardly needs', ' '.join(workshop.say('cel')))
+                finally: workshop.blender = seen
+            finally:
+                os.environ.pop('BLENDER') if was is None else os.environ.__setitem__('BLENDER', was)
+
     def test_a_piece_is_measured_against_what_was_written(self):
         from forge import glb, measure, shape
         with tempfile.TemporaryDirectory() as d:
