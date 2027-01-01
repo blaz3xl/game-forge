@@ -11,6 +11,7 @@ MANY = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
 
 def linear(x): return x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4
+def unlinear(x): return x * 12.92 if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055
 
 
 def emission(part):

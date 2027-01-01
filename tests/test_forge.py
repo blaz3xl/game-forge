@@ -472,6 +472,26 @@ class Worn(unittest.TestCase):
             mine = {n for r in rows for n, x in r if x > .5}; self.assertIn(bones.joints.index(i), mine); self.assertNotIn(next((n for n, k in enumerate(bones.joints) if 'head' in bones.names[k].lower()), -1), mine)
             glb.write(f'{d}/worn.glb', [flesh, trunk, got], bones, []); self.assertEqual(len(glb.Glb(f'{d}/worn.glb').doc['meshes']), 3)
 
+    def test_what_it_wore_comes_back_with_it(self):
+        from forge import glb, wear
+        with tempfile.TemporaryDirectory() as d:
+            glass = shape.tube('glass', [(0, 0, 0), (0, 1, 0)], .1, tone='#4080c0'); glass.clear = .6; glass.rough = .1
+            flame = shape.tube('flame', [(0, 2, 0), (0, 3, 0)], .1, tone='#ff8800'); flame.glow, flame.glow_tone = 3., '#ff8800'
+            clay = shape.tube('clay', [(0, 4, 0), (0, 5, 0)], .1, tone='#806040'); clay.shade = [(.5, .5, .5)] * len(clay.v)
+            glb.write(f'{d}/a.glb', [glass, flame, clay]); got = {p.name: p for p in wear.take(f'{d}/a.glb')}; glb.write(f'{d}/b.glb', list(got.values())); a, b = glb.Glb(f'{d}/a.glb'), glb.Glb(f'{d}/b.glb')
+            self.assertAlmostEqual(got['glass'].clear, .6, 3); self.assertEqual((got['flame'].glow, got['flame'].glow_tone), (3., '#ff8800')); self.assertFalse(got['clay'].clear or got['clay'].glow)
+            self.assertEqual([m.get('alphaMode') for m in a.doc['materials']], [m.get('alphaMode') for m in b.doc['materials']]); self.assertEqual([m.get('emissiveFactor') for m in a.doc['materials']], [m.get('emissiveFactor') for m in b.doc['materials']])
+            for x, y in zip(a.doc['meshes'], b.doc['meshes']):
+                one, two = ({tuple(round(k, 2) for k in c[:3]) for c in g.read(m['primitives'][0]['attributes']['COLOR_0'])} for g, m in ((a, x), (b, y))); self.assertEqual(one, two, x.get('name'))
+
+    def test_what_has_bones_is_refused(self):
+        from forge import body, glb, rig, wear
+        bones = rig.Rig(SKILL / 'assets' / 'bank' / 'starter-human.glb')
+        with tempfile.TemporaryDirectory() as d:
+            glb.write(f'{d}/a.glb', [body.arm(bones, 'l')], bones, [])
+            with self.assertRaises(SystemExit) as no: wear.take(f'{d}/a.glb')
+        self.assertIn('bones', str(no.exception))
+
 
 class Tones(unittest.TestCase):
     def test_three_tones_are_read_from_one_piece_of_the_sheet(self):
@@ -745,6 +765,7 @@ class Gate(Folder):
         f = self.forge([ONE]); out = f.at / 'things' / 'keeper' / 'out'; out.mkdir(parents=True, exist_ok=True); r = Rig(Made.BANK); glb.write(out / 'k.glb', [body.leg(r, 'l')], r, clips=['Idle'])
         with self.assertRaises(SystemExit) as no: f.gate('keeper', 'bones', 'pass', 'me')
         self.assertIn('through', str(no.exception)); f.gate('keeper', 'bones', 'redo', 'me', 'x'); f.gate('keeper', 'bones', 'pass', 'user'); f.gate('keeper', 'paint', 'pass', 'me')
+        (out / 'k.glb').rename(out / 'k_trials.glb'); f.gate('keeper', 'bones', 'pass', 'me')                                                     # hard poses in a file of their own hold nobody back
 
 
 class Server(Folder):

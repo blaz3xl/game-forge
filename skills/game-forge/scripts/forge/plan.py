@@ -84,12 +84,15 @@ class Forge:
         if who == 'user' and verdict == 'redo': self.memory.refuse(id_, note)
 
     def through(self, id_):
-        """What nobody has looked at, or is wrong, in the newest moving file of this thing: does it go through itself?"""
+        """
+        What nobody has looked at, or is wrong, in the newest moving file of this thing: does it go through itself? A file whose name ends in `trials` is not the one
+        that goes out: there live the hard poses that it never makes in the game, and they are for the eyes.
+        """
         try: from .through import lacking
         except (ImportError, SystemExit): return []                                          # without Pillow nobody can ask
         from .glb import Glb
         for f in sorted((self.at / 'things' / id_ / 'out').glob('*.glb'), key=lambda f: -f.stat().st_mtime):
-            if Glb(f).doc.get('animations'): return lacking(f)
+            if not f.stem.endswith('trials') and Glb(f).doc.get('animations'): return lacking(f)
         return []
 
     def answer(self, page, verdict, words='', by='page'):

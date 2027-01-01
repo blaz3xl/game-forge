@@ -14,7 +14,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from .glb import Glb
+from .glb import Glb, unlinear
 from .rig import plain
 from .shape import Part, clamp, mul, size, sub, add
 
@@ -22,7 +22,10 @@ ENDS = {'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp'}
 
 
 def take(path, pictures=None):
-    """The pieces of a still .glb, one for each material of each net. Its pictures are written into the folder `pictures`, beside the file if unsaid."""
+    """
+    The pieces of a still .glb, one for each material of each net, with its colour, its painted light, its holes, its glass and its shine. Its pictures are written
+    into the folder `pictures`, beside the file if unsaid. What hangs already from bones is not still: that is said and not guessed.
+    """
     g = Glb(path); doc, out, made = g.doc, [], {}; at = Path(pictures or Path(path).with_suffix('')); every = doc.get('textures', [])
 
     def picture(where):
@@ -38,12 +41,25 @@ def take(path, pictures=None):
         if any(k in node for k in ('translation', 'rotation', 'scale', 'matrix')): raise SystemExit(f"{path}: {node.get('name')} is moved by its node. Apply its place, turn and size before saving it")
         mesh = doc['meshes'][node['mesh']]
         for n, prim in enumerate(mesh['primitives']):
-            a = prim['attributes']; v = g.read(a['POSITION']); ids = g.read(prim['indices']) if 'indices' in prim else list(range(len(v))); p = Part((node.get('name') or mesh.get('name') or 'piece') + (f'_{n}' if n else ''), v, list(zip(*[iter(ids)] * 3)), '#ffffff')
+            a = prim['attributes']
+            if 'JOINTS_0' in a: raise SystemExit(f"{path}: {node.get('name')} hangs from bones already. Save it without them, standing still: follow() gives it its own")
+            v = g.read(a['POSITION']); ids = g.read(prim['indices']) if 'indices' in prim else list(range(len(v))); p = Part((node.get('name') or mesh.get('name') or 'piece') + (f'_{n}' if n else ''), v, list(zip(*[iter(ids)] * 3)), '#ffffff')
             if 'NORMAL' in a: p.facing_as = g.read(a['NORMAL'])
             if 'TEXCOORD_0' in a: uv = g.read(a['TEXCOORD_0']); p.uv = [[uv[i] for i in t] for t in p.f]
             m = doc['materials'][prim['material']] if 'material' in prim else {}; pbr = m.get('pbrMetallicRoughness', {})
             p.image, p.normal, p.worn = picture(pbr.get('baseColorTexture')), picture(m.get('normalTexture')), picture(pbr.get('metallicRoughnessTexture'))
-            p.rough, p.metal, p.double = pbr.get('roughnessFactor', 1.), pbr.get('metallicFactor', 1.), bool(m.get('doubleSided')); out.append(p)
+            p.rough, p.metal, p.double = pbr.get('roughnessFactor', 1.), pbr.get('metallicFactor', 1.), bool(m.get('doubleSided')); *base, solid = pbr.get('baseColorFactor', (1., 1., 1., 1.))
+            if p.image: p.dye = None if min(base) >= 1 else tuple(base)
+            else: p.tones = ['#' + ''.join(f'{round(unlinear(min(1., x)) * 255):02x}' for x in base)] * len(p.f)
+            if 'COLOR_0' in a: p.shade = [tuple(unlinear(min(1., x)) for x in c[:3]) for c in g.read(a['COLOR_0'])]
+            how = m.get('alphaMode', 'OPAQUE')                                          # a picture that fades by its dots is drawn with holes: a faded edge would be sorted wrongly
+            if how == 'BLEND' and solid < 1: p.clear = 1. - solid
+            elif how != 'OPAQUE': p.cut = m.get('alphaCutoff', .5) if how == 'MASK' else .5
+            light = m.get('emissiveFactor', (0., 0., 0.))
+            if max(light) > 0:
+                p.glow = m.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.) * (1. if max(light) >= 1 else max(light))
+                if not ('emissiveTexture' in m and min(light) == max(light)): p.glow_tone = '#' + ''.join(f'{round(unlinear(x / max(light)) * 255):02x}' for x in light)
+            p.unlit = 'KHR_materials_unlit' in m.get('extensions', {}); out.append(p)
     return out
 
 
