@@ -53,6 +53,40 @@ def wrung(rig, clip, frames=16):
     return out
 
 
+APART = .08                                                                               # how far a length may be from the one of the bank before it is told
+
+
+def skeleton(mine, bank, meant=()):
+    """
+    Whether the bones of a model stand where those of its bank do, before any clip is put on it. A clip only brings turns: with the
+    shoulders a hand wider than in the figure that was recorded, the arms look absurd although every turn is right. Returns lines and verdict.
+    """
+    a, b = Rig(mine), Rig(bank); names = {plain(b.names[i]): i for i in b.joints}
+    both = {plain(a.names[i]): (i, names[plain(a.names[i])]) for i in a.joints if plain(a.names[i]) in names and not _finger(a.names[i])}
+    at = lambda r, i: r.bind[i][12:15]
+    long_ = {n: (size(sub(at(a, i), at(a, a.parent[i]))), size(sub(at(b, j), at(b, b.parent[j])))) for n, (i, j) in both.items()
+             if a.parent[i] in a.joints and b.parent[j] in b.joints and plain(a.names[a.parent[i]]) == plain(b.names[b.parent[j]])}
+    long_ = {n: x for n, x in long_.items() if x[1] > .03}
+    if len(long_) < 4: return [f'  --   {Path(mine).name} and the bank share too few bones by name to be compared'], True
+    told = {n: f'{a.names[a.parent[both[n][0]]]} to {a.names[both[n][0]]}' for n in long_}
+    ratio = sorted(x / y for x, y in long_.values()); scale = ratio[len(ratio) // 2]          # one number for the whole: a tall man is a short one made larger
+    def other(n): return n.replace('left', 'right') if 'left' in n else n[:-1] + 'r' if n.endswith('l') else None
+    rows = [(told[n], x, y * scale) for n, (x, y) in long_.items()]
+    for n in both:
+        o = other(n)
+        if o not in both or not _is(n, JOINTS['shoulders'] + JOINTS['hips']): continue
+        rows.append(('shoulders' if _is(n, JOINTS['shoulders']) else 'hips',) + tuple(size(sub(at(r, both[n][k]), at(r, both[o][k]))) * m for k, (r, m) in enumerate(((a, 1), (b, scale)))))
+    off = sorted(((n, x, y) for n, x, y in rows if abs(x - y) > max(APART * y, .012)), key=lambda q: (q[0] not in ('shoulders', 'hips'), -abs(q[1] / q[2] - 1)))
+    lines, fine = [f'{Path(mine).name} against the skeleton of its bank, made {scale:.3f} times as large'], True
+    for n, x, y in off:
+        why = any(plain(m) in plain(n) for m in meant); fine &= why
+        what = f'{n}: {x:.3f} m apart' if n in ('shoulders', 'hips') else f'{n}: {x:.3f} m long'
+        lines.append(f"  {'--  ' if why else 'LOOK'} {what}, the bank's would be {y:.3f} ({(x / y - 1) * 100:+.0f} %)")
+    if not fine: lines.append('       Make the body round the skeleton of the bank, and not the bones to the body. Somebody who is built so: --meant')
+    elif not off: lines.append(f'  ok   every joint stands where the bank has it ({len(rows)} lengths and widths)')
+    return lines, fine
+
+
 def joints(mine, bank, clip, frames=16, meant=()):
     """
     Compares a finished file with the original, clip by clip. Returns lines to read and whether all is well. meant = names, or parts of

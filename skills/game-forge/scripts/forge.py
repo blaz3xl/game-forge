@@ -32,7 +32,7 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
   versus BEFORE.glb AFTER.glb [--out PNG] [--head] [--clay] [--sheet FILE]
   bend FILE.glb CLIP [--feet .5] [--stand .7] [--shoulders 6] [--arms 8] [--rest l] [--weight l] ...   the clip as this body would do it, before and after, and the line for build.py
   gesture MINE.glb CLIP --for light|call|threaten|point|show|give [--hand l] [--at S] [--weapon FILE.glb --hold hold.json]   is it high enough, away from the body, and read as a shadow
-  joints MINE.glb BANK.glb CLIP... [--meant BONE,BONE]   does it move as the original, do the joints hold (meant: turned on purpose)
+  joints MINE.glb BANK.glb [CLIP...] [--meant BONE,BONE]   do its bones stand where the bank's do; with clips: does it move as the original, do the joints hold (meant: different on purpose)
   workshop [FAMILY]                     is Blender in this computer, and does this style gain by it
   blend [--minutes 20] BUILD.py [WORDS...]   runs a script of yours in Blender without its window, with the forge within reach (from forge import dense, finish)
   measure MINE.glb [--thing thing.json] [--height 1.78] [--meant hand,foot]   the lengths of the body against a real one, and the pieces against the centimetres written in "sizes"
@@ -235,9 +235,10 @@ def main():
         show(judge.versus(a.before, a.after, a.out, near=('face', 'head', 'skull') if a.head else None, sheet=a.sheet, clay=a.clay))
     elif cmd == 'joints':
         from forge import judge
-        add('mine'); add('bank'); add('clips', nargs='+'); add('--meant', default=''); a = done()
+        add('mine'); add('bank'); add('clips', nargs='*'); add('--meant', default=''); a = done(); meant = [x.strip() for x in a.meant.split(',') if x.strip()]
+        lines, fine = judge.skeleton(a.mine, a.bank, meant); show(lines)
         for c in a.clips:
-            lines, ok = judge.joints(a.mine, a.bank, c, meant=[x.strip() for x in a.meant.split(',') if x.strip()]); show(lines); fine &= ok
+            lines, ok = judge.joints(a.mine, a.bank, c, meant=meant); show(lines); fine &= ok
     elif cmd == 'workshop':
         from forge import workshop
         add('family', nargs='?'); a = done(); show(workshop.say(a.family))

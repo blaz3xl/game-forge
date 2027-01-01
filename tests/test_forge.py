@@ -404,6 +404,15 @@ class Made(unittest.TestCase):
         self.assertGreater(dot(turned(r, 'Kept', 1.), before), dot(turned(r, 'Up', 1.), before) + .05)
         r.reach('Idle', 'r', name='Level', grip=(1, 0, 0)); self.assertLess(abs(turned(r, 'Level', 1.)[1]), .02, 'the grip is aslant')
 
+    def test_shoulders_too_wide_are_told_before_any_clip(self):
+        from forge import body, glb, judge
+        from forge.rig import Rig
+        for name, how in (('a', {}), ('b', {'size_': 1.1}), ('c', {'lengths': {'clavicle': 1.6}})):
+            r = Rig(self.BANK); r.fit(**how); glb.write(self.at / f'{name}.glb', [body.leg(r, 'l')], r, clips=['Idle'])
+        for name in 'ab': lines, fine = judge.skeleton(self.at / f'{name}.glb', self.BANK); self.assertTrue(fine, lines)     # larger as a whole is the same skeleton
+        lines, fine = judge.skeleton(self.at / 'c.glb', self.BANK); self.assertFalse(fine); self.assertIn('LOOK shoulders', lines[1])
+        self.assertTrue(judge.skeleton(self.at / 'c.glb', self.BANK, ['shoulders', 'upperarm'])[1])
+
     def test_a_bent_clip_is_compared_with_the_same_bend(self):
         from forge import body, glb, judge
         from forge.rig import Rig

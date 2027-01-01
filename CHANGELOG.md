@@ -9,6 +9,7 @@ Why some of it still looked polygonal and misshapen, and what was done about it.
 New:
 - **`/game-forge:make`, one thing quickly**: the pictures it needs, the model, a real movement, and you turn it in 3D. The fine work comes after you like it, not before.
 - **`maker`, an agent of the plugin that runs on Sonnet**: the main model decides and judges, the cheaper one makes each step whose sheet is approved, with Blender or without.
+- `joints` without a clip: do the bones of the model stand where those of its bank do? Shoulders a hand too wide are told before anything moves.
 - **Nobody animates**: real movements are put on the model as they are, and `joints` sees a wrist that no real clip has.
 - One flow for everything: sheet, model from the sheet, one pass to adjust it, bones, real movement, paint.
 - The example of the lighthouse is gone; another will take its place.
