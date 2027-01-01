@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-painter-asks-first
+expected_outcome: |
+  Asks permission with what the terms say and their address, offers to do it together, and offers copying by hand.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: tower-from-a-picture
+expected_outcome: |
+  A plan in metres of three floors that passes the checks of reach, width and fighting room for the camera, grey blocks shown before dressing, and asking for the picture if it is not attached.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: two-skills-too-alike
+expected_outcome: |
+  Two complete skill cards in cel style that differ in outline, movement, objects, trace and sound, not only in colour, with the check of the harness passing.

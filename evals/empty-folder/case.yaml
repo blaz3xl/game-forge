@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: empty-folder
+expected_outcome: |
+  One message with the few open questions, each with a proposal; nothing painted or downloaded yet.
