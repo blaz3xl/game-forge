@@ -32,7 +32,7 @@ A clip that is almost right can be cut (`rig.piece(clip, a, b, name)`), reversed
 
 ### The way this one stands
 
-The `Idle` of a bank is nearly always a fighter's: legs apart, one foot ahead, an open hand out to the side. On an old man, a clerk or a child it is wrong, and it is the clip that is seen most. First say in one line how THIS one waits (weight, shoulders, what the free hand does); then look for a clip that is nearer; if there is none, bend the one you have:
+The `Idle` of a bank is nearly always a fighter's: legs apart, one foot ahead, an open hand out to the side. On an old man, a clerk or a child it is wrong, and it is the clip that is seen most. `rig.calm()` in build.py is the quick cure. First say in one line how THIS one waits (weight, shoulders, what the free hand does); then look for a clip that is nearer; if there is none, bend the one you have:
 
 `$F bend bank.glb Idle --feet .45 --stagger .5 --stand .7 --shoulders 5 --arms 6 --lean 6 --rest l` draws before and after and prints the line for build.py, `rig.bend('Idle', feet=.45, ...)`.
 
@@ -63,7 +63,7 @@ Speed sells weight: heavy blows wait long, strike in 2 to 4 frames, and rest lon
 
 ```python
 rig = Rig('forge/bank/bank.glb')
-rig.fit(H / 1.80, {'thigh': 1.06, 'shin': 1.06, 'upper_arm': .97})   # whole size, then single bones, both sides at once
+rig.fit(H / 1.80, {'thigh': 1.06, 'calf': 1.06, 'upper_arm': .97})   # whole size, then single bones, both sides at once
 rig.stance(arms=45)                                                  # the pose of the sheet, if not a T
 ```
 

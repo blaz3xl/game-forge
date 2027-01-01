@@ -145,6 +145,7 @@ def order(kind, style, thing, learned='', end=True):
     fill.setdefault('count', len(thing.get('faces' if kind == 'faces' else 'pieces', [])) or 3)
     if thing.get('height'): fill['scale'] = fill['scale'] or f"Its real height is {thing['height']} m" + (f" (a person of this game is {style['person']} m)." if style.get('person') else '.')
     if thing.get('left_right'): fill['asym'] = 'It is NOT symmetrical: ' + thing['left_right'] + '. Keep each thing on its own side in every view.'
+    if thing.get('today') and not how.get('source'): fill['brief'] = fill.get('brief', '') + '. The attached image is this same one as the game shows it TODAY: keep who it is - face, hair, colours, clothes, what it carries, its proportions - and draw it anew, better, in the style below; its crude shapes are not to be copied'
     missing = [k for k in re.findall(r'{(\w+)}', how['text']) if k not in fill]
     if missing: raise SystemExit(f"the file of {thing.get('name', 'this thing')} lacks: " + ', '.join(sorted(set(missing))))
     text = how['text'].format(**fill)
@@ -163,8 +164,18 @@ def references(forge, id_, kind):
     thing = forge.thing(id_); need = (known(kind, thing) or {}).get('source')
     if need == 'clay': first = forge.sheet_of(forge.row(id_)); return [forge.at / 'things' / id_ / 'clay' / f'{kind}.png'] + ([first] if first else [])
     if need == 'turnaround' and forge.kind(id_) in ('place', 'hud'): need = forge.kind(id_)
+    if thing.get('today') and not need: return [today(forge, id_, thing['today'])]
     if need: return [forge.at / 'things' / id_ / 'sheets' / f'{"creature" if need == "turnaround" and forge.kind(id_) == "creature" else "object" if need == "turnaround" and forge.kind(id_) == "object" else need}.png']
     return [forge.at / 'things' / thing['worn_by'] / 'sheets' / 'turnaround.png'] if kind == 'turnaround' and thing.get('worn_by') else []
+
+
+def today(forge, id_, said):
+    """What the game shows now, as a picture for the painter: a picture as it is, a .glb seen from the front, the side and behind."""
+    p = next((x for x in (Path(said), forge.at.parent / said, forge.at / 'things' / id_ / said) if x.exists()), None)
+    if not p: raise SystemExit(f'{said}, the "today" of {id_}, is not there: a picture of it in the game, or its .glb')
+    if p.suffix.lower() not in ('.glb', '.gltf'): return p
+    from . import look
+    out = forge.at / 'things' / id_ / 'today.png'; out.parent.mkdir(parents=True, exist_ok=True); look.turnaround(look.load(p), px=640).save(out); return out
 
 
 def put_aside(out):

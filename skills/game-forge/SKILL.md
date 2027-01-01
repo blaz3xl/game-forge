@@ -1,6 +1,6 @@
 ---
 name: game-forge
-description: The 3D skill for Claude Code that makes the art of a whole video game in ONE style - characters, creatures, bosses, clothes, weapons, items, maps, skills, effects, HUD, sounds - from the first design sheet to a finished .glb that moves in the game. It looks at the project (or asks a few questions), has the sheets painted by whoever can (Codex, a connected image tool, ChatGPT or Gemini in the user's own browser, or the user), models them in 3D with plain Python in named pieces, puts ready-made bones and free movements on them, and shows two pages to say yes or again to - the general idea and a cheap trial - before going ahead alone, remembering what was refused. Use it whenever somebody wants to create, model, rig, animate, redesign or give effects or sounds to anything in a game, even one single piece ("improve my game with its own art style, the characters and the world", "quiero que mejores mi juego con su estilo artístico", "make me a war hammer", "a boss for level 3", "the chin is too sharp", "put this animation on it", "hazme un personaje en 3D", "ponle huesos", "sonidos para los monstruos", "crea el mapa de esta imagen"), and when they only ask for a character sheet, a rig, a VFX or a style guide for a game.
+description: The 3D skill for Claude Code that makes the art of a whole video game in ONE style - characters, creatures, bosses, clothes, weapons, items, maps, skills, effects, HUD, sounds - from the first design sheet to a finished .glb that moves in the game. It looks at the project (or asks a few questions), has the sheets painted by whoever can (Codex, a connected image tool, ChatGPT or Gemini in the user's own browser, or the user), models them in 3D with plain Python in named pieces, puts ready-made bones and free movements on them, and shows each thing in a window with Accept, Again or Talk - its sheets, the grey model already moving, the finished one - remembering what was refused. Use it whenever somebody wants to create, model, rig, animate, redesign or give effects or sounds to anything in a game, even one single piece ("improve my game with its own art style, the characters and the world", "quiero que mejores mi juego con su estilo artístico", "make me a war hammer", "a boss for level 3", "the chin is too sharp", "put this animation on it", "hazme un personaje en 3D", "ponle huesos", "sonidos para los monstruos", "crea el mapa de esta imagen"), and when they only ask for a character sheet, a rig, a VFX or a style guide for a game.
 license: Apache-2.0
 compatibility: Claude Code. Python 3.9 or newer with Pillow, and numpy for dense models, relief and paint. Node only for the effects stage and for unpacking movements. Codex and a browser are used when they are there, never needed.
 ---
@@ -48,7 +48,7 @@ Look at it, and SEE it → tell in one message what stays, and what spoils the w
 
 Not the taste of their game but the plugin itself (a command that fails, a guide that says something wrong): mend it here, then `$F propose "what went wrong" --was "what it did" --should "what it should do"`, in plain words with nothing of their game. Say nothing then. **Once, at the end**, `$F propose` shows every proposal whole and asks: it would be public, under their GitHub name. Only after their yes to each: `$F propose --send N`, and THEY press the button. Never again if they say never: `$F propose --never`.
 
-## A whole game: two pages and no more
+## A whole game from nothing: two pages and no more
 
 `$F status` always says at its end which of these comes next.
 
@@ -65,22 +65,17 @@ Not the taste of their game but the plugin itself (a command that fails, a guide
 **Again** is never an argument. Write the rule that comes out of their words (`$F learn WHERE "rule"`), make it again, show it again. What you refuse yourself becomes a rule in the same way. Until the rule is written nothing more is painted.
 An answer in the chat is worth the same: `$F answer idea yes`, `$F answer trial again "their words"`. Never write a yes that they did not give.
 
-Both pages are for when there is a whole game to agree on. One thing goes by the quick way, above.
-
 ## The loop of each thing
 
 **From a coat to a stone, always the same way: its sheet in 2D, the 3D model straight from that sheet, and then weight and mending.** Nothing is modelled out of one's head.
-
-**Three showings, and nothing else is asked:** (1) the sheets, for a yes; (2) the model in grey, ALREADY MOVING with its real clips, because folds, hands and shoulders are seen there; (3) the same, painted.
 
 **What moves goes on: the skeleton that the animation brings, with the model made round it, and real movements that exist already, as they are.** Nothing is animated out of one's head either.
 
 1. **Say what it is** in `forge/things/<id>/thing.json`: idea, measures, pieces, what makes it unmistakable.
 2. **Have it drawn**: a design sheet with the views needed to build it. **Whatever has a body: four sheets, turnaround, large head, attitudes, hands** ([sheets.md](references/sheets.md#attitudes)). Measure them.
-3. **Build it**, in named pieces, at true size, by a program you write. Where matter is seen: a DENSE model with every fold, seam and dent, a light one from it, the relief baked; skin coloured out of that same relief, and what is drawing (face, eyes, hair, marks) painted by the painter over its own clay ([dense.md](references/dense.md)). Flat styles: light straight away, flat tones, line and two tones of shade by the game ([cel.md](references/cel.md)). In both: clay, looked at once beside its sheets (`$F beside ID FILE.glb`), then on its real bones and **moving**, and paint last.
+3. **Build it**, in named pieces, at true size, by a program you write. Where matter is seen: a DENSE model with every fold, seam and dent, a light one from it, the relief baked; skin coloured out of that same relief, and what is drawing (face, eyes, hair, marks) painted by the painter over its own clay ([dense.md](references/dense.md)). Flat styles: light straight away, flat tones, line and two tones of shade by the game ([cel.md](references/cel.md)). In both: clay on its real bones, looked at once beside its sheets (`$F beside ID FILE.glb`), **moving**, and paint last.
 4. **Turn against it.** Compare your picture with the sheet as somebody who wants to refuse it. Write down the three worst faults, correct
    ONLY those, and prove with `versus` that nothing else moved. If a new pass does not win at sight, the earlier one stays. [review.md](references/review.md)
-5. Write the verdict with `gate`, and only then the next step. A wrong jaw found after the paint costs the paint too.
 
 Do not ask the user to find faults that you could have found.
 

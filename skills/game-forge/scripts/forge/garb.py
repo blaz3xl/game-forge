@@ -222,9 +222,27 @@ class Body:
     def boot(self, n, high=.20, loose=.006, toe=.122, heel=.052, faces=700):
         """A boot up to `high` metres over the ankle, flat below, with the two soft creases of leather at the ankle. toe, heel: how far it reaches before and behind the ankle's own line."""
         k, a = self.k, self.j['foot' + n]; x, y, z = a; up = self.j['shin' + n]; u = (up - a) / (up - a)[1]; r = lambda w: w * k + loose; h = high
-        shaft = stack(a - u * .05, a + u * (h + .03), [(0., 0, 0, r(.030), r(.034), r(.042)), (.20, 0, .002, r(.030), r(.036), r(.041)), (.30, 0, .002, r(.036), r(.043), r(.044)), (.38, 0, .002, r(.032), r(.037), r(.040)), (.48, 0, .002, r(.038), r(.043), r(.046)), (.60, 0, 0, r(.040), r(.042), r(.050)), (1., 0, 0, r(.046), r(.046), r(.056))])
+        shaft = stack(a - u * .05, a + u * (h + .03), [(0., 0, 0, r(.030), r(.034), r(.042)), (.20, 0, .002, r(.030), r(.036), r(.041)), (.30, 0, .002, r(.036), r(.043), r(.044)), (.38, 0, .002, r(.032), r(.037), r(.040)), (.48, 0, .002, r(.038), r(.043), r(.046)), (.60, 0, 0, r(.040), r(.042), r(.050)), (1., 0, 0, r(.049), r(.049), r(.063))])
         foot = stack((x, 0, z - heel * k), (x, 0, toe * k), [(0., 0, .034, .034, .040, .040), (.16, 0, .036, .036, .044, .042), (.34, 0, .038, .037, .046, .044), (.55, 0, .032, .042, .036, .038), (.76, 0, .028, .045, .034, .030), (.93, 0, .026, .039, .031, .028), (1., 0, .022, .028, .024, .022)], p=2.2)
         return self.grow([dense.cut(dense.melt(.035, shaft, foot), lambda p: p[:, 1])], (x - .11, -.03, z - .16), (x + .11, a[1] + h + .08, toe * k + .09), faces, wide=.07, only=('foot', 'ball', 'toe', 'calf', 'shin', 'lowerleg'), cell=.0065).cut(self.slope(a + u * h, -u))
+
+    def skirt(self, waist, hem, wide=.24, pleats=12, tone='#39456e', dark=None, name='skirt', strips=10):
+        """
+        A flared skirt from `waist` down to `hem` (heights), `wide` metres from its middle at the hem. It hangs on chains of its own, so that the knee pushes it and does not come through: call rig.sway for it with swing() when every piece is made.
+        """
+        k, z = self.k, self.neck[2] * .55; a0, b0 = .100 * k * self.m['waist'], .084 * k * self.m['waist']; rows, cols = 9, pleats * 4
+        at = lambda t, a, fold=0.: ((a0 + (wide - a0) * t ** .8) * (1 + fold * t) * math.sin(a), waist + (hem - waist) * t, z + (b0 + (wide * .9 - b0) * t ** .8) * (1 + fold * t) * math.cos(a)); v, f, tones = [], [], []
+        for j in range(rows + 1): v += [at(j / rows, math.tau * i / cols, .07 * math.cos(math.tau * i / 4)) for i in range(cols)]
+        for j in range(rows):
+            for i in range(cols): a, b = j * cols + i, j * cols + (i + 1) % cols; f += [(a, a + cols, b + cols), (a, b + cols, b)]; tones += [dark or tone if i % 4 in (1, 2) else tone] * 2
+        names = [f'{name}{i}' for i in range(strips)]; pelvis = self.rig.names[self.rig.parent[self.rig.role('thigh', 'l')]]
+        for i, n in enumerate(names): self.rig.hang(n, pelvis, [at(t, math.tau * i / strips) for t in (0, .33, .66, 1.)])
+        p = Part(name, v, f, tone).set(bones=[b for b in self.rig.names if b.startswith(name)], crease=50, double=True); p.tones = tones; return p
+
+    def swing(self, clips=('Idle', 'Walk', 'Run'), name='skirt', legs=.10):
+        """Lets the skirt hang and swing in these clips, its strips together, outside both legs."""
+        r = self.rig; bone = lambda x, s: r.names[r.role(x, s)]
+        for c in clips: r.sway(c, stiff=.25, closed=name, only=name, keep_out=[(bone('thigh', s), bone('shin', s), legs * self.k) for s in 'lr'])
 
     def collar(self, low=.0, high=.065, girth=1., ahead=.006, faces=260):
         """A close collar round the neck, in the way the neck goes, its edge nearly level. low, high: metres from its root; ahead: how far it stands before the neck."""
@@ -267,4 +285,4 @@ class Body:
 
     def ring(self, cloth, y, high, far, thick=.004, tilt=0.):
         """A band round a skin: belt, hem, collar. Cut from it at the height y, so it lies on it all round. tilt: metres that its front is lower."""
-        f = lambda v: v[:, 1] + tilt * v[:, 2] / .1; return cloth.cut(lambda v: f(v) - (y - high / 2), lambda v: y + high / 2 - f(v)).out(far).thick(thick)
+        f = lambda v: v[:, 1] + tilt * v[:, 2] / .1; return cloth.cut(lambda v: np.where(self.sleeve_(v)[0] > .5, -1., 1.) if np.abs(v[:, 0]).max() > .3 else np.ones(len(v)), lambda v: f(v) - (y - high / 2), lambda v: y + high / 2 - f(v)).out(far).thick(thick)

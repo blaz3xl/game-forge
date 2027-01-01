@@ -61,7 +61,11 @@ class Forge:
     def thing(self, id_):
         p = self.at / 'things' / id_ / 'thing.json'
         if not p.exists(): raise SystemExit(f'{p} is not there: write what the thing is before drawing it')
-        return _json(p)
+        t = _json(p)
+        if 'today' not in t and not t.get('body_only') and not t.get('worn_by'):                    # a game that exists: its own model of this thing is what the painter starts from
+            old = next((q for q in sorted(self.at.parent.rglob(f'{id_}.glb')) if 'forge' not in q.relative_to(self.at.parent).parts and 'node_modules' not in q.parts), None); pic = p.parent / '1_before.png'
+            if pic.exists() or old: t['today'] = str(pic if pic.exists() else old)
+        return t
 
     def log(self):
         p = self.at / 'log.jsonl'

@@ -21,42 +21,34 @@ Then the code builds **what the sheet shows**. Measure on it, and change every n
 
 ```python
 import sys; sys.path.insert(0, 'PATH OF THE SKILL/scripts')
-from forge import body, cel, glb
+from forge import body, cel, garb, glb
 from forge.rig import Rig
-from forge.shape import blob
 
-H = 1.62; SKIN, HAIR, SHIRT, CLOTH, SHOE = '#f5d0b5', '#4a3a7c', '#efe9dc', '#39456e', '#6b3b34'
-rig = Rig('PATH OF THE SKILL/assets/bank/starter-human.glb').fit(H / 1.80, {'clavicle': .84}).hands(H); rig.stance(arms=45)      # or the file of the game's own people
-lm = cel.face(chin=.88, scale=1.14); face = cel.calm(body.head(lm, tone=SKIN, soft=.12))
-head = [face, *body.ears(lm, tone=SKIN), *cel.eyes(face, iris='#3f86c8'), *cel.brows(face, '#3a2c56'), cel.mouth(face), *cel.hair(face, HAIR)]
+H = 1.62; SKIN, HAIR, TOP, SKIRT, BOOT = '#f5d0b5', '#4a3a7c', '#efe9dc', '#39456e', '#6b3b34'
+rig = Rig('PATH OF THE SKILL/assets/bank/starter-human.glb').fit(H / 1.80, {'clavicle': .78}).hands(H); rig.stance(arms=58)      # or the file of the game's own people
+lm, head = cel.head('modern', SKIN, HAIR, '#3f86c8')             # or 'nineties'
 body.place(rig, head, lm)
+g = garb.Body(rig, shoulders=.95, chest=.88, waist=.90, hips=.95); WAIST, HEM = g.y(.34), g.y(-.72)                  # widths and heights, read on the sheet
 
-def shoe(s):
-    x, _, z = body.joint(rig, 'foot', s)
-    return blob(f'shoe_{s}', [('limb', (x, .045, z - .02), (x, .036, z + .10), .040, .034), ('limb', (x, .05, z - .01), (x, .13, z - .005), .040, .046)], .008, .03, tone=SHOE).set(bones=[rig.names[rig.role('foot', s)]])
-
-parts = head + [body.neck(rig, .66, SKIN), body.torso(rig, .84, tone=SHIRT)]
-for s in 'lr': parts += [body.arm(rig, s, .74, SKIN), body.hand(rig, s, .85, SKIN), body.leg(rig, s, .84, tone=CLOTH), shoe(s)]
-parts += cel.lines(parts)                                       # last of all
+whole = g.trunk(sleeves=True, loose=.008, faces=1500, to=1.1); top = whole.cut(g.hem(WAIST - .02), g.throat(.050), g.along('l', .62), g.along('r', .62))
+legs = g.legs(faces=1300).cut(g.below(HEM + .22), g.above(.27))
+parts = head + [body.neck(rig, .66, SKIN), top.thick(.004).part('top', TOP), g.ring(whole, WAIST, .034, .006).part('belt', BOOT), g.skirt(WAIST, HEM, tone=SKIRT, dark='#2b3454'), legs.part('legs', SKIN)]
+for s in 'lr': parts += [g.arm(s, faces=300).cut(g.after(s, .45)).part(f'arm_{s}', SKIN), g.hand(s, faces=380).part(f'hand_{s}', SKIN), g.boot(s, faces=380).part(f'boot_{s}', BOOT)]
+parts += [top.ink(f'fold_{s}', [('front', x * .11, g.y(.80)), ('front', x * .09, g.y(.66)), ('front', x * .085, g.y(.52))], [.016, .009, 0]) for s, x in (('l', 1), ('r', -1))]
+parts += cel.lines(parts, wide=.0036, uneven=.6)                 # last of all
+rig.calm(); g.swing(['Idle', 'Walk'])                            # the bank's Idle is a fighter's stance: this is somebody who waits; and the skirt swings, outside the legs
 print(glb.write('forge/things/ID/out/ID.glb', parts, rig, clips=['Idle', 'Walk']), 'faces')
 ```
 
-**Another decade.** `lm, head = cel.head('nineties', skin, hair, iris)` gives sharp chin, tall eyes under a strong upper lash, a black wedge for a nose and short hair in large angular spikes with a zigzag light; `cel.lines(parts, wide=.0042, uneven=.7)` gives a line of changing thickness. `cel.SHORT` is the table of the spikes, one row each: copy it, change rows until the outline is that of the sheet, and pass it to `cel.spikes(table=)`.
+- **Hair.** 'modern' brings `cel.hair`, locks that fall. **Short and tousled is another thing**: `cel.spikes(face, HAIR, table)`, large pointed locks, one row of `cel.SHORT` for each: where it grows, where its point ends, how wide. Copy the table and change rows until the outline is that of the sheet, from the front and from the side.
+- **Clothes** are grown round the bones in one skin (`trunk`, `legs`) and then cut, so that shoulder, elbow and hip hold when they move. A jacket: `.cut(g.hem(1.12), g.open_((1.44, .03), (1.12, .076)), ...)`, `.thick(.006).part('coat', RED, inside=LINING)`; a garment over the first one: `.out(.009)`.
+- **Folds** are black wedges, `ink`, where the sheet has them: each is born at a seam, an armpit, a knee or the belt and tapers to a point. Few and long; loose ones look like leaves.
+- **The nineties** (`'nineties'`): sharp chin, tall eyes under a strong lash, a black wedge for a nose, spikes with a zigzag light; a line of changing thickness, `cel.lines(parts, wide=.0042, uneven=.7)`.
+- Limbs made with `body.arm` and `body.leg` instead: `rig.halves()` before writing, or elbows lose half their flesh.
 
-**Clothes** come from `garb.py`, grown round the bones in one skin and then cut, so that shoulder and hip hold when they move:
+Show it: `$F show clay ID` in grey and already moving, and after their yes, with its tones, `$F show done ID`.
 
-```python
-from forge import garb
-g = garb.Body(rig, shoulders=.95, chest=.88, waist=.92, hips=.95)                    # widths, read on the sheet
-body_ = g.trunk(sleeves=True, loose=.013, to=1.5, hang=.86); coat = body_.cut(g.hem(1.12), g.open_((1.44, .03), (1.12, .076)), g.throat(.052), g.along('l', 1.1), g.along('r', 1.1))
-legs = g.legs(loose=.008).cut(g.below(1.12), g.above(.285)); belt = g.ring(legs, 1.09, .036, .007)
-parts += [coat.thick(.006).part('coat', '#c9484a', inside='#7a2a2e'), legs.part('trousers', '#333058'), belt.part('belt', '#7d472b')]
-parts += [g.boot(n).part(f'boot_{n}', '#7d472b') for n in 'lr'] + [coat.ink('fold', [('front', .09, 1.28), ('front', .08, 1.20)], [.02, 0])]
-```
-
-Rest the arms near where the sheet has them (`rig.stance(arms=58)`): shoulders keep their corner. Folds are drawn where the sheet has them: sharp at both ends, full near the joint they come from. In the game, hair casts no shadow on a drawn face.
-
-`$F look forge/things/ID/out/ID.glb --cel` draws it as the game will: two tones and line. `--head` from near. Then look at it beside its sheets, `$F beside ID forge/things/ID/out/ID.glb`. Here it is still a bare body in tight cloth: what it wears (jacket, skirt, belt, sleeves that open) is half of the character, and comes from the sheet.
+`$F look forge/things/ID/out/ID.glb --cel` draws it as the game will: two tones and line. `--head` from near. Then look at it beside its sheets, `$F beside ID forge/things/ID/out/ID.glb`.
 
 ## Correct by a number
 
@@ -88,7 +80,7 @@ function cel(root) {
 }
 ```
 
-One sun, and a `HemisphereLight` of a cold colour: the shade takes its colour from it. Two suns make four tones. Shadows with a hard edge (`THREE.BasicShadowMap` or a small radius). The page of the trial does this by itself when the family is `cel`. Babylon.js: `CellMaterial`. Godot: `diffuse_mode = Toon`, `specular_mode = Toon`. Unity: a toon shader of its own (URP has none ready: look at what the project has). Unreal: a post process of two steps.
+One sun, and a `HemisphereLight` of a cold colour: the shade takes its colour from it. Two suns make four tones. Shadows with a hard edge (`THREE.BasicShadowMap` or a small radius). The window of `$F show` does this by itself when the family is `cel`. Hair casts no shadow on a drawn face. Babylon.js: `CellMaterial`. Godot: `diffuse_mode = Toon`, `specular_mode = Toon`. Unity: a toon shader of its own (URP has none ready: look at what the project has). Unreal: a post process of two steps.
 
 **What the game already has** and brings no line: the same hull can be made in the game, a second mesh with the same bones, `BackSide`, and each corner pushed along its normal; on things with hard edges join the normals first, or the line breaks at the corners.
 

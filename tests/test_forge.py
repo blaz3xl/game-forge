@@ -94,6 +94,12 @@ class Start(Folder):
         g = self.game('godot', project_dot_godot='', src__hero_dot_tscn='[node name="Hero" type="CharacterBody2D"]'); self.assertEqual(g['kind']['is'], '2D')
         g = self.game('two', project_dot_godot='', src__a_dot_tscn='type="CharacterBody2D"', src__b_dot_tscn='type="CharacterBody3D"'); self.assertEqual(g['kind']['is'], ''); self.assertIn('two things', g['kind']['why']); self.assertEqual(start.questions(g)[0]['id'], 'kind')
 
+    def test_the_colours_and_the_height_that_the_code_says_win_over_the_family(self):
+        with tempfile.TemporaryDirectory() as t:
+            r = Path(t); (r / 'src').mkdir(); (r / 'src' / 'style.js').write_text("export const C = { sky: 0x9fd8ff, grass: 0x7fce5a, sand: 0xf2dfa0, sea: 0x3fa7d6, hair: 0xe8527a };"); (r / 'src' / 'hana.js').write_text('/** Hana: 1.55 m, looks towards +z */')
+            d = start.draft(start.scan(r), 'cel'); self.assertEqual(d['palette']['sky'], '#9fd8ff'); self.assertEqual(len(d['palette']), 5); self.assertEqual(d['person'], 1.55); self.assertNotIn('palette', d['assumed']); self.assertNotIn('person', d['assumed'])
+            self.assertIn('person', start.draft(start.scan(r / 'src' / '..' / 'none'), 'cel')['assumed'])
+
     def test_nothing_read_is_the_first_question_and_there_are_still_six(self):
         g = start.scan(self.at); q = start.questions(g, 'es'); self.assertEqual(g['kind']['is'], ''); self.assertEqual(len(q), 6); self.assertIn('2.5D', q[0]['ask']); self.assertIn('dibujos planos', q[0]['ask']); self.assertIn('kind', start.draft(g)['assumed'])
 
@@ -1030,13 +1036,34 @@ class Drawn(unittest.TestCase):
         self.assertEqual(cel.mouth(face).name, 'mouth'); self.assertEqual(cel.mouth(face, open_=.6).name, 'mouth')
 
     def test_a_head_of_the_nineties_has_its_spikes_and_its_light_and_points_lose_their_line(self):
+        if not importlib.util.find_spec('numpy'): self.skipTest('numpy is not here')
         from forge import cel
         lm, parts = cel.head('nineties'); names = [p.name for p in parts]
         for n in ('spike_00', 'gleam0', 'nose_mark', 'iris_l'): self.assertIn(n, names)
         spike = next(p for p in parts if p.name == 'spike_00'); self.assertLess(min(spike.line), .1); self.assertEqual(max(spike.line), 1.); self.assertIn('lock_01', [p.name for p in cel.head('modern')[1]])
         with self.assertRaises(SystemExit): cel.head('eighties')
 
+    def test_shin_and_calf_are_one_bone_and_a_heavy_person_is_said_when_saved(self):
+        import contextlib, io
+        from forge import glb
+        from forge.rig import Rig
+        from forge.shape import box
+        bank = str(SKILL / 'assets' / 'bank' / 'starter-human.glb'); self.assertEqual(Rig(bank).fit(1, {'shin': 1.1}).bind, Rig(bank).fit(1, {'calf': 1.1}).bind)
+        with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()) as said:
+            f = Path(t) / 'forge' / 'things'; f.mkdir(parents=True); (Path(t) / 'forge' / 'style.json').write_text('{"budget": {"person": 10}}'); glb.write(str(f / 'x.glb'), [box('b', 1, 1, 1)], Rig(bank), clips=['Idle'])
+        self.assertIn('this game wrote 10', said.getvalue())
+
+    def test_the_first_sheet_starts_from_what_the_game_shows_today(self):
+        try: from PIL import Image
+        except ImportError: self.skipTest('Pillow is not here')
+        from forge import plan, sheet
+        with tempfile.TemporaryDirectory() as t:
+            r = Path(t); d = r / 'forge' / 'things' / 'hana'; d.mkdir(parents=True); (r / 'forge' / 'style.json').write_text(json.dumps(start.draft(start.scan(r), 'cel'))); (r / 'forge' / 'plan.json').write_text(json.dumps({'things': [{'id': 'hana', 'kind': 'person'}]})); (d / 'thing.json').write_text('{"name": "Hana", "brief": "a courier"}')
+            f = plan.Forge(r / 'forge'); self.assertEqual(sheet.references(f, 'hana', 'turnaround'), []); Image.new('RGB', (8, 8)).save(d / '1_before.png')
+            self.assertEqual([p.name for p in sheet.references(f, 'hana', 'turnaround')], ['1_before.png']); self.assertIn('as the game shows it TODAY', sheet.order('turnaround', f.style, f.thing('hana'))); self.assertNotIn('TODAY', sheet.order('head', f.style, f.thing('hana')))
+
     def test_clothes_grown_round_the_bones_keep_their_shares_through_cuts_and_sleeves_their_length(self):
+        if not importlib.util.find_spec('numpy'): self.skipTest('numpy is not here')
         import numpy as np
         from forge import garb
         from forge.rig import Rig
@@ -1047,6 +1074,7 @@ class Drawn(unittest.TestCase):
         fold = coat.ink('fold', [('front', .09, 1.28), ('front', .08, 1.2)], [.02, 0]); self.assertTrue(fold.unlit and fold.double); self.assertEqual(len(fold.shares), len(fold.v))
 
     def test_the_person_of_the_guide_comes_out_as_it_is_written(self):
+        if not importlib.util.find_spec('numpy'): self.skipTest('numpy is not here')
         said = (SKILL / 'references' / 'cel.md').read_text('utf-8'); code = re.search(r'```python\n(.*?)```', said, re.S)[1].replace('PATH OF THE SKILL', SKILL.as_posix()).replace('things/ID/out/ID', 'ana')
         with tempfile.TemporaryDirectory() as t:
             (Path(t) / 'forge').mkdir(); r = subprocess.run([sys.executable, '-c', code], cwd=t, capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr); got = start._glb(Path(t) / 'forge' / 'ana.glb'); self.assertEqual(got['clips'], ['Idle', 'Walk']); self.assertGreater(got['bones'], 20)

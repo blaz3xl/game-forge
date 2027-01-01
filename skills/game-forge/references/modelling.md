@@ -150,7 +150,7 @@ Leave the lit part of the work to the game: if its renderer has real lights, use
 
 ### The light version
 
-A hero for close pictures has 70,000 faces; one among twenty in the game, a fifth of that. `thin(parts, total, weigh=)` takes corners where they matter least and keeps the outline; do it BEFORE painting, so that the picture is baked on the lighter shape. Build it as one more stage (`build.py light`) and compare both at playing size.
+A hero for close pictures has 70,000 faces; one among twenty in the game, a fifth of that. `thin(parts, total, weigh=)` (`from forge.shape import thin`) takes corners where they matter least and keeps the outline; do it BEFORE painting, so that the picture is baked on the lighter shape. Build it as one more stage (`build.py light`) and compare both at playing size.
 
 ### Centimetres first
 

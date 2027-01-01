@@ -174,5 +174,15 @@ def write(path, parts, rig=None, clips=None, name=None):
         doc['nodes'].append(node)
         (doc['scenes'][0]['nodes'] if rig else top['children']).append(len(doc['nodes']) - 1)
     if not top['children']: del top['children']
-    w.save(path)
+    w.save(path); limit = _budget(path) if rig else 0
+    if limit and faces > limit: line = sum(len(e['t']) for p, e in zip(parts, every) if p.hull); print(f'  LOOK {Path(path).name}: {faces} faces' + (f', {line} of them its dark line' if line else '') + f'; this game wrote {limit} for a person. Most: ' + ', '.join(f'{n} {k}' for k, n in sorted(((len(e['t']), p.name) for p, e in zip(parts, every)), reverse=True)[:3]))
     return faces
+
+
+def _budget(path):
+    """How many faces a person may have here, if this file is inside a forge/ that says it."""
+    for p in Path(path).resolve().parents:
+        if p.name == 'forge' and (p / 'style.json').exists():
+            try: return int((json.loads((p / 'style.json').read_text('utf-8')).get('budget') or {}).get('person') or 0)
+            except (ValueError, TypeError, AttributeError): return 0
+    return 0

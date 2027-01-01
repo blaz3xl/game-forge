@@ -10,7 +10,7 @@
 
 New:
 - **`/game-forge:make`, one thing quickly**, in three showings: its pictures; the model in grey, already moving with real clips, to be turned in 3D; and the same, painted. The fine work comes after you like it, not before.
-- **Anime as a road of its own** ([cel.md](skills/game-forge/references/cel.md)): large eyes that lie on the face, hair in thick pointed locks, a dark line, and two tones of shade that the game works out by itself. `look --cel` draws it so, and the page of the trial too.
+- **Anime as a road of its own** ([cel.md](skills/game-forge/references/cel.md)): large eyes that lie on the face, hair in thick pointed locks, a dark line, and two tones of shade that the game works out by itself. `look --cel` draws it so, and the window too.
 - **Anime by its decade, and clothes that are clothes.** `cel.head('nineties')` beside the modern one: sharp chin, tall eyes under a strong lash, angular spikes with a zigzag light. And `garb.py`: trunk with its arms, or hips with their legs, in one skin round the bones of the bank, cut into jacket, trousers, gloves and boots that end in a real edge and do not fold at armpit and groin; black wedges for the folds, which move with the cloth.
 - **Four sheets for whatever has a body**: turnaround, large head, attitudes and hands. `beside` puts the clay under each of them, in the same views and attitudes, for one look before it moves.
 - `instead OLD NEW`: can the new model take the place of the old one in the game? Height, feet, names of bones and clips, how long each clip lasts, weight. `scan` says what a game's code asks for by name, and what seems poor in it.
@@ -27,12 +27,18 @@ New:
 - **Bodies against the measures of a real one**: length of arms, hands, legs and feet, and how much flesh the joints lose when they bend. Things worn are measured against the centimetres written before.
 - `stone`: rock made of blocks that broke, and without the faces that nobody sees.
 - Places have a step in clay, as people have.
+- **A person that is in the game already stays that person**: the first sheet is painted from what the game shows today (`"today"` in thing.json, or found by its name).
+- A skirt that the knees push and do not come through (`garb` `skirt`, `swing`), and a calm way of waiting (`rig.calm`), in the recipe itself.
+- Saving says it in one line when a person is heavier than the game's budget, and how much of that is its dark line.
 - Guides: the wait before the game; effects in two rounds; the movements that are seen most chosen from two or three recordings side by side.
 
 - `scan` reads whether a game is **2D, 2.5D or 3D**, and asks it first if nothing says it. In 2D it says what can be made today; frames of movement are not there yet.
 
 Mended:
 - A flat engine (Phaser, PixiJS...) was taken for pixel art. Now the look is asked, unless the game says pixels.
+- Colours written as `0x9fd8ff` and a height written in the code are read, and win over those of the family; what was only proposed says so.
+- `fit` takes `shin` or `calf`, whichever the bank says.
+- Drawn hair weighed most of a person: a third of it gives the same outline.
 - An engine copied into the folder (`lib/three.module.js`) was read as the game's own code.
 - Hands: round fingertips, a ball to the thumb, knuckles, and a wrist that fits the arm. The free mannequins bring them about a fifth too long: they are brought to a real length.
 - `through` also tells skin that comes out of close clothes (a note: it holds nothing up), and finds a hand that is wholly inside a thigh, which it could miss when the arm came in from above.

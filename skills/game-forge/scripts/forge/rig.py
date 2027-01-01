@@ -118,11 +118,13 @@ class Rig:
         name: {'thigh': 1.08, 'forearm': .95, 'shoulder': 1.1, 'hips>thigh': .9 (only towards that child)}. Both sides at once.
         The hips go up or down with the legs, in every clip, so that the feet stay on the ground.
         """
+        other = {'shin': 'calf', 'calf': 'shin', 'forearm': 'lowerarm', 'lowerarm': 'forearm', 'foot': 'foot'}
         before = self.world()
         grow = [size_] * len(self.names)
         for key, k in (lengths or {}).items():
             bone, _, child = (plain(x) for x in key.partition('>'))
             n = 0
+            if not any(bone in plain(x) for x in self.names): bone = next((b for a, b in other.items() if a in bone and any(b in plain(x) for x in self.names)), bone)          # a bank says calf, another shin
             for c, p in enumerate(self.parent):
                 if p >= 0 and bone in plain(self.names[p]) and (not child or child in plain(self.names[c])): grow[c] *= k; n += 1
             if not n: raise KeyError(f'no bone like {key!r}')
@@ -292,6 +294,10 @@ class Rig:
         from .pose import bend
         was = self._origin(clip); bend(self, clip, name, **how); self._note(was, name or clip, 'bend', how)
         return self
+
+    def calm(self, clip='Idle'):
+        """The way somebody waits who is not about to fight: the Idle of a bank is nearly always a fighter's stance."""
+        self.bend(clip, feet=.45, stagger=.5, stand=.7, shoulders=4, arms=6, rest='l', apart=12); return self.bend(clip, rest='r', apart=12)
 
     def _origin(self, clip): return self.notes.get(clip) or {'from': next((n for n, c in self.own.items() if c is self.clips.get(clip)), clip), 'did': []}
 

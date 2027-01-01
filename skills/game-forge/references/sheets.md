@@ -18,14 +18,22 @@ A sheet is a technical drawing with the soul of an illustration. It must be beau
 }
 ```
 
-What a brief must say, from large to small: who (sex, age, build, trade, temper), outline (what makes it recognisable as a black shape), layers from the skin out, materials, colours by name of the palette, wear,
-what hangs and moves, what is not symmetrical, what it must NOT have. Say what is seen, not what is felt: not "mysterious", but "a hood that hides the eyes".
-For an object: parts from the grip to the working end, how each is joined to the next, size beside a person. For a creature: number of limbs, where its weight lies, how it moves, where its danger is.
+**What a brief says**, looking at the picture of the step before, piece by piece:
+
+- what it is, and what makes its outline unmistakable as a black shape; who (sex, age, build, trade, temper), or for an object its parts from the grip to the working end, or for a creature how many limbs and where its weight lies;
+- **what stays** from the step that was accepted, by name, and what disappears;
+- layers from the skin out: what has thickness, what hangs, **how each part moves** and how heavy it is, what is not symmetrical;
+- what the face feels; matter, wear and light; colours by name of the palette; what it must NOT have;
+- what the picture is for: to be measured and modelled, to be laid on a model, to choose a mood.
+
+Say what is seen, not what is felt: not "mysterious", but "a hood that hides the eyes". **Then read it once: if the painter obeys every word to the letter, and a little too much, what comes out?** "A sagging roof" gives a ruin; "a ridge that dips a hand's width in the middle, sound and lived in" gives an old house.
+
+**It is in the game already**: `"today": "FILE"` in thing.json, a picture of it in the game or its `.glb`, goes to the painter with the first sheet, so that it is still the same person. Without writing it, a `.glb` of the game called like the id is taken, or `1_before.png` in its folder.
 
 ## The body first, and what it wears apart
 
 When a person will wear more than one thing, or its clothes can be taken off or found, paint and model the **body in plain underwear** as one thing (`"body_only": true`) and each outfit, armour or cloak as another (`"kind": "outfit"`, `"worn_by": "<the body's id>"`): its sheet is then painted from the body's, so it has the same measure and pose.
-Agree on the borders once for the whole game: neck, waist, wrist, knee, ankle. What a closed piece covers is hidden, not squeezed under it. For somebody who will always wear the same, one thing with its clothes on is cheaper.
+Agree on the borders once for the whole game: neck, waist, wrist, knee, ankle. What a closed piece covers is hidden, not squeezed under it. Fixed or to be dressed is settled in [quick.md §3](quick.md#3-fixed-or-to-be-dressed): a fixed person is painted DRESSED on its sheets (plus the clothes' detail) and modelled in named parts; only one to be dressed has the body painted in linen and each garment apart.
 
 Nothing is cut out of somebody else's model, not even to measure it.
 

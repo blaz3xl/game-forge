@@ -174,6 +174,8 @@ def _tones(root, files):
         if f.suffix not in ('.css', '.scss', '.html', '.ts', '.js', '.json', '.gd', '.cs'): continue
         for name, hex_ in re.findall(r'(?:--|\$|\b)([A-Za-z][\w-]{2,24})["\']?\s*[:=]\s*["\']?#([0-9a-fA-F]{6})\b', _text(f)):
             if name.lower() not in found and len(found) < 24: found[name.lower().replace('_', '-')] = f'#{hex_.lower()}'; where = where or f.relative_to(root).as_posix()
+        said = {n.lower().replace('_', '-'): f'#{h.lower()}' for n, h in re.findall(r'\b([A-Za-z][\w-]{1,24})["\']?\s*[:=]\s*0x([0-9a-fA-F]{6})\b', _text(f)) if n.lower() not in ('color', 'colour', 'emissive', 'background')} if f.suffix in ('.ts', '.js', '.cs') else {}
+        if len(said) >= 4: return dict(list(said.items())[:16]), f.relative_to(root).as_posix()                            # a list of the game's own colours: 'skin: 0xffd9b8, hair: 0xe8527a'
     if len(found) >= 4: return dict(list(found.items())[:10]), where
     for f in files:                                                                 # a design document: "night #1b2238", "| sand | `#e5c38a` |"
         if f.suffix.lower() not in NOTES: continue
@@ -205,6 +207,16 @@ def _name(c):
     return deep + next(n for top, n in ((.04, 'red'), (.11, 'orange'), (.18, 'yellow'), (.42, 'green'), (.52, 'teal'), (.70, 'blue'), (.82, 'violet'), (.95, 'pink'), (1.01, 'red')) if h < top)
 
 
+def _height(root, files):
+    """How tall a person of this game is, if its code or its notes say so: ('1.55', where)."""
+    for pat in (r'\b(?:player|person|hero|heroine|character|personaje|jugador|persona)\w*\W{1,4}(?:height|tall|alto|alta|altura|mide|is|es)?\W{0,4}([12]\.\d{1,2})\b', r'\b(?:height|altura|estatura|PERSON|TALL)\s*[:=]\s*(1\.[3-9]\d?|2\.[0-2]\d?)\b', r'\b[A-Z][a-z]+\s*[:,(]\s*(1\.[3-9]\d?)\s*m\b'):
+        for f in files:
+            if f.suffix.lower() not in CODE | NOTES: continue
+            m = re.search(pat, _text(f))
+            if m and 1.2 <= float(m[1]) <= 2.3: return float(m[1]), f'{f.relative_to(root).as_posix()}:{_text(f)[:m.start()].count(chr(10)) + 1}'
+    return None, ''
+
+
 def scan(folder='.'):
     """Everything the project says by itself. Each finding carries where it was seen, so that it can be checked and not believed."""
     root = Path(folder).resolve()
@@ -216,7 +228,7 @@ def scan(folder='.'):
     models = [f for f in files if f.suffix.lower() in MODELS]
     found['models'] = [{'file': f.relative_to(root).as_posix(), 'kb': f.stat().st_size // 1024, **((_glb(f) or {}) if f.suffix.lower() == '.glb' else {})} for f in sorted(models, key=lambda f: -f.stat().st_size)[:25]]
     found['how_many'] = {'models': len(models), 'pictures': sum(f.suffix.lower() in PICTURES for f in files), 'sounds': sum(f.suffix.lower() in SOUNDS for f in files)}
-    found['palette'], found['palette_where'] = _tones(root, files)
+    found['palette'], found['palette_where'] = _tones(root, files); found['person'], found['person_where'] = _height(root, files)
     notes, family = [], {}
     for f in files:
         if f.suffix.lower() not in NOTES: continue
@@ -333,7 +345,8 @@ def draft(found, family='', lang='en', game=''):
     if not found['camera']: assumed.append('camera')
     if not eng: assumed.append('engine')
     seen = [m for m in found['models'] if m.get('bones') and m.get('tall')]
-    person = next((m['tall'] for m in seen if 1.2 <= m['tall'] <= 2.4), 1.8)
+    person = found.get('person') or next((m['tall'] for m in seen if 1.2 <= m['tall'] <= 2.4), None)
+    if not person: assumed.append('person'); person = 1.8
     limit = budget(eng.get('name', ''))
     if deep == '2D': limit = flat_budget(fam); assumed.append('budget')
     elif seen: limit['person'] = max(3000, round(max(m['faces'] for m in seen if m['faces']) / 1000) * 1000)
@@ -343,7 +356,7 @@ def draft(found, family='', lang='en', game=''):
         'palette': tones, 'accent': '', 'never': list(look['never']), 'ground': 'light grey (#c8c8c8)', 'camera': '; '.join(c['says'] for c in found['camera'][:2]) or ('from the side' if deep == '2D' else 'from above at 40 degrees') + f", a person about {limit.get('figure', 150)} pixels high", 'person_pixels': limit.get('figure', 150), 'person': person,
         'engine': f"{eng.get('name', 'three.js')} {eng.get('version', '')}".strip() if eng else 'three.js, in the browser, computer and phone', 'axes': eng.get('axes') or ENGINES['three.js'], 'budget': limit,
         'rules': {'warning': .45, 'free_only': True, 'helpers': 0}, 'sound': {'world': '', 'hits': '', 'magic': '', 'music': ''},
-        'sources': [x for x in [eng.get('where'), found.get('palette_where'), *(c['where'] for c in found['camera'][:2]), *found['notes'][:4]] if x], 'assumed': [*assumed, 'genre'],
+        'sources': [x for x in [eng.get('where'), found.get('palette_where'), found.get('person_where'), *(c['where'] for c in found['camera'][:2]), *found['notes'][:4]] if x], 'assumed': [*assumed, 'genre'],
     }
 
 
@@ -356,6 +369,7 @@ def tell(found, lang='en'):
     out.append('  camera    ' + ('; '.join(f"{c['says']} ({c['where']})" for c in found['camera']) or 'not found'))
     out.append('  look      ' + ('; '.join(f'{k} ({", ".join(v)})' for k, v in found['look_words'].items()) or 'nothing written about it'))
     out.append('  palette   ' + (', '.join(f'{k} {v}' for k, v in found['palette'].items()) + f" ({found['palette_where']})" if found['palette'] else 'not found'))
+    if found.get('person'): out.append(f"  a person  {found['person']} m ({found['person_where']})")
     n = found['how_many']
     out.append(f"  there are {n['models']} models, {n['pictures']} pictures, {n['sounds']} sounds")
     for m in found['models'][:8]: out.append(f"            {m['file']} {m['kb']} KB" + (f", {m['faces']} faces, {m['bones']} bones, {len(m['clips'])} clips, {m['tall']} high" if m.get('faces') is not None else ''))

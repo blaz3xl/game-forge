@@ -110,7 +110,7 @@ def hair(skin, tone, fringe=7, sides=3, back=9, long_=.10, seed=3, lift=.014, dr
 
     def lock(lon, end, width, fall):
         start = [skull(a * edge(lon), lon, lift * k) for a, k in ((.16, .55), (.45, .95), (.75, 1.15), (.98, 1.2))]; last = start[-1]; way = out((last[0], mid[1], last[2])); tip = end(last, way); tip = (tip[0], min(tip[1], last[1] - .85 * fall), tip[2]); fall = min(fall, .85 * (last[1] - tip[1])); mids = [add(last, add(mul((0, -1, 0), fall * k), mul(way, lift * b))) for k, b in ((.4, .45), (.75, .25))]; path = start + mids + [tip]
-        parts.append(tube(f'lock_{len(parts):02d}', path, [width * k for k in (.35, .8, 1., 1., .85, .55, 0)], sides=8, steps=4, flat=.42, out=out, tip=True, tone=tone).set(bones=['head'], crease=100))
+        parts.append(tube(f'lock_{len(parts):02d}', path, [width * k for k in (.35, .8, 1., 1., .85, .55, 0)], sides=6, steps=2, flat=.42, out=out, tip=True, tone=tone).set(bones=['head'], crease=100))
     wob = lambda a: r.uniform(-a, a) * loose
     for i in range(fringe): k = (i + .5) / fringe * 2 - 1; d = drop * (1 + wob(.5)) * (1 + .35 * abs(k)); lock(k * .86 + wob(.08), lambda p, w, d=d, k=k: (p[0] * .93 + wob(.012), line - d, p[2] + .006 - .010 * abs(k)), .0165 * (1 + wob(.3)), d * .8)
     for s in (1, -1):
