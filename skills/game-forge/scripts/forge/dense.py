@@ -188,6 +188,20 @@ def knot(at, way, r, fine=True, fray=.014, seed=0):
     return out
 
 
+def stations(grid, many, tries=160):
+    """Which rows of a grid (rows, columns, 3), or places of a path (n, 3), a light one should keep, so that straight pieces between them stray least from it: close where it bends, far apart where it is
+    straight. Columns: stations(grid.swapaxes(0, 1), many). Gives their numbers."""
+    g = np.asarray(grid, float); g = g.reshape(len(g), -1, 3); at = np.unique(np.linspace(0, len(g) - 1, min(len(g), tries)).round().astype(int)); q = g[at]; n = len(q); many = min(many, n); cost = np.full((n, n), np.inf)
+    for i in range(n - 1):
+        cost[i, i + 1] = 0
+        for j in range(i + 2, n): d = q[j] - q[i]; w = q[i + 1:j] - q[i]; t = np.clip((w * d).sum(-1) / np.maximum((d * d).sum(-1), 1e-18), 0, 1); cost[i, j] = ((w - t[..., None] * d) ** 2).sum(-1).max() ** 2
+    best, back = cost[0].copy(), []
+    for _ in range(many - 2): all_ = best[:, None] + cost; back.append(all_.argmin(0)); best = all_.min(0)
+    k = [n - 1]
+    for b in reversed(back): k.append(int(b[k[-1]]))
+    return np.unique(at[[0] + k])
+
+
 def slab(grid, out, thick, rim=.5, closed=False):
     """Leather from a grid of places (rows, columns, 3) and their outward directions: both sides, and an edge worn thin (rim: how much is left of it there)."""
     g, o = np.asarray(grid, float), np.asarray(out, float); n, m = g.shape[:2]; h = np.broadcast_to(np.asarray(thick, float), (n,))[:, None, None] / 2; lift = np.ones(m); lift[[0, -1]] = rim if m > 2 else 1
@@ -497,19 +511,21 @@ def sight(piece, others=(), rays=48):
     w = np.zeros(len(piece.f)); w[:] = out[:len(piece.f)]; w[~three] = np.maximum(w[~three], out[len(piece.f):]); return w
 
 
-def swaps(few, dense, rows=150, edge=3):
-    """Where another piece comes through: what share of each piece, seen from twelve sides, shows something else in the light ones than in the dense ones. Borders are not asked."""
-    base = {d.name: d.name if any(p.name == d.name for p in few) else next((p.name for p in few if p.name in d.over), d.name) for d in dense}; names = sorted({*base.values(), *(p.name for p in few)}); v = np.concatenate([p.v for p in few]); mid = (v.min(0) + v.max(0)) / 2; r = np.linalg.norm(v - mid, axis=1).max() * 1.02; total, bad = np.zeros(len(names)), np.zeros(len(names)); rays = []
+def swaps(few, dense, rows=320, edge=2):
+    """Where another piece comes through: what share of each piece, seen from twelve sides, shows something else in the light ones than in the dense ones. A hole counts too: there a face is seen from behind, and only in the light one. Borders are
+    not asked: `edge` rays on each side, and a ray goes every size / rows, so what is narrower than about four of them, a cord or a hook, is not judged, and is said."""
+    base = {d.name: d.name if any(p.name == d.name for p in few) else next((p.name for p in few if p.name in d.over), d.name) for d in dense}; names = sorted({*base.values(), *(p.name for p in few)}); v = np.concatenate([p.v for p in few]); mid = (v.min(0) + v.max(0)) / 2; r = np.linalg.norm(v - mid, axis=1).max() * 1.02; total, bad, lump = np.zeros(len(names)), np.zeros(len(names)), np.zeros(len(names), int); rays, where = [], {}
     for group, name in ((few, lambda p: p.name), (dense, lambda p: base[p.name])): all_ = Piece().add(*group); t = all_.tris(); rays.append((BVHTree.FromPolygons(all_.v.tolist(), t.tolist()), np.concatenate([np.full(len(p.v), names.index(name(p))) for p in group])[t[:, 0]]))
     for tilt in (-15, 12, 40):
         for yaw in (20, 110, 200, 290):
-            a, e = math.radians(yaw), math.radians(tilt); w = np.array([math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)]); x = np.array([math.cos(a), 0, -math.sin(a)]); y = np.cross(w, x); g = np.linspace(-r, r, rows); U, V = np.meshgrid(g, g); o = (mid + w * r * 2 + U.ravel()[:, None] * x + V.ravel()[:, None] * y).tolist(); d = Vector(-w); seen = []
-            for t, who in rays: h = [t.ray_cast(p, d)[2] for p in o]; seen.append(np.array([-1 if i is None else who[i] for i in h]).reshape(rows, rows))
-            l, f = seen; same = f >= 0
+            a, e = math.radians(yaw), math.radians(tilt); w_ = np.array([math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)]); x = np.array([math.cos(a), 0, -math.sin(a)]); y = np.cross(w_, x); g = np.linspace(-r, r, rows); U, V = np.meshgrid(g, g); o = (mid + w_ * r * 2 + U.ravel()[:, None] * x + V.ravel()[:, None] * y).tolist(); d = Vector(-w_); seen, turned = [], []
+            for t, who in reversed(rays): q = [t.ray_cast(p, d) for p in o]; h = [x[2] for x in q]; hit = [x[3] or 0 for x in q]; behind = np.array([x[1] is not None and x[1].dot(d) > .05 for x in q]).reshape(rows, rows); turned.append(behind); seen.append(np.array([-1 if i is None else who[i] for i in h]).reshape(rows, rows))
+            f, l = seen; hole = turned[1] & ~turned[0]; same = f >= 0
             for s in range(1, edge + 1):
                 for ax in (0, 1): same &= (np.roll(f, s, ax) == f) & (np.roll(f, -s, ax) == f)
-            for i in range(len(names)): m = same & (f == i); total[i] += m.sum(); bad[i] += (m & (l != i) & (l >= 0)).sum()
-    out = {n: float(b / t) for n, b, t in zip(names, bad, total) if t}; print('  swaps: ' + ', '.join(f'{n} {x * 100:.1f} %' for n, x in out.items()) + ' of it is covered by another piece that should lie behind'); return out
+            for i in range(len(names)): m = same & (f == i); w = m & (l >= 0) & ((l != i) | hole); total[i] += m.sum(); bad[i] += w.sum(); c = w & np.roll(w, 1, 0) & np.roll(w, -1, 0) & np.roll(w, 1, 1) & np.roll(w, -1, 1); lump[i] += c.sum(); [where.setdefault(i, []).append((np.array(o[j]) - w_ * hit[j], 'a face from behind: a hole' if hole.flat[j] else names[l.flat[j]])) for j in np.flatnonzero(c)]
+    out = {n: float(b / t) for n, b, t in zip(names, bad, total) if t >= 200}; thin_ = [n for n, t in zip(names, total) if t < 200]
+    print(f'  swaps, a ray every {2000 * r / rows:.1f} mm: ' + ', '.join(f'{n} {x * 100:.2f} %' for n, x in out.items()) + ' shows another piece than the dense one; ' + (', '.join(f'LOOK {n}: {k} rays of it in lumps (a hole, or something that comes through), at ' + ' '.join(f'{x:.3f}' for x in np.median([a for a, _ in where[names.index(n)]], 0)) + ': there one sees ' + ', '.join(sorted({b for _, b in where[names.index(n)]})) for n, k in zip(names, lump) if k and n in out) or 'nowhere in a lump') + (f'; too thin to be judged: {", ".join(thin_)}' if thin_ else '')); return out
 
 
 def light(piece, faces, keep=None, near=(), unseen=True, lift=0., iron=3, hide=None, even=2):

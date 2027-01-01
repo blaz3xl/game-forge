@@ -487,6 +487,54 @@ class Stone(unittest.TestCase):
         self.assertEqual(stone.unseen([stone.brick(1, 1, 1)])[1], 0); self.assertEqual(stone.unseen([stone.brick(1, 1, 1)], floor=-.4)[1], 1)
 
 
+class Dense(unittest.TestCase):
+    """What the dense model is made of. The shapes need numpy only; cloth, sheet and baking need Blender."""
+    def setUp(self):
+        try: import numpy
+        except ImportError: self.skipTest('no numpy')
+        from forge import dense; self.d, self.np = dense, numpy
+
+    def closed(self, p):
+        """No free edge, and its faces look outwards."""
+        a = p.v[p.tris()]; self.assertEqual(len(p.edges(once=True)), 0, p.name); self.assertGreater((a[:, 0] * self.np.cross(a[:, 1], a[:, 2])).sum(), 0, p.name)
+
+    def test_what_is_tied_and_sewn_is_closed_and_looks_outwards(self):
+        d, np = self.d, self.np; path = d.curve([(0, 0, 0), (.05, .03, 0), (.1, 0, .02)], 60); out = np.tile([0., 0, 1], (60, 1))
+        for p in (d.tube(path, .004, 9), d.rope(path, .004), d.strap(path, out, .03, .003), d.strap(path, out, .03, .003, False, cuts=2)): self.assertGreater(p.count, 50); self.closed(p)
+        x, y = np.meshgrid(np.linspace(0, .1, 9), np.linspace(0, .1, 7)); self.closed(d.slab(np.stack([x, y, 0 * x], -1), np.tile([0., 0, 1], (7, 9, 1)), .003))
+
+    def test_a_light_one_keeps_its_places_where_it_bends(self):
+        d, np = self.d, self.np; a = np.linspace(0, np.pi / 2, 40); p = np.r_[np.stack([np.linspace(-1, 0, 60), 0 * np.linspace(0, 1, 60), np.zeros(60)], 1)[:-1], np.stack([np.sin(a) * .2, .2 - np.cos(a) * .2, 0 * a], 1)]
+        k = d.stations(p, 8); self.assertEqual((k[0], k[-1], len(k)), (0, len(p) - 1, 8)); self.assertGreaterEqual((k >= 58).sum(), 6)
+
+    def test_the_skin_of_every_matter_is_small_and_never_the_same_twice(self):
+        d, np = self.d, self.np; p = np.random.default_rng(1).random((20000, 3)) * .2; n = np.tile([0., 0, 1], (20000, 1))
+        for name, f in d.MATTER.items():
+            for fine in (False, .0007):
+                h = f(p, n, None, fine, 1); self.assertTrue(np.isfinite(h).all(), name); self.assertGreater(h.std(), 1e-6, name); self.assertLess(abs(h).max(), .01, name); self.assertFalse(np.allclose(h, f(p, n, None, fine, 2)), name)
+
+    def test_in_blender_from_the_field_to_the_baked_file(self):
+        from forge import workshop
+        if os.environ.get('NO_BLENDER') or not (b := workshop.blender()): self.skipTest('no Blender')
+        with tempfile.TemporaryDirectory() as t:
+            at = Path(t) / 'mi juego ñ'; at.mkdir(); (at / 'make.py').write_text(f"""import sys; sys.path.insert(0, {str(SKILL / 'scripts')!r})
+from forge.dense import *
+bpy.ops.wm.read_factory_settings(use_empty=True)
+d = emboss(grow(melt(.02, ball((0, .1, 0), .06), limb((0, .1, 0), (0, .2, 0), .03, .02)), (-.1, 0, -.1), (.1, .25, .1), .003, 'pear', 'leather'), 'leather')
+p = curve([(-.03, .1, .063), (0, .1, .066), (.03, .1, .063)], 30); s = tube(p, .002, 8).called('seam', 'wool', over=('pear',))
+few = light(d, 300).called('pear', 'leather'); unfold([few], 128); bake([few], [d, s], {str(at / 'out')!r}, 128); save({str(at / 'pear.glb')!r}, [few], plain({str(at / 'out')!r})); print('FACES', few.count)
+print('WHOLE'); swaps([few], [d]); c = few.v[few.tris()].mean(1); print('HOLED'); swaps([few.without(np.linalg.norm(c - [0, .1, .06], axis=1) < .02)], [d])
+""", 'utf-8')
+            r = subprocess.run([b[0], '--background', '--factory-startup', '--python-exit-code', '1', '--python', str(at / 'make.py')], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300); self.assertEqual(r.returncode, 0, (r.stdout + r.stderr)[-1500:])
+            whole, holed = r.stdout.split('WHOLE')[1].split('HOLED'); self.assertIn('nowhere in a lump', whole); self.assertIn('a face from behind', holed)
+            np = self.np; got = {k: np.load(at / 'out' / f'{k}.npy') for k in ('place', 'way', 'lean', 'shade', 'piece')}; names = json.loads((at / 'out' / 'pieces.json').read_text('utf-8'))
+            for k, a in got.items(): self.assertEqual(a.shape, (128, 128) if k in ('shade', 'piece') else (128, 128, 3)); self.assertEqual(a.dtype, np.int16 if k == 'piece' else np.float32)
+            self.assertEqual([names[k]['name'] for k in ('1', '2')], ['pear', 'seam']); on = got['piece'] == 1; self.assertGreater(on.mean(), .2); self.assertTrue((got['piece'] == 2).any())
+            way, place = got['way'][on], got['place'][on]; self.assertLess(abs(np.linalg.norm(way, axis=1) - 1).max(), .02); self.assertGreater(((place - [0, .1, 0]) * way).sum(1).mean(), .03)      # outwards, metres, y up
+            self.assertTrue(0 <= got['shade'].min() and got['shade'].max() <= 1); self.assertLess(int(re.search(r'FACES (\d+)', r.stdout)[1]), 330)
+            doc = (at / 'pear.glb').read_bytes(); self.assertEqual(doc[:4], b'glTF'); self.assertIn(b'"pear"', doc)
+
+
 class Joints(unittest.TestCase):
     """Flesh that stays at the joints, and fists that fit what they hold."""
     BANK = SKILL / 'assets' / 'bank' / 'starter-human.glb'
