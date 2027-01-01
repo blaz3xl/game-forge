@@ -42,10 +42,17 @@ Quien tengas, en este orden:
 |---|---|
 | **Codex CLI** | con la sesión de tu plan de ChatGPT |
 | **Una herramienta de imágenes conectada a Claude Code** | Higgsfield o cualquier otra; si gasta créditos, pregunta antes |
-| **ChatGPT o Gemini en tu propio Chrome o Brave** | solo si dices que sí. Las condiciones de los dos hablan en contra de automatizar, así que te enseña lo que dicen, escribe el encargo en el chat, y *tú* pulsas enviar y guardas la imagen |
+| **ChatGPT o Gemini en tu propio Chrome o Brave** | solo si dices que sí. Abre un chat temporal en una pestaña propia, envía el encargo, guarda la imagen y cierra la pestaña. O juntos: escribe el encargo y *tú* pulsas enviar y guardas |
 | **Tú** | una página con cada encargo y un botón para copiarlo; dejas las imágenes en una carpeta |
 
 Nunca escribe una contraseña, no toca un captcha, no compra nada y no se salta un límite.
+
+**Antes de dejarle usar tu navegador**, dos cosas que también te dirá, una vez por juego:
+
+- Las [condiciones de OpenAI](https://openai.com/policies/row-terms-of-use/) y [las de Google](https://policies.google.com/terms) hablan en contra del uso automático. La cuenta que podrían limitar o cerrar es la tuya.
+- Funciona con la depuración remota de tu navegador, que enciendes tú (`chrome://inspect/#remote-debugging`, y lo mismo en Brave y Edge). Mientras está encendida, un programa al que dejes conectarse llega a todo ese navegador. Este se queda en las pestañas que abre él, en esas dos direcciones, y [el código que lo dice](skills/game-forge/scripts/forge/browser.py) es corto. Apágala al terminar.
+
+Se ha probado con imitaciones de las dos páginas y desde WSL. En macOS, en Windows sin WSL y en Edge no se ha probado todavía: cuéntame qué tal.
 
 ## De dónde salen los huesos
 

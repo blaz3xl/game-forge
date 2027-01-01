@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 - 2027-01-01
+
+- ChatGPT and Gemini can paint by themselves in the browser you have open (Chrome, Brave, Edge), through its own remote debugging: `painter browser --mode debug`. It asks once for each game, with what the terms say and what remote debugging opens. The ways of before, together and by hand, are still there.
+- `browser`: whether each browser is ready and, if not, the steps, in English and Spanish. `browser --ask`: the question itself.
+- `paint --all`: the next batch, one after another. With a browser, over one connection, so that it is allowed once.
+- It keeps to tabs it opened, at the two addresses, in a temporary chat. It stops at a login, a human check, a limit or anything that costs.
+
 ## 1.0.0 - 2027-01-01
 
 First public version.

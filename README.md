@@ -42,10 +42,17 @@ Whoever you have, in this order:
 |---|---|
 | **Codex CLI** | signed in with your ChatGPT plan |
 | **An image tool connected to Claude Code** | Higgsfield or any other; if it spends credits, it asks first |
-| **ChatGPT or Gemini in your own Chrome or Brave** | only if you say yes. The terms of both speak against automation, so it shows you what they say, writes the order in the box, and *you* press send and save the picture |
+| **ChatGPT or Gemini in your own Chrome or Brave** | only if you say yes. It opens a temporary chat in a tab of its own, sends the order, keeps the picture and closes the tab. Or together: it writes, *you* press send and save |
 | **You** | a page with every order and a button to copy it; drop the pictures in a folder |
 
 It never types a password, never touches a captcha, never buys anything, never gets round a limit.
+
+**Before you let it use your browser**, two things that it will also tell you, once for each game:
+
+- The [terms of OpenAI](https://openai.com/policies/row-terms-of-use/) and [of Google](https://policies.google.com/terms) speak against automatic use. The account that could be limited or closed is yours.
+- It works through your browser's remote debugging, which you switch on yourself (`chrome://inspect/#remote-debugging`, and the same in Brave and Edge). While it is on, a program that you allow to connect can reach that whole browser. This one keeps to the tabs it opens, at those two addresses, and [the code that says so](skills/game-forge/scripts/forge/browser.py) is short. Switch it off when you finish.
+
+It was tried against imitations of both pages, and from WSL. macOS, Windows without WSL, and Edge have not been tried yet: tell me how it went.
 
 ## Where the bones come from
 
@@ -78,7 +85,7 @@ skills/game-forge/   the skill: SKILL.md, references, scripts, two banks of bone
 commands/            /game-forge:start and /game-forge:resume
 examples/            Salt Lantern
 evals/               cases to measure the skill with "claude plugin eval"
-tests/               python3 -m unittest discover tests
+tests/               python3 -m unittest discover tests   (GAME_FORGE_CHROME=/path/to/a/headless/chromium for the browser protocol)
 ```
 
 ## Licence

@@ -1,7 +1,7 @@
 {
   "name": "game-forge",
   "displayName": "Game Forge",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "3D skill for Claude Code: a whole game's art in one style. It looks at your project, has design sheets painted, models them in 3D, puts real bones and movements on them, and asks you to say yes twice.",
   "author": {"name": "blaz3xl", "url": "https://github.com/blaz3xl"},
   "homepage": "https://github.com/blaz3xl/game-forge",
