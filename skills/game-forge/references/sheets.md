@@ -64,14 +64,14 @@ Apart from the body, or armpits, waist and hands cannot be modelled. If the bank
 - `$F paint ID hands`: eight large pictures of the right hand, open, hanging, as a fist, spread. If it will hold something, `$F paint ID grip` too (`"grip"` in thing.json says what: "a round wooden haft 4 cm thick").
 - A creature: `attitudes` as it moves, and its paws, claws or wings in `"extra"`: `{"paws": "the right fore paw from above, below and the side, resting, and striking with its claws out"}`.
 
-**No paint until the clay has stood beside each of them, in the same view and the same attitude**, and the three worst differences are mended:
+When the clay is done, one look at it beside them, in the same views and attitudes:
 
 ```bash
-$F beside ID attitudes out/clay.glb          # also turnaround, head, legs, hands, grip: the sheet above, the clay under it
-$F beside ID attitudes out/clay.glb "side@Climb:0.8" "front@arms up"       # your own views: an attitude, or a moment of a clip
+$F beside ID out/clay.glb                                  # under each of its sheets
+$F beside ID out/clay.glb attitudes "side@Climb:0.8"       # one sheet, and views of your own: an attitude, or a moment of a clip
 ```
 
-`gate ID poses` and `gate ID paint` ask for it. What a thing truly does not need is left out with its reason: `$F gate ID legs skip "a robe to the ground"`. This is where a fold under the armpit, a wing on the back, a hip that breaks or a finger too short is seen, and nowhere earlier. What breaks is nearly always the shares of the bones, not the bones: [modelling.md](modelling.md#3-clay).
+Mend what is worst, and go on. A fold under the armpit, a wing on the back or a hip that breaks is nearly always the shares of the bones, not the bones: [modelling.md](modelling.md#3-clay).
 
 **Fingers come from a real clip too**, as all movement does: a fist, and the hand closed round a weapon, are the closed hand of a clip of the bank, and the grip is fitted to that hand ([animation.md](animation.md)). Never angles out of one's head.
 

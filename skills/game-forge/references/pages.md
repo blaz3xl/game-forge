@@ -42,6 +42,8 @@ One person or creature that moves, two at most, **finished for real**: the same 
 
 Before showing it: `joints` and `film` of every clip, `gesture` of the one that is most its own, `look` beside the sheet, the three worst faults corrected. The faults that stay go to `doubts`, said plainly: finding them there gives trust, finding them alone takes it away.
 
+**In grey first.** The model in clay, already moving, opens in this same page: for one thing alone, show it so, and then again painted. Within a whole game show the grey one by its films in the chat (`$F film`), for a yes on this page is a yes to making all the rest.
+
 ## Yes, and again
 
 - **Yes**: go on to the end without asking more. With words, they are a wish: obey it, and if it is a rule for everything, `learn` it too.

@@ -9,9 +9,9 @@
 **Why some of it still looked polygonal and misshapen, and what was done about it** ([dense.md](skills/game-forge/references/dense.md)): first a dense model with its folds, thickness, seams and cracks; then a light one with the same outline; the relief of the first laid on the second; and the colour comes out of that relief.
 
 New:
-- **`/game-forge:make`, one thing quickly**: the pictures it needs, the model, a real movement, and you turn it in 3D. The fine work comes after you like it, not before.
+- **`/game-forge:make`, one thing quickly**, in three showings: its pictures; the model in grey, already moving with real clips, to be turned in 3D; and the same, painted. The fine work comes after you like it, not before.
 - **Anime as a road of its own** ([cel.md](skills/game-forge/references/cel.md)): large eyes that lie on the face, hair in thick pointed locks, a dark line, and two tones of shade that the game works out by itself. `look --cel` draws it so, and the page of the trial too.
-- **Four sheets for whatever has a body**: turnaround, large head, attitudes and hands. `beside` puts the clay beside each of them, in the same view and the same attitude, and nothing is painted before that.
+- **Four sheets for whatever has a body**: turnaround, large head, attitudes and hands. `beside` puts the clay under each of them, in the same views and attitudes, for one look before it moves.
 - `instead OLD NEW`: can the new model take the place of the old one in the game? Height, feet, names of bones and clips, how long each clip lasts, weight. `scan` says what a game's code asks for by name, and what seems poor in it.
 - **Skin**: one field of heights over the body gives both its light and its colour (`dense.muscles`, `Finish.skin`): warm in the hollows, blood at knees and knuckles.
 - **Painted over its own clay**: `clay` draws the finished model without light, the painter paints over each picture, and it is laid back on the net. For face, eyes, hair, marks, patterns, and cloth full of detail. What was painted once can be carried to another body with the same bones.
@@ -26,11 +26,12 @@ New:
 - **Bodies against the measures of a real one**: length of arms, hands, legs and feet, and how much flesh the joints lose when they bend. Things worn are measured against the centimetres written before.
 - `stone`: rock made of blocks that broke, and without the faces that nobody sees.
 - Places have a step in clay, as people have.
-- Guides: the wait before the game; effects in two rounds; the movements that are seen most chosen from two or three recordings side by side; each new pass beside all the earlier ones.
+- Guides: the wait before the game; effects in two rounds; the movements that are seen most chosen from two or three recordings side by side.
 
 Mended:
 - Hands: round fingertips, a ball to the thumb, knuckles, and a wrist that fits the arm. The free mannequins bring them about a fifth too long: they are brought to a real length.
-- `through` also tells skin that comes out of close clothes.
+- `through` also tells skin that comes out of close clothes, and finds a hand that is wholly inside a thigh, which it could miss when the arm came in from above.
+- A piece could be given the bones of another one that was gone, by chance.
 - `measure` works on things without bones.
 - Files with bones weigh about a third less, with the same in them.
 - `shade` reaches as far as the size of the thing asks; on a house it was not seen. `lathe(caps=False)` leaves the ends open.

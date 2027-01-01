@@ -38,7 +38,7 @@ Look at it, and SEE it → tell in one message what stays, and what spoils the w
 
 ## One thing, quickly: the ordinary way
 
-"Make me a hammer", "an old woman who sells herbs", "a rain of ash": **the pictures it needs → the model → a real movement that exists already, on its own skeleton → shown in 3D, to be turned with the mouse → mend only what they say.** Bodies and what they wear are made apart, each with the weight it has. The fine work (relief, judges, levels of detail) is for what was liked, never the price of seeing it for the first time. [quick.md](references/quick.md)
+"Make me a hammer", "an old woman who sells herbs", "a rain of ash": **the pictures it needs, shown → the model in grey, moving with real clips that exist already, shown in 3D to be turned with the mouse → its paint, shown → mend only what they say.** Bodies and what they wear are made apart, each with the weight it has. The fine work (relief, judges, levels of detail) is for what was liked, never the price of seeing it for the first time. [quick.md](references/quick.md)
 
 ## A whole game: two pages and no more
 
@@ -61,13 +61,17 @@ Both pages are for when there is a whole game to agree on. One thing goes by the
 
 ## The loop of each thing
 
-**From a coat to a stone, always the same way: its sheet in 2D, the 3D model straight from that sheet, and then weight and mending.** Nothing is modelled out of one's head. **What moves goes on: the skeleton that the animation brings, with the model made round it, and real movements that exist already, as they are.** Nothing is animated out of one's head either.
+**From a coat to a stone, always the same way: its sheet in 2D, the 3D model straight from that sheet, and then weight and mending.** Nothing is modelled out of one's head.
+
+**Three showings, and nothing else is asked:** (1) the sheets, for a yes; (2) the model in grey, ALREADY MOVING with its real clips, because folds, hands and shoulders are seen there; (3) the same, painted.
+
+**What moves goes on: the skeleton that the animation brings, with the model made round it, and real movements that exist already, as they are.** Nothing is animated out of one's head either.
 
 1. **Say what it is** in `forge/things/<id>/thing.json`: idea, measures, pieces, what makes it unmistakable.
 2. **Have it drawn**: a design sheet with the views needed to build it. **Whatever has a body: four sheets, turnaround, large head, attitudes, hands** ([sheets.md](references/sheets.md#attitudes)). Measure them.
-3. **Build it**, in named pieces, at true size, by a program you write. Where matter is seen: a DENSE model with every fold, seam and dent, a light one from it, the relief baked; skin coloured out of that same relief, and what is drawing (face, eyes, hair, marks) painted by the painter over its own clay ([dense.md](references/dense.md)). Flat styles: light straight away, flat tones, line and two tones of shade by the game ([cel.md](references/cel.md)). In both: clay, then the clay on its real bones **beside each of its sheets, same view and same attitude** (`$F beside`), then moving, then hair and cloth, then paint: never paint before that.
+3. **Build it**, in named pieces, at true size, by a program you write. Where matter is seen: a DENSE model with every fold, seam and dent, a light one from it, the relief baked; skin coloured out of that same relief, and what is drawing (face, eyes, hair, marks) painted by the painter over its own clay ([dense.md](references/dense.md)). Flat styles: light straight away, flat tones, line and two tones of shade by the game ([cel.md](references/cel.md)). In both: clay, looked at once beside its sheets (`$F beside ID FILE.glb`), then on its real bones and **moving**, and paint last.
 4. **Turn against it.** Compare your picture with the sheet as somebody who wants to refuse it. Write down the three worst faults, correct
-   ONLY those, and prove with `versus` that nothing else moved. A new pass that does not win at sight over ALL the earlier ones, in the same light, is put away. [review.md](references/review.md)
+   ONLY those, and prove with `versus` that nothing else moved. If a new pass does not win at sight, the earlier one stays. [review.md](references/review.md)
 5. Write the verdict with `gate`, and only then the next step. A wrong jaw found after the paint costs the paint too.
 
 Do not ask the user to find faults that you could have found.

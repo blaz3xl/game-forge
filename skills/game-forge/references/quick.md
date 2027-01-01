@@ -1,10 +1,10 @@
 # One thing, quickly
 
-The ordinary way for a person, a creature, a garment, a weapon, a thing, an effect or a place: **the pictures it needs, the model, the movement, and it is shown.** What is wrong is said by the user with the model before them, and only that is mended. No round of improvements before the first showing.
+The ordinary way for a person, a creature, a garment, a weapon, a thing, an effect or a place: **three showings, and nothing else is asked: its pictures; the model in grey, already moving; the same, painted.** What is wrong is said by the user with the model before them, and only that is mended. No round of improvements before a showing.
 
 ## 1. Its pictures
 
-Only those that this thing needs, in the game's style, in one order if the painter can. The user says yes or what to change.
+Only those that this thing needs, in the game's style, in one order if the painter can. **First showing.** The user says yes (`$F answer idea yes`) or what to change.
 
 | What | Pictures |
 |---|---|
@@ -35,7 +35,7 @@ With code, in named parts, straight from those pictures. What moves is made **ro
 
 An anime person step by step, eyes, outline and the two tones included: [cel.md](cel.md).
 
-**A body is not painted until its clay has stood beside each of its sheets**, same view and same attitude: `$F beside ID attitudes FILE.glb`, and so for `turnaround head legs hands`. Mend the three worst differences. Ten minutes, and it is what makes the clay true to the picture.
+**One look at the end of the clay**: `$F beside ID FILE.glb` puts it under each of its sheets, in the same views and attitudes. Mend what is worst, and on.
 
 ## 3. What is worn is made apart
 
@@ -56,13 +56,12 @@ Real ones that exist already, chosen by their effort, put on as they are: standi
 - **More**: Mesh2Motion, 250 clips for people and a hundred for beasts, free, CC0, no account: https://github.com/Mesh2Motion/mesh2motion-app. Say what, from where and how large, and download it only after their yes. Others: [bones.md](bones.md).
 - **None that fits, or they say no**: the nearest one of the starter bank, and say which movement is missing. Never one made up.
 
-## 5. Show it
+## 5. Show it: in grey and moving, then painted
 
-In 3D, so that they turn it with the mouse and press its movements: `$F show trial --open`, with this one thing in `trial.json` ([pages.md](pages.md)). Before that only three looks of your own, each once:
+In 3D, so that they turn it with the mouse and press its movements: `$F through FILE.glb` once, and `$F show trial --open`, with this one thing in `trial.json` ([pages.md](pages.md)).
 
-1. beside its picture, from the front and the side: is it the same one?
-2. beside the bank's own figure, the same clip: do arms and feet go where its go?
-3. at the size it is played.
+- **Second showing: the model in grey, moving.** Say that the colour comes next. Folds, hands and shoulders are seen here, and mended for little. Arms and feet go where those of the bank's own figure go.
+- **Third showing: painted**, the same page with the finished file.
 
 What you see wrong and can mend at once, mend. The rest is **said**, not hidden nor polished for an hour.
 
@@ -70,6 +69,6 @@ What you see wrong and can mend at once, mend. The rest is **said**, not hidden 
 
 "The chin is too sharp", "move the hands": change that, show it again. Then the next thing. When they like it, and it goes into the game, comes the fine work: in flat styles line, eyes and hair; in the others relief ([dense.md](dense.md)); for both `through`, `facets`, levels of detail, its cost. **The fine work is for what was liked**, never the price of seeing it for the first time.
 
-**Each new pass stands beside ALL the earlier ones, in the same light.** If it does not win at sight the earlier one stays, whatever the numbers say.
+If a new pass does not win at sight the earlier one stays, whatever the numbers say.
 
 Two rounds without getting nearer: say so, and change the way, not the numbers.

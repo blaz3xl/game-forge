@@ -86,7 +86,7 @@ It builds in two ways, and chooses by your style:
 | **Flat**: cel, toon, low-poly, anime | straight away. In anime: large painted eyes on the face, hair in pointed locks, a dark line, and two tones of shade worked out by your game. Excellent and quick |
 | **Where matter is seen**: realistic, painted, dark fantasy | first a **dense model** with every fold, seam and dent; from it a **light one** with the same outline; the relief of the first is laid on the second; and the colour comes out of that relief: worn on the edges, dark and warm in the hollows. Where there is drawing (face, hair, patterns) the painter paints over the model's own clay |
 
-In both, whatever has a body is compared in clay with four sheets (turnaround, head, attitudes, hands), in the same attitudes, before it is painted; and a thing is made of named pieces, so *"the jaw a little wider"* is one number and nothing else moves. And nobody judges by eye alone: sizes are measured against a real body, outlines against the size at which they are played, and every movement against what goes through what.
+In both, whatever has a body is made from four sheets (turnaround, head, attitudes, hands), and you see it in grey, already moving, before it is painted; and a thing is made of named pieces, so *"the jaw a little wider"* is one number and nothing else moves. And nobody judges by eye alone: sizes are measured against a real body, outlines against the size at which they are played, and every movement against what goes through what.
 
 Harder: bare realistic faces. It builds them from a large sheet of the head, painted onto the model, and judges them at playing size. If that does not hold, it says so and offers to start from a free base body.
 

@@ -14,7 +14,7 @@ Contents: [Before](#1-before-the-first-shape) · [Dense](#2-the-dense-one) · [C
 
 **One flow for everything, even a stone:** its sheet, approved; the model by code straight from that sheet, round the skeleton that its animation brings if it moves; relief and paint; real movements as they are; show it; mend only what they say.
 
-**The earlier one stays unless the new one wins at sight.** Each pass is put beside ALL those before it, in one light and from the same sides (`view.beside(out, [first, second, third])`), not only beside the sheet: nearer the sheet by numbers and worse to look at is worse.
+**The earlier one stays unless the new one wins at sight**: nearer the sheet by numbers and worse to look at is worse.
 
 **Three tries for each piece, with the sheet beside it, and then another way**, not a fourth: a shape grown instead of drawn, a part taken from an earlier version that was liked. Numbers moved a little each time are not another way.
 
