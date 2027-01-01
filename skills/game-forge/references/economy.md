@@ -1,0 +1,38 @@
+# Beautiful for little: what a thing costs
+
+A game that runs in a browser or on a phone is refused for a jerk long before it is refused for a buckle. So what a thing costs is part of the design, written in `thing.json` beside its measures, and judged like the chin.
+
+## The order
+
+1. **Write the budget before the clay**: faces, bones, size of the paint, bytes that travel, draw calls, milliseconds; for one, and for as many as there will be together. If the game has something of the same kind already, the new one may not cost more at the same distance.
+2. **Measure in the real game, before and after**, on the weakest machine that counts: work per frame of processor and of card apart, not frames per second. Find out which of the two holds the game back: they are cured differently.
+3. What does not gain is taken out, however clever. What was not measured is not called cheaper.
+
+## Where detail goes
+
+- **Into the paint, not into the faces.** Folds, rivets, scars, chain and wrinkles are colour and normals taken from the dense model; faces are for the outline.
+- **What is only seen near exists only near**: fingers, neck, strands of hair, buckles. From the second level of detail on they are neither faces nor bones.
+- **What does not change is a picture.** A dragon asleep on the face of a die is a painting; it becomes a body only for the second in which it wakes. Numbers and letters go over the picture by code, so that one picture serves for all.
+- **Share**: one skeleton, one set of clips, clothes in pieces from one atlas and dyed by code. Load what is in sight.
+
+## The trick of the mist
+
+One flat net, and a picture that the card reads: white lifts it, black sinks it. A short list says who stirs it (where, how wide, how strong), the same list for steps, blows, landings and spells. The processor writes a few numbers and never touches a vertex. Before computing anything for each thing, ask whether a picture read by the card can say it for all:
+
+| Wanted | Picture |
+|---|---|
+| tracks in snow, mud, grass; ripples; blood, soot and frost on the ground | one sheet round the hero in which each step leaves a stain that fades |
+| crowds far away | the bones of the common movements recorded once; each body reads its own row |
+| flocks, swarms, embers, leaves | hundreds in one draw, moved by a formula of time and of their number |
+| flags, tents, sails | the wind that already moves the grass |
+| circles of songs, rains and warnings | all in one drawing of the ground |
+| auras and spells | few sheets of light that turn, seen edge-on by a formula; not a thousand sparks |
+
+Others: far people move one frame in two or three, shared out; shadows only for what is near; two cheap layers that slide over each other instead of one that is computed.
+Whoever is within reach of a blow always moves whole: a trick of drawing never decides a fight.
+
+## Traps
+
+- Thinning may tear the paint: a mesh without its islands shows zigzags on fur and cloth. Photograph the skin **near**, at every level of detail, beside the original, before giving it for good. The outline is no proof.
+- The cheap version is judged in motion and at playing size; the dear one in the creator, the inventory and the picture of the shop. Both have to hold.
+- Phones: textures of whole floats and very large ones may be missing; try half floats.

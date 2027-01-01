@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><title>stage</title>
+<style>html,body{margin:0;height:100%;background:#17151a;overflow:hidden}canvas{display:block;width:100vw;height:100vh}#e{position:fixed;inset:auto 0 0 0;padding:12px;color:#e9b7a4;font:15px/1.5 system-ui;white-space:pre-wrap}</style>
+<div id="e"></div>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/","forge-fx":"/skill/assets/effects/forge-fx.js"}}</script>
+<script type="module">
+// scene.json: { model, clip, weapon?, hold?, skill? (a .js beside it), from?, to?, camera?: { yaw, pitch, far, up, at: [x, y, z] }, night?, ground? }
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as fx from 'forge-fx';
+const say = (x) => { document.querySelector('#e').textContent = x; window.failed = String(x); };
+addEventListener('error', (e) => say(e.message)); addEventListener('unhandledrejection', (e) => say(e.reason?.stack ?? e.reason));
+const q = new URLSearchParams(location.search), at = new URL(q.get('scene'), location.origin + '/project/'), conf = await (await fetch(at)).json(), file = (p) => new URL(p, at).href;
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); gl.setPixelRatio(devicePixelRatio); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.shadowMap.enabled = true; document.body.append(gl.domElement);
+const scene = new THREE.Scene(), night = conf.night ?? true; scene.background = new THREE.Color(night ? '#121118' : '#8e969b'); scene.fog = new THREE.Fog(scene.background, 9, 26);
+{ const p = new THREE.PMREMGenerator(gl); scene.environment = p.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = night ? .35 : .6; } // iron needs something to reflect
+scene.add(new THREE.HemisphereLight(night ? '#8d9ac4' : '#dfe8f2', '#4a3d34', night ? 1.7 : 1.4));
+const sun = new THREE.DirectionalLight(night ? '#c4d0ff' : '#fff1d8', night ? 3.2 : 3); sun.position.set(-3, 6, 4); sun.castShadow = true; sun.shadow.normalBias = .02; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); scene.add(sun);
+const soil = new THREE.MeshStandardMaterial({ color: conf.ground ?? (night ? '#4a453f' : '#5b5650'), roughness: .95 }); // broken by noise: on a flat grey floor every effect looks better or worse than it is
+soil.onBeforeCompile = (s) => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 on;').replace('#include <begin_vertex>', '#include <begin_vertex>\non = position.xz;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 on; float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }`)
+    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .5 + .45 * n2(on * 1.3) + .3 * n2(on * 5.1 + 3.) + .25 * n2(on * 23.);');
+};
+const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64).rotateX(-Math.PI / 2), soil); floor.receiveShadow = true; scene.add(floor);
+const load = (p) => new GLTFLoader().loadAsync(file(p)), stage = new fx.Stage(scene);
+const hero = await load(conf.model); scene.add(hero.scene); hero.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+const mixer = new THREE.AnimationMixer(hero.scene), clip = hero.animations.find((c) => c.name === conf.clip) ?? hero.animations[0];
+if (!clip) throw new Error('the model has no clip ' + conf.clip);
+const action = mixer.clipAction(clip); action.setLoop(THREE.LoopOnce); action.clampWhenFinished = true; action.play();
+let weapon = null;
+if (conf.weapon) {
+  const hold = typeof conf.hold === 'string' ? await (await fetch(file(conf.hold))).json() : conf.hold;
+  weapon = (await load(conf.weapon)).scene; weapon.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  const name = THREE.PropertyBinding.sanitizeNodeName(hold.hand), hand = hero.scene.getObjectByName(name); if (!hand) throw new Error('no bone ' + hold.hand);
+  const palm = new THREE.Group(), grip = new THREE.Group(); palm.position.set(...(hold.palm ?? [0, .08, 0])); palm.rotation.set(...(hold.turn ?? [0, 0, 0]).map(THREE.MathUtils.degToRad), 'ZYX'); grip.position.set(...(hold.grip ?? [0, 0, 0]).map((x) => -x)); hand.add(palm); palm.add(grip); grip.add(weapon);
+  weapon.userData.ends = ['end', 'tip'].map((k) => { const o = new THREE.Object3D(); o.position.set(...(hold[k] ?? (k === 'tip' ? [0, 1, 0] : [0, 0, 0]))); weapon.add(o); return o; });
+}
+const cam = conf.camera ?? {}, camera = new THREE.PerspectiveCamera(cam.lens ?? 32, 1, .1, 100);
+{ const a = THREE.MathUtils.degToRad(cam.yaw ?? 28), b = THREE.MathUtils.degToRad(cam.pitch ?? 14), d = cam.far ?? 6; camera.position.set(Math.sin(a) * Math.cos(b) * d, Math.sin(b) * d + (cam.up ?? 1), Math.cos(a) * Math.cos(b) * d); const o = cam.at ?? [0, 0, 0]; camera.position.add(new THREE.Vector3(...o)); camera.lookAt(o[0], (cam.up ?? 1) + o[1], o[2]); }
+let end = conf.to ?? clip.duration;
+if (conf.skill) end = (await (await import(file(conf.skill))).default({ THREE, fx, stage, scene, ground: soil, shape: async (p) => { let g; (await load(p)).scene.traverse((o) => { if (o.isMesh) g ??= o.geometry; }); return g; }, bone: (n) => hero.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n)), hero: hero.scene, mixer, action, clip, weapon, ends: weapon?.userData.ends, follow: (a, b, from, to) => fx.follow(mixer, action, hero.scene, a, b, from, to) })) ?? end;
+const fit = () => { gl.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; fit(); addEventListener('resize', fit);
+window.seek = (t) => { action.time = Math.min(clip.duration, t); mixer.update(0); hero.scene.updateMatrixWorld(true); stage.seek(t, camera); gl.render(scene, camera); };
+window.length = end; window.seek(+(q.get('t') ?? 0)); window.ready = true;
+if (!q.has('t')) { const t0 = performance.now(); const go = () => { window.seek(((performance.now() - t0) / 1000 * (+q.get('speed') || 1)) % (end + .6)); requestAnimationFrame(go); }; go(); }
+</script>

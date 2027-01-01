@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""
+The forge from the terminal. Everything works with plain Python 3; Pillow (pip install pillow) is needed for pictures.
+
+  scan [folder] [--lang es] [--json]    what the project already says of its look, and the few questions that are left
+  init [folder] [--family F] [--lang L] [--game NAME]   a new forge/ with the style drafted from what was found, and an empty plan
+  status                                where each thing is, what the user said, and the one thing to do now
+  cost                                  how much work the plan is, before it is begun
+  gate ID STEP pass|redo|skip [--user] [NOTE]   write down a verdict (--user: it is the user's own)
+  learn WHERE "RULE" [--number N]       the rule that comes out of what was sent back (WHERE: all, a kind, a sheet or an id)
+  memory [WHERE...]                     the rules that hold there
+  brief ID STEP                         everything a helper agent has to know for one step of one thing
+
+  painters                              who can paint here, in order, and what the terms of the services say
+  painter WAY [--service chatgpt|gemini] [--mode together|alone] [--tool NAME] [--words "..."]   write down what was agreed (codex tool browser hand)
+  bone-ways                             where the bones can come from, for this plan and this computer
+
+  show idea|trial [--open] [--hours N] [--check]   show one of the two pages and wait for the answer
+  answer idea|trial yes|again ["WORDS"] the same answer, given in the chat
+  orders [ID...]                        every order still to be painted, on a page to copy from
+  take [FILE ID SHEET]                  put a picture in its place; without more, all that is in forge/inbox
+
+  order ID SHEET                        the painter's order for a sheet (turnaround faces head pieces object creature crowd place kit hud hudkit icons effect)
+  paint ID SHEET [--ref FILE]...        have Codex paint it into things/ID/sheets/SHEET.png
+  sheet FILE [--want N]                 measure a sheet: figures, heights, ground
+
+  bones BANK.glb [--all]                bones and clips of a motion file
+  look FILE.glb [--clay] [--views front,side,back,three] [--px N] [--pitch DEG] [--head] [--out PNG]
+  versus BEFORE.glb AFTER.glb [--out PNG] [--head] [--clay] [--sheet FILE]
+  joints MINE.glb BANK.glb CLIP...      does it move as the original, do the joints hold
+  film MINE.glb BANK.glb CLIP [--out NAME] [--frames N] [--weapon FILE.glb --hold hold.json]
+  aim MINE.glb hold.json CLIP [--face=-x] [--ground WEAPON.glb] [--write]   how the weapon must lie in the hand; the second of the strike
+  carry MINE.glb hold.json CLIP...      does the weapon follow the hands, when may it change place
+  strip FOLDER [--out NAME] [--slow 2]  the pictures taken by stage.mjs --film, on one sheet and in motion
+
+  skills [FILE.json]                    are the skills different from one another
+  place level.json [--blocks OUT.glb]   can the map be played; its grey blocks
+
+  tell sounds.json                      the scene second by second, for a sound maker or a library search
+  make sounds.json FOLDER               the sounds whose cues have layers, made here
+  cut TAKE.wav sounds.json FOLDER       cut a long take at its silences
+  hear FILE.wav...                      length, loudness, pitch, faults
+  gallery [FOLDER] [--title T]          one page with everything made so far; with a folder, one thing and its steps
+"""
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent.parent
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ('-h', '--help', 'help'): return print(__doc__.strip())
+    cmd, args = sys.argv[1], sys.argv[2:]
+    p = argparse.ArgumentParser(prog=f'forge.py {cmd}')
+    add = p.add_argument
+    fine = True
+
+    def done(): return p.parse_args(args)
+
+    def show(lines): print('\n'.join(lines))
+    if cmd in ('scan', 'init'):
+        from forge import start
+        add('folder', nargs='?', default='.' if cmd == 'scan' else 'forge'); add('--lang', default='en'); add('--json', action='store_true'); add('--family', default=''); add('--game', default=''); a = done()
+        if cmd == 'scan':
+            found = start.scan(a.folder)
+            return print(json.dumps({**found, 'questions': start.questions(found, a.lang)}, ensure_ascii=False, indent=1)) if a.json else show(start.tell(found, a.lang))
+        to = Path(a.folder); (to / 'things').mkdir(parents=True, exist_ok=True); (to / 'pages').mkdir(exist_ok=True)
+        if (to / 'style.json').exists(): print(f'{to / "style.json"} was there already: left as it is')
+        else:
+            style = start.draft(start.scan(to.resolve().parent), a.family, a.lang, a.game)
+            (to / 'style.json').write_text(json.dumps(style, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            print(f'{to / "style.json"}: a draft. Only assumed, so ask or decide, then empty the list "assumed": ' + ', '.join(style['assumed']))
+        if (to / 'plan.json').exists(): print(f'{to / "plan.json"} was there already: left as it is')
+        else: shutil.copyfile(HERE / 'assets' / 'plan.json', to / 'plan.json'); print(f'{to / "plan.json"}: write in it everything that will be made')
+        if not (to / '.gitignore').exists(): (to / '.gitignore').write_text('inbox/\norders/\n__pycache__/\n', encoding='utf-8')
+        return
+    if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'skills'):
+        from forge import plan
+        add('--forge', default='forge')
+        if cmd == 'status': show(plan.Forge(done().forge).status())
+        elif cmd == 'cost':
+            c = plan.cost(plan.Forge(done().forge))
+            print(f"{c['pieces']} pieces: " + ', '.join(f'{n} {k}' for k, n in c['by_kind'].items()))
+            print(f"{c['pictures']} sheets, {c['pictures_left']} still to paint, and about {c['reserve']} more for those ordered twice\n{c['models_left']} models left, {c['batches']} batches of {c['batch']}\nhelper agents allowed: {c['helpers'] or 'none'}")
+            print('What the painter\'s quota or a service charges for that is not known from here: say so.')
+            show([f'  {i}: {s}' for i, s in c['todo']])
+        elif cmd == 'gate':
+            add('id'); add('step'); add('verdict', choices=('pass', 'redo', 'skip')); add('note', nargs='*'); add('--user', action='store_true'); a = done()
+            plan.Forge(a.forge).gate(a.id, a.step, a.verdict, 'user' if a.user else 'me', ' '.join(a.note))
+        elif cmd == 'learn':
+            add('where'); add('rule'); add('--number', type=int); a = done()
+            f = plan.Forge(a.forge); n = f.memory.learn(a.where, a.rule, a.number)
+            print(f'{f.memory.at}: written for {a.where}' + (f'; it answers {n} that was sent back' if n else ''))
+        elif cmd == 'memory':
+            add('where', nargs='*'); a = done(); f = plan.Forge(a.forge)
+            show(f.memory.rules(*a.where) if a.where else [f'[{w}] {x}' for w, x in f.memory.rows['rules']] or ['nothing yet'])
+        elif cmd == 'brief':
+            add('id'); add('step'); a = done(); print(plan.brief(plan.Forge(a.forge), a.id, a.step, HERE))
+        elif cmd == 'painters':
+            from forge import painters
+            done(); show(painters.told(painters.find()))
+        elif cmd == 'painter':
+            from forge import painters
+            add('way', choices=painters.WAYS); add('--service', default=''); add('--mode', default=''); add('--tool', default=''); add('--words', default=''); a = done()
+            print(json.dumps(painters.agree(plan.Forge(a.forge), a.way, a.service, a.mode, a.words, a.tool), ensure_ascii=False))
+        elif cmd == 'bone-ways':
+            from forge import start, ways
+            f, has = plan.Forge(done().forge), ways.machine()
+            own = [m for m in start.scan(f.at.resolve().parent)['models'] if m.get('bones')]
+            show(ways.told(ways.choose(f.plan['things'], f.style, has, own), has) + [f"   bones in the game: {m['file']} ({m['bones']} bones, {len(m['clips'])} clips)" for m in own[:5]])
+        elif cmd == 'show':
+            from forge import pages
+            add('page', choices=plan.PAGES); add('--open', action='store_true'); add('--hours', type=float, default=12); add('--port', type=int, default=0); add('--check', action='store_true'); a = done()
+            f = plan.Forge(a.forge); lack = pages.lacks(f, a.page)
+            if lack: show([f'the page {a.page} cannot be shown yet:'] + [f'  {x}' for x in lack]); sys.exit(1)
+            if a.check: return print(f'the page {a.page} has all it needs')
+            desk = pages.Desk(f, a.page, a.port); print(desk.address, flush=True)
+            if a.open: import webbrowser; webbrowser.open(desk.address)
+            got = desk.wait(a.hours)
+            if not got: print('NOBODY ANSWERED'); sys.exit(3)
+            print(f"ANSWER {got['verdict']}: {got['note'] or '(no words)'}")
+            if got['verdict'] == 'again': print('Write the rule that comes out of it (forge.py learn), make it again, show it again.')
+        elif cmd == 'answer':
+            add('page', choices=plan.PAGES); add('verdict', choices=('yes', 'again')); add('words', nargs='*'); a = done()
+            f = plan.Forge(a.forge); f.answer(a.page, a.verdict, ' '.join(a.words), 'chat'); print('NEXT [{}] {}'.format(*f.next()))
+        elif cmd == 'orders':
+            from forge import painters, sheet
+            add('ids', nargs='*'); a = done(); f = plan.Forge(a.forge); f.memory.waiting()
+            todo = [(i, s) for i, s in plan.cost(f)['todo'] if (i in a.ids if a.ids else f.approved('idea') or f.row(i).get('sample') and s in plan.FIRST_SHEET.get(f.kind(i), ()))]
+            bare = sorted({i for i, _ in todo if not (f.at / 'things' / i / 'thing.json').exists()}); todo = [x for x in todo if x[0] not in bare]
+            if bare: print('  LOOK no thing.json yet, so no order: ' + ', '.join(bare))
+            rows = [(i, s, sheet.order(s, f.style, f.thing(i), f.memory.order(i, f.kind(i), s), end=False), sheet.references(f, i, s)) for i, s in todo]
+            print(f'{painters.hand_over(f, rows).resolve()}: {len(rows)} orders. The pictures go to {(f.at / "inbox").resolve()}; then: forge.py take')
+        elif cmd == 'take':
+            from forge import painters, sheet
+            add('what', nargs='*', metavar='FILE ID SHEET'); a = done(); f = plan.Forge(a.forge)
+            if a.what and len(a.what) != 3: raise SystemExit('take FILE ID SHEET, or nothing to empty forge/inbox')
+            placed, lost = ([(a.what[1], a.what[2], painters.take(f, *a.what))], []) if a.what else painters.empty_inbox(f)
+            for i, s, where in placed: print(f'{where}'); show(sheet.measure(where, sheet.FIGURES.get(s))[0])
+            for n in lost: print(f'  LOOK {n}: nobody knows what it is; call it <thing>.<sheet>.png')
+            if not placed: print('nothing was taken')
+        elif cmd == 'skills':
+            add('file', nargs='?'); a = done()
+            f = plan.Forge(a.forge) if not a.file else None
+            cards = json.loads(Path(a.file).read_text(encoding='utf-8')) if a.file else f.plan['skills']
+            lines, fine = plan.skills(cards.get('skills', cards) if isinstance(cards, dict) else cards, f.style.get('rules', {}).get('warning', .45) if f else .45); show(lines)
+        else:
+            from forge import sheet
+            add('id'); add('sheet'); add('--ref', action='append', default=[]); add('--model'); a = done()
+            f = plan.Forge(a.forge)
+            text = sheet.order(a.sheet, f.style, f.thing(a.id), f.memory.order(a.id, f.kind(a.id), a.sheet))
+            if cmd == 'order': return print(text)
+            f.may_paint(a.id)
+            from forge import painters
+            way = (painters.agreed(f) or {}).get('way')
+            if way != 'codex': raise SystemExit(f'paint is for Codex, and what was agreed is: {way or "nothing yet"}. See who can paint (forge.py painters), write it down (forge.py painter codex), or use: forge.py orders, forge.py take')
+            refs = a.ref or sheet.references(f, a.id, a.sheet)
+            for r in refs:
+                if not Path(r).exists(): raise SystemExit(f'{r} is not there: the sheet {a.sheet} is painted from it, so that one comes first')
+            print(sheet.paint(text, f.at / 'things' / a.id / 'sheets' / f'{a.sheet}.png', refs, a.model))
+    elif cmd == 'sheet':
+        from forge import sheet
+        add('file'); add('--want', type=int); a = done()
+        lines, fine, _ = sheet.measure(a.file, a.want); show(lines)
+    elif cmd == 'bones':
+        from forge.rig import Rig
+        add('file'); add('--all', action='store_true'); a = done()
+        r = Rig(a.file)
+        for i, n in enumerate(r.names):
+            if a.all or not any(k in n.lower() for k in ('index', 'middle', 'ring', 'pinky', 'thumb', 'finger')):
+                print(f"{n:<24} < {r.names[r.parent[i]] if r.parent[i] >= 0 else '-':<22} " + ' '.join(f'{x:+.3f}' for x in r.bind[i][12:15]))
+        print(f'\n{len(r.clips)} clips: ' + ', '.join(f'{c} {r.length(c):.2f}s' for c in r.clips))
+    elif cmd == 'look':
+        from forge import look
+        add('file'); add('--clay', action='store_true'); add('--views', default='front,side,back'); add('--px', type=int, default=640); add('--head', action='store_true'); add('--pitch', type=float, default=0.); add('--out'); a = done()
+        s = look.load(a.file)
+        out = a.out or str(Path(a.file).with_suffix('.png'))
+        if a.pitch: look.row([look.label(look.draw(s, look.VIEWS[v], a.pitch, a.px, None, a.clay), v) for v in a.views.split(',')]).save(out)
+        else: look.turnaround(s, a.views.split(','), a.px, a.clay, look.head(s) if a.head else None).save(out)
+        print(f'{out}: {len(s)} pieces, {sum(len(x.t) for x in s)} faces')
+    elif cmd == 'versus':
+        from forge import judge
+        add('before'); add('after'); add('--out'); add('--head', action='store_true'); add('--clay', action='store_true'); add('--sheet'); a = done()
+        show(judge.versus(a.before, a.after, a.out, near=('face', 'head', 'skull') if a.head else None, sheet=a.sheet, clay=a.clay))
+    elif cmd == 'joints':
+        from forge import judge
+        add('mine'); add('bank'); add('clips', nargs='+'); a = done()
+        for c in a.clips:
+            lines, ok = judge.joints(a.mine, a.bank, c); show(lines); fine &= ok
+    elif cmd == 'film':
+        from forge import judge
+        add('mine'); add('bank'); add('clip'); add('--out'); add('--frames', type=int, default=10); add('--px', type=int, default=300); add('--yaw', type=float, default=28); add('--weapon'); add('--hold'); a = done()
+        print(judge.film(a.mine, a.bank, a.clip, a.out or f'{a.clip}_film', a.frames, a.px, a.yaw, a.weapon, json.loads(Path(a.hold).read_text(encoding='utf-8')) if a.hold else None))
+    elif cmd == 'aim':
+        from forge import judge
+        add('mine'); add('hold'); add('clip'); add('--face', default='x', choices=('x', '-x', 'z', '-z')); add('--ground'); add('--write', action='store_true'); a = done()
+        spec = json.loads(Path(a.hold).read_text(encoding='utf-8'))
+        got = judge.aim(a.mine, spec, a.clip, {'x': (1, 0, 0), '-x': (-1, 0, 0), 'z': (0, 0, 1), '-z': (0, 0, -1)}[a.face])
+        if a.ground: got.update(judge.ground(a.mine, {**spec, 'turn': got['turn']}, a.clip, a.ground, got['strike']))
+        print(json.dumps(got))
+        if a.write: Path(a.hold).write_text(json.dumps({**spec, 'turn': got['turn']}, indent=1) + '\n', encoding='utf-8')
+    elif cmd == 'carry':
+        from forge import judge
+        add('mine'); add('hold'); add('clips', nargs='+'); a = done()
+        spec = json.loads(Path(a.hold).read_text(encoding='utf-8'))
+        for c in a.clips:
+            lines, ok, out = judge.carry(a.mine, spec, c); show(lines); print('  ' + json.dumps(out)); fine &= ok
+    elif cmd == 'strip':
+        from forge import judge
+        add('folder'); add('--out'); add('--columns', type=int, default=4); add('--slow', type=float, default=1.); a = done()
+        print(judge.strip(a.folder, a.out or a.folder.rstrip('/') + '_film', a.columns, slow=a.slow))
+    elif cmd == 'place':
+        from forge import glb, plan
+        add('file'); add('--blocks'); a = done()
+        level = json.loads(Path(a.file).read_text(encoding='utf-8'))
+        lines, fine = plan.place(level); show(lines)
+        if a.blocks: print(f'{a.blocks}: {glb.write(a.blocks, plan.blocks(level))} faces')
+    elif cmd in ('tell', 'make', 'cut'):
+        from forge import sound
+        if cmd == 'cut': add('take')
+        add('file'); add('folder', nargs='?'); add('--as-played', action='store_true'); a = done()
+        scene = json.loads(Path(a.file).read_text(encoding='utf-8'))
+        text, marks = sound.tell(scene, not a.as_played)
+        if cmd == 'tell': print(text)
+        elif cmd == 'cut':
+            for n, s, f in sound.cut(a.take, marks, a.folder): print(f'{n}: {s} s, {f}')
+        else:
+            for i, c in enumerate(scene['cues']):
+                if not c.get('layers'): print(f"{c['id']}: no layers, to be found or ordered"); continue
+                print(sound.hear(sound.write(Path(a.folder) / f"{c['id']}.wav", sound.make(c, i + 1))))
+            if all((Path(a.folder) / f"{c['id']}.wav").exists() for c in scene['cues']): print(sound.lay(scene, a.folder, Path(a.folder) / 'scene.wav'))
+    elif cmd == 'hear':
+        from forge import sound
+        add('files', nargs='+')
+        for f in done().files:
+            h = sound.hear(f); fine &= not h['wrong']; print(h)
+    elif cmd == 'gallery':
+        from forge import pages, plan
+        add('folder', nargs='?'); add('--title'); add('--forge', default='forge'); a = done()
+        print((pages.one(a.folder, a.title) if a.folder else pages.gallery(plan.Forge(a.forge))).resolve())
+    else: raise SystemExit(f'no command {cmd!r}\n\n{__doc__.strip()}')
+    if not fine: sys.exit(1)
+
+
+if __name__ == '__main__':
+    for out in (sys.stdout, sys.stderr):                                            # Windows may still write in an old alphabet
+        if hasattr(out, 'reconfigure'): out.reconfigure(encoding='utf-8', errors='replace')
+    try: main()
+    except ModuleNotFoundError as e:
+        if e.name != 'PIL': raise
+        raise SystemExit('this step needs Pillow, the only thing that Python lacks here: ask the user, then "python3 -m pip install pillow"')

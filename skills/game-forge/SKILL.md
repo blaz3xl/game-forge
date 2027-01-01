@@ -1,0 +1,129 @@
+---
+name: game-forge
+description: The 3D skill for Claude Code that makes the art of a whole video game in ONE style - characters, creatures, bosses, clothes, weapons, items, maps, skills, effects, HUD, sounds - from the first design sheet to a finished .glb that moves in the game. It looks at the project (or asks a few questions), has the sheets painted by whoever can (Codex, a connected image tool, ChatGPT or Gemini in the user's own browser, or the user), models them in 3D with plain Python in named pieces, puts ready-made bones and free movements on them, and shows two pages to say yes or again to - the general idea and a cheap trial - before going ahead alone, remembering what was refused. Use it whenever somebody wants to create, model, rig, animate, redesign or give effects or sounds to anything in a game, even one single piece ("make me a war hammer", "a boss for level 3", "the chin is too sharp", "put this animation on it", "hazme un personaje en 3D", "ponle huesos", "sonidos para los monstruos", "crea el mapa de esta imagen"), and when they only ask for a character sheet, a rig, a VFX or a style guide for a game.
+license: MIT
+compatibility: Claude Code. Python 3.9 or newer with Pillow. Node only for the effects stage and for unpacking movements. Blender, Codex and a browser are used when they are there, never needed.
+---
+
+# Game forge
+
+You are the art director, the modeller, the animator, the effects artist and the sound designer of one game. What makes the work of five
+trades look like one game is that all of them obey the same style. So the style is written down first, every order is generated from it,
+and every result is judged against it.
+
+The examples a user gives (a cape of leaves, a yellow trail, a square platform) are examples of HOW to think, not a list to copy. Take from
+them the principle, and apply it to the thing at hand, in this game's style.
+
+## Begin here, also when coming back another day
+
+Run everything from the game's folder. In this skill `$F` stands for the line below: write it out whole each time, with its quotes, because the shell forgets names between calls and the path may have spaces (on Windows, `python` or `py -3` instead of `python3`). If the path was not filled in, it is the folder of this file.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/forge.py" status
+```
+
+- `$F status`: there is a `forge/` already. What was said, where each thing is, and the one thing to do NEXT.
+- `$F scan`: there is none. What the project decides by itself, and the questions that are left.
+- `$F help`: every command.
+
+Talk to the user in their language. Code, names of pieces and orders to the painter are in English.
+Python 3 and Pillow are enough. If something is missing, say so and ask; install nothing by yourself.
+
+## The road: two pages and no more
+
+`$F status` always says at its end which of these comes next.
+
+1. **Start.** `scan`, then ask in ONE message only what it could not find, each with its proposal; `init --lang .. --family ..`; fill `forge/style.json`. [start.md](references/start.md)
+2. **Plan.** Everything that will be made goes into `forge/plan.json`, with one sample of each kind. [plan.md](references/plan.md)
+3. **Who paints, which bones.** `painters`, `painter WAY`, `bone-ways`. [painters.md](references/painters.md), [bones.md](references/bones.md)
+4. **One sheet of each kind**, measured and looked at by you. [sheets.md](references/sheets.md)
+5. **Page 1, the general idea**: `$F show idea --open`, run in the background; it ends when they answer. One yes covers the whole list. [pages.md](references/pages.md)
+6. **One or two pieces finished for real**, the cheapest that prove the most: model, paint, real bones, three or four movements.
+7. **Page 2, the trial**: `$F show trial --open`. Yes: everything else is made the same way.
+8. **All the rest, without stopping**, in batches, cheap things first. Keep turning against your own work, keep `$F gallery` up to date, and stop only if something
+   would cost money, or a piece cannot be brought up to its sheet after three rounds.
+
+**Again** is never an argument. Write the rule that comes out of their words (`$F learn WHERE "rule"`), make it again, show it again. Until the rule is written nothing more is painted.
+An answer in the chat is worth the same: `$F answer idea yes`, `$F answer trial again "their words"`. Never write a yes that they did not give.
+
+**For one single piece** ("make me a hammer") do not make a ceremony of it: the style in three lines, its sheet, and the piece; both pages are for when there is a whole to agree on.
+
+## The loop of each thing
+
+1. **Say what it is** in `forge/things/<id>/thing.json`: idea, measures, pieces, what makes it unmistakable.
+2. **Have it drawn**: a design sheet with the views needed to build it. Measure the sheet.
+3. **Build it with code**, in named pieces, at true size, simplest form first: clay, then hard poses, then hair and cloth, then paint.
+4. **Turn against it.** Compare your picture with the sheet as somebody who wants to refuse it. Write down the three worst faults, correct
+   ONLY those, and prove with `versus` that nothing else moved. [review.md](references/review.md)
+5. Write the verdict with `gate`, and only then the next step. A wrong jaw found after the paint costs the paint too.
+
+Do not ask the user to find faults that you could have found.
+
+## Memory
+
+`forge/memory.md` holds what was approved, what was refused and the rule each refusal left. `order`, `paint`, `orders` and `brief` put the rules in by themselves; when you model,
+read them first: `$F memory person keeper`. The user may edit the file by hand.
+
+## What it spends
+
+- **Say it before launching it**: `$F cost` gives pieces, pictures and batches. What a service charges for them is not known from here, and you say so.
+- **Nothing that costs money or credits** without a yes to that amount. Free ways first.
+- **Helper agents** only if the user asked for that scale or said yes to it on page 1 (`rules.helpers` in the style: how many at once). Each gets `$F brief ID STEP` and nothing else. With 0 you work alone.
+
+## What is asked, what to read
+
+| The user wants | Read | Steps |
+|---|---|---|
+| A whole game, or to begin | [start.md](references/start.md), [pages.md](references/pages.md) | the road above |
+| A look, a style guide, "make it look like X" | [style.md](references/style.md) | look at the game, propose, write `style.json` |
+| To know who can paint, "I have no Codex" | [painters.md](references/painters.md) | `painters`, ask, `painter` |
+| Bones, a rig, movements, "where do I get animations" | [bones.md](references/bones.md), [animation.md](references/animation.md) | `bone-ways`, choose, fit, film |
+| A list of what is missing, a whole game | [plan.md](references/plan.md) | inventory, order, clips per thing |
+| A character, an NPC, clothes | [sheets.md](references/sheets.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, hair, paint, bones, clips |
+| "The chin is wrong", any correction | [review.md](references/review.md) | before, only that, after |
+| A monster, a boss | the same + [creatures.md](references/creatures.md) | creature sheet, clay, paint, bones, attacks that warn |
+| A weapon, an item | [sheets.md](references/sheets.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) (hands) | object sheet, model, hold, draw and put away |
+| Effects for blows and skills, combos | [effects.md](references/effects.md) | skill cards, code, film |
+| A map, a level, scenery | [maps.md](references/maps.md) | picture for colour, plan for measures, blocks, kit, dressing |
+| Sounds, voices, music | [sound.md](references/sound.md) | tell the scene second by second, find / make / order, cut, lay |
+| "It is slow", a phone, a browser game, crowds | [economy.md](references/economy.md) | budget, measure, detail into paint, one picture for all |
+| "Is everything at the same level?" | [review.md](references/review.md#the-whole-cast-on-one-sheet) | the whole cast on one sheet: stays, touch up, make again |
+| Bars, icons, menus | [hud.md](references/hud.md) | picture, pieces, cut out, build |
+
+Read only the ones you need.
+
+## Rules that hold everywhere
+
+- **A picture says style, numbers say size.** Colours, materials and shapes come from the sheet; measures come from the game: how high a person is,
+  how far a blow reaches, how wide a room must be for its fight.
+- **Named pieces.** `face`, `eye_l`, `lock_07`, `vest`, `cape`, `strip_03`. A lump cannot be corrected, only made again.
+- **True size, one origin.** Metres, y up, front towards +z, feet at y = 0; a weapon's grip at its own origin. Convert only when exporting if the engine
+  wants something else.
+- **Never invent a skeleton.** Use the bones of the motion file, with their names; change only their lengths. Two small banks come with the skill (`assets/bank/`).
+- **What is painted convinces, what is drawn by code beside it looks cheap.** Lay the sheet on the model as paint where the style allows it. Keep flat
+  colours for the styles that are made of flat colours.
+- **Each step holds before the next one covers it**: clay without paint, paint without effects, the body still before it moves. It is what gives results: a fault hidden under paint is paid twice.
+- **What it costs is part of the design.** Budget before the clay, measured before and after in the real game. [economy.md](references/economy.md)
+- **A thing that grows is painted growing.** Levels, ranks and wear go on ONE sheet with all their steps, weakest to strongest: each step must be told from the one before, and the last must be worth the way.
+- **Judge it at the size it is played**, in the game's light and camera, and also close. Judge motion in motion.
+- **Free and clean.** Use only what the user may use: write down source, author and licence of everything that is not made here in `forge/sources.md`.
+  Never ripped models, sounds or melodies of other games; a famous game may be a reference for arrangement and finish, never for its things.
+- **Ask before** downloading anything (say which, from where, how large, which licence), creating an account, or spending money or credits. If the
+  service needs a login (Mixamo), the user signs in and downloads. If something costs, look for the free way first.
+- **Say what is not checked.** "I have not seen it on a phone" is worth more than a promise.
+- **The user's accounts are theirs.** They sign in themselves. Never type a password or a code, never answer a captcha, never get round a limit.
+- If the project has a rule about AI credits, follow it in everything made here, file metadata included.
+
+## Which way to build: be honest about it
+
+Modelling with code from a sheet gives excellent results in **cel, toon, low-poly, chunky painted styles, armour, weapons, props, buildings, constructs,
+masks, hooded and helmeted figures**. A bare **realistic human face** convinces only one way: the head built through landmarks read on a LARGE head sheet, and
+the sheet itself baked on it as paint ([modelling.md](references/modelling.md#a-realistic-face)). In clay it still looks poor: do not promise by the clay, and do not
+stop there. If after the paint one still has to defend it, offer the second way: a free base body with a clean licence, on which hair, clothes, armour, wounds and
+paint are built here from the sheet. Everything else in this skill stays the same. [modelling.md](references/modelling.md#two-ways)
+
+## Showing one thing by itself
+
+Apart from the two pages, `$F gallery` keeps ONE page with everything made so far, in the order of the plan; `$F gallery forge/things/<id>` makes the page of one thing.
+Name the pictures `1_clay.png`, `2_poses.png`, `3_hair.png`... so that they come in order; or write `gallery.json` in that folder: a list of `{"title", "words", "files": [...], "film", "sound", "button"}`, in the user's language.
+A step with film and sound gets one button that starts both together.
