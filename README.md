@@ -20,7 +20,7 @@ In Claude Code:
 Then, in the folder of your game (or in an empty one):
 
 ```
-/game-forge:start a lighthouse keeper whose light has gone out
+/game-forge:start a blacksmith who lost an arm
 ```
 
 or just ask: *"make me a boss for level 3"*, *"put bones on this"*, *"the chin is too sharp"*. It needs Python 3.9 or newer with [Pillow](https://pypi.org/project/pillow/). Nothing else has to be installed. For realistic people and clothes it works better with [Blender](https://www.blender.org), which is free: it uses it if it finds it, and proposes it if it would help.
@@ -40,15 +40,11 @@ Each thing is made in the order of a sculptor's workshop: the sheet, the clay, t
 
 ## In the style you say
 
-![The same lighthouse keeper and his rock, twice: realistic above, anime below](docs/styles.jpg)
-
-*Design sheets, the first step: what the models are then built from. The same keeper and the same rock were asked for twice; only the style changed.*
-
 Say it in your own words, when you begin or whenever you like:
 
 ```
-/game-forge:start a lighthouse keeper on a rock in a storm, realistic, dark and wet
-/game-forge:start the same keeper and the same rock, in anime: fine line, flat colours, two tones of shadow
+/game-forge:start a one-armed blacksmith, realistic, dark and worn
+/game-forge:start the same blacksmith in anime: fine line, flat colours, two tones of shadow
 ```
 
 It knows realistic, dark fantasy, hand-painted, anime, toon, low-poly and pixel art, and it can take the style out of pictures of yours or out of the game you already have. If you have no idea yet, ask it to show you the same thing in three styles and choose with your eyes. From then on everything obeys it: sheets, models, light, effects and sounds.
@@ -77,16 +73,6 @@ Tried for real on 1 January 2027, in Brave on Windows from WSL: Gemini painted a
 
 Never invented. Two small CC0 banks come inside, so that the trial needs no download. For the rest there is [a dated table of every real way](skills/game-forge/references/bones.md): free banks, automatic riggers, Blender, models that run on your own graphics card, paid services, movement out of a sentence or a video; with what each gives, its licence, its price, and whether its clips may travel in a game that you sell.
 
-## See it without an account
-
-```
-git clone https://github.com/blaz3xl/game-forge
-cd game-forge
-python3 examples/salt-lantern/make.py
-```
-
-It builds *Salt Lantern*, a small made-up game, and prints the command that opens its page. Nothing was painted for it: its sheets are drawn from its own models, by the same few scripts, so that the example works for anybody.
-
 ## What it is good at, and what it is not
 
 It builds in two ways, and chooses by your style:
@@ -109,7 +95,6 @@ Tried on Linux. Windows and macOS should work, and have not been tried yet: [tel
 ```
 skills/game-forge/   the skill: SKILL.md, references, scripts, two banks of bones, pinned three.js
 commands/            /game-forge:start and /game-forge:resume
-examples/            Salt Lantern
 evals/               cases to measure the skill with "claude plugin eval"
 tests/               python3 -m unittest discover tests   (GAME_FORGE_CHROME=/path/to/a/headless/chromium for the browser protocol)
 ```

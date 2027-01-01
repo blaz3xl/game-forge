@@ -20,7 +20,7 @@ En Claude Code:
 Después, en la carpeta de tu juego (o en una vacía):
 
 ```
-/game-forge:start un farero al que se le ha apagado el faro
+/game-forge:start un herrero que perdió un brazo
 ```
 
 o pídelo sin más: *«hazme un jefe para el nivel 3»*, *«ponle huesos a esto»*, *«la barbilla quedó muy puntiaguda»*. Necesita Python 3.9 o posterior con [Pillow](https://pypi.org/project/pillow/). No hay que instalar nada más. Para gente y ropa realistas trabaja mejor con [Blender](https://www.blender.org), que es gratis: lo usa si lo encuentra, y te lo propone si ayudaría.
@@ -40,15 +40,11 @@ Un *Otra vez* no se pierde: tus palabras se convierten en una regla en `forge/me
 
 ## En el estilo que le digas
 
-![El mismo farero y su roca dos veces: arriba realista, abajo en anime](docs/styles.jpg)
-
-*Son láminas de diseño, el primer paso: de ellas salen después los modelos. Se pidieron dos veces el mismo farero y la misma roca; solo cambió el estilo.*
-
 Dilo con tus palabras, al empezar o cuando quieras:
 
 ```
-/game-forge:start un farero en una roca con temporal, realista, oscuro y mojado
-/game-forge:start el mismo farero y la misma roca, en anime: línea fina, colores planos, dos tonos de sombra
+/game-forge:start un herrero manco, realista, oscuro y gastado
+/game-forge:start el mismo herrero en anime: línea fina, colores planos, dos tonos de sombra
 ```
 
 Conoce el realista, la fantasía oscura, el pintado a mano, el anime, el dibujo animado, el de pocas caras y el pixel art, y puede sacar el estilo de imágenes tuyas o del juego que ya tengas. Si aún no lo tienes claro, pídele la misma cosa en tres estilos y elige con los ojos. Desde ahí todo le obedece: láminas, modelos, luz, efectos y sonidos.
@@ -76,16 +72,6 @@ Probado de verdad el 1 de enero de 2027, en Brave sobre Windows desde WSL: Gemin
 ## De dónde salen los huesos
 
 Nunca se inventan. Dentro vienen dos bancos pequeños con licencia CC0, así que la prueba no necesita descargar nada. Para lo demás hay [una tabla con fecha de todas las maneras reales](skills/game-forge/references/bones.md) (en inglés): bancos gratuitos, sitios que ponen los huesos solos, Blender, modelos que corren en tu propia tarjeta gráfica, servicios de pago, movimiento a partir de una frase o de un vídeo; con lo que da cada una, su licencia, su precio y si sus movimientos pueden ir en un juego que vendas.
-
-## Verlo sin ninguna cuenta
-
-```
-git clone https://github.com/blaz3xl/game-forge
-cd game-forge
-python3 examples/salt-lantern/make.py --lang es
-```
-
-Construye *Salt Lantern*, un juego pequeño e inventado, y escribe la orden que abre su página. Para él no se pintó nada: sus láminas están dibujadas a partir de sus propios modelos, con los mismos guiones, para que el ejemplo le funcione a cualquiera.
 
 ## Qué se le da bien, y qué no
 
