@@ -96,6 +96,10 @@ Hace archivos `.glb`, con las medidas de three.js, Babylon.js, PlayCanvas, Godot
 
 Probado en Linux. En Windows y macOS debería funcionar, pero aún no se ha probado: [cuéntamelo](https://github.com/blaz3xl/game-forge/issues) si algo falla.
 
+## Cuando corriges al plugin, y tu privacidad
+
+Si lo que corriges es el propio plugin (algo en él está mal), lo arregla para ti y, una sola vez, al final, te ofrece enviarlo a quien lo hace como propuesta. Primero la lees entera: solo palabras, sin el nombre de tu juego, imágenes, rutas, código ni correos. Sería una incidencia **pública** con tu nombre de GitHub; con tu sí se abre tu navegador con ella ya escrita, y el botón lo pulsas **tú**. Si dices que nunca, se recuerda. Nunca se envía nada solo, y el plugin no recoge datos.
+
 ## Licencia
 
 [Apache 2.0](LICENSE): úsala para cualquier juego, también para venderlo. Si la repartes, cambiada o no, el [aviso](NOTICE) va con ella. Hasta la versión 1.1.1 era MIT. Lo que hicieron otros conserva la suya, escrita en [vendor](skills/game-forge/vendor/README.md): three.js (MIT), Archivo (SIL OFL), los huesos de Mesh2Motion (CC0). Lo que hagas con ella es tuyo.

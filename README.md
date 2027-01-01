@@ -105,6 +105,10 @@ evals/               cases to measure the skill with "claude plugin eval"
 tests/               python3 -m unittest discover tests   (GAME_FORGE_CHROME=/path/to/a/headless/chromium for the browser protocol)
 ```
 
+## When you correct the plugin, and your privacy
+
+If what you correct is the plugin itself (something in it is wrong), it mends it for you and, once, at the end, offers to send it to its maker as a proposal. You read it whole first: words only, with no name of your game, no pictures, paths, code or e-mail. It would be a **public** issue under your own GitHub name; with your yes your browser opens with it written, and **you** press the button. Say never and it is remembered. Nothing is ever sent by itself, and the plugin collects no data.
+
 ## Licence
 
 [Apache 2.0](LICENSE): use it for any game, also one that is sold. If you pass it on, changed or not, the [notice](NOTICE) goes with it. Versions up to 1.1.1 were MIT. What was made by others keeps its own, written in [vendor](skills/game-forge/vendor/README.md): three.js (MIT), Archivo (SIL OFL), the bones of Mesh2Motion (CC0). What you make with it is yours.
