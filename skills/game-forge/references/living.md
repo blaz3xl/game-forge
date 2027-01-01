@@ -25,6 +25,17 @@ Shells (the same skin drawn many times, each a little further out) do for a carp
 
 **Grass** is the same table spread over the ground round the hero. What bends it is the picture of who went by ([economy.md](economy.md#the-trick-of-the-mist)), and waves of wind are another that slides over it. **Trees**: trunk and boughs are modelled; leaves and needles go in clusters on a few cards, lit as if the whole crown were one ball, moved by the same wind; the far ones are a picture. **Moss and frost** are numbers on the surface: how much it looks up, how much it is in shade, how wet the place is.
 
+## Cloth that moves
+
+A cape, a banner, a skirt, a sail. It is made three times over, like everything that is worn ([dense.md](dense.md)), and the movement is the last and the smallest part:
+
+1. **It hangs first.** Let the real cloth fall on the body in Blender, in its real weight, and keep that fall: where the folds begin, how they run, how the hem bends. A cape that hangs badly standing still is not saved by any movement.
+2. **The outline is a smooth surface through few points**: about 5 across and 6 down, moved by the processor (weight, wind, the haste of the body, kept off the back, the legs and what is carried). The card draws a fine net through them, rounded: straight pieces at the hem are seen at once.
+3. **The folds are two pictures**: the relief of the fallen cloth, and a second one of the cloth drawn back by wind. The card mixes them by how fast it moves, and lets small folds run down when it turns. Nobody computes a fold.
+4. **Thickness** at the hem, and its own inner side.
+
+Write before the first try how far a real one stands off the back: standing, walking, running. Then measure yours with numbers **and** look at it from the side. If it hung perfectly and it would still look poor, the fault is the cloth, not its movement.
+
 ## Skin
 
 The form, the bones and the painted sheet stay as they are; from near the shader adds:

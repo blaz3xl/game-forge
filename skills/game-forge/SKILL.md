@@ -55,7 +55,7 @@ An answer in the chat is worth the same: `$F answer idea yes`, `$F answer trial 
 
 1. **Say what it is** in `forge/things/<id>/thing.json`: idea, measures, pieces, what makes it unmistakable.
 2. **Have it drawn**: a design sheet with the views needed to build it. Measure the sheet.
-3. **Build it with code**, in named pieces, at true size, simplest form first: clay, then hard poses, then hair and cloth, then paint.
+3. **Build it**, in named pieces, at true size, by a program you write. Where matter is seen: a DENSE model with every fold, seam and dent, a light one from it, the relief baked, and the paint out of that relief ([dense.md](references/dense.md)). Flat styles: light straight away ([modelling.md](references/modelling.md)). In both: clay, then hard poses, then hair and cloth, then paint.
 4. **Turn against it.** Compare your picture with the sheet as somebody who wants to refuse it. Write down the three worst faults, correct
    ONLY those, and prove with `versus` that nothing else moved. [review.md](references/review.md)
 5. Write the verdict with `gate`, and only then the next step. A wrong jaw found after the paint costs the paint too.
@@ -82,16 +82,17 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 | To know who can paint, "I have no Codex" | [painters.md](references/painters.md) | `painters`, ask, `painter`, `browser` |
 | Bones, a rig, movements, "where do I get animations" | [bones.md](references/bones.md), [animation.md](references/animation.md) | `bone-ways`, choose, `bend`, fit, film, `gesture` |
 | A list of what is missing, a whole game | [plan.md](references/plan.md) | inventory, order, clips per thing |
-| A character, an NPC, clothes | [sheets.md](references/sheets.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, hair, paint, bones, clips |
+| A character, an NPC, clothes, a cape, a bag | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, hair, paint, bones, clips |
 | "The chin is wrong", any correction | [review.md](references/review.md) | before, only that, after |
 | A monster, a boss | the same + [creatures.md](references/creatures.md) | creature sheet, clay, paint, bones, attacks that warn |
-| A weapon, an item | [sheets.md](references/sheets.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) (hands) | object sheet, model, hold, draw and put away |
+| A weapon, an item | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) (hands) | object sheet, model, hold, draw and put away |
 | Effects for blows and skills, combos | [effects.md](references/effects.md) | skill cards, code, film |
-| A map, a level, scenery | [maps.md](references/maps.md) | picture for colour, plan for measures, blocks, kit, dressing |
+| A map, a level, scenery, rock | [maps.md](references/maps.md) | picture for colour, plan for measures, blocks, kit, dressing |
 | Sounds, voices, music | [sound.md](references/sound.md) | tell the scene second by second, find / make / order, cut, lay |
 | Hair, fur, grass, leaves, moss; "the skin looks like plastic" | [living.md](references/living.md) | near or not, table of numbers, grow, bend, four lights, cost |
 | "It looks flat", light, reflections, halos, rays, colour of the whole | [light.md](references/light.md) | look at what there is, propose two to four in plain words, before and after with their cost |
 | "It is slow", a phone, a browser game, crowds | [economy.md](references/economy.md) | budget, measure, detail into paint, one picture for all |
+| "It looks polygonal", "it looks like plastic" | [dense.md](references/dense.md#7-the-judge) | `facets`, dense beside light, relief, paint again |
 | "Is everything at the same level?" | [review.md](references/review.md#the-whole-cast-on-one-sheet) | the whole cast on one sheet: stays, touch up, make again |
 | Bars, icons, menus | [hud.md](references/hud.md) | picture, pieces, cut out, build |
 
@@ -122,11 +123,10 @@ Read only the ones you need.
 
 ## Which way to build: be honest about it
 
-Modelling with code from a sheet gives excellent results in **cel, toon, low-poly, chunky painted styles, armour, weapons, props, buildings, constructs,
-masks, hooded and helmeted figures**. A bare **realistic human face** convinces only one way: the head built through landmarks read on a LARGE head sheet, and
-the sheet itself baked on it as paint ([modelling.md](references/modelling.md#a-realistic-face)). In clay it still looks poor: do not promise by the clay, and do not
-stop there. If after the paint one still has to defend it, or there are dozens of faces to make, offer the second way: a free base body with a clean licence, on which hair, clothes, armour, wounds and
-paint are built here from the sheet. Everything else in this skill stays the same. [modelling.md](references/modelling.md#two-ways)
+- **Flat styles** (cel, toon, low-poly, faceted): with plain code, light straight away. Excellent and quick.
+- **Everything whose matter is seen** (realistic, painted, dark fantasy): dense, light, relief, paint, with Blender as the workshop. A light model made straight away is refused here however many triangles it has: it is called "polygonal" because the light finds nothing on it. [dense.md](references/dense.md)
+- **A bare realistic face**: the head built through landmarks read on a LARGE head sheet, and the sheet itself baked on it ([modelling.md](references/modelling.md#a-realistic-face)). In clay it still looks poor: do not promise by the clay, and do not stop there.
+  If after the paint one still has to defend it, or there are dozens of faces to make, offer a free base body with a clean licence, dressed here. [modelling.md](references/modelling.md#which-road)
 
 ## Showing one thing by itself
 

@@ -32,17 +32,27 @@ Measures that work: a passage for one, 2 m; for a fight, 4; a door 1.6 × 2.4; a
 
 Put the blocks in the game and walk: from the entrance to the goal, at running speed, with a fight in each `A`. Is it boring to cross? Does one get lost? Is the goal seen from afar? Correct the letters, not the art. **This is what the user has to try before anything is dressed**: afterwards it is ten times dearer.
 
-## 5. Dress it
+## 5. The whole in clay
+
+The kit in its place, in one grey, with the light of the game and nothing painted: the step `clay` of a place. Look at it from where the player stands and from the highest point. What is refused here costs minutes; after the paint it costs the paint too. Ask of it:
+
+- **Does the outline say what it is** with the eyes half closed? A rock that reads as a loaf, a tower that reads as a can, are wrong now and not later.
+- **Is rock broken or kneaded?** What breaks leaves flat faces and hard edges. `stone.py`: blocks cut by planes (`prism`, `chip`), never a net pushed about; large ones first, then those that fell from them at their foot, all leaning the way the bed of the rock leans.
+- **Does everything carry weight?** Walls thicker below, posts that go into the ground, what hangs hangs from something.
+- **Are the measures those of people?** A door, a step, a railing and a person of 1.8 m in the picture.
+
+## 6. Dress it
 
 1. **Kit**: each piece modelled once with `shape.py` at the size of the cell, its origin at the middle of its foot, borders that fit on all four sides; two or three variants of what repeats most. `plan.blocks(level, kit={'wall': my_wall, ...})` puts yours in the place of the grey ones.
 2. **Break the grid**: turn, tilt, sink and leave out one of every five; heaps against walls; what falls gathers in corners.
 3. **Three scales**: one large thing that is seen from afar and says where one is; middle ones that make the ways; small ones only where one stops.
 4. **Traces of somebody**: a table with a dinner half eaten says more than ten columns.
-5. **Light** ([light.md](light.md)): leads the way. The brightest is the goal or the danger. One warm source against cold surroundings is enough for a dark place.
-6. **Paint** `shade` over the whole: corners and feet of walls darker, tops lighter. This is what joins separate pieces into one place.
+5. **Take out what nobody sees**: `stone.unseen(blocks, floor)` drops the faces that lie inside a neighbour or under the water. In a heap of stones that is more than half.
+6. **Light** ([light.md](light.md)): leads the way. The brightest is the goal or the danger. One warm source against cold surroundings is enough for a dark place.
+7. **Paint** `shade` over the whole, which takes its reach from the size of the place: corners and feet of walls darker, tops lighter. This is what joins separate pieces into one place.
 
-## 6. Check
+## 7. Check
 
-Reachable (again, with the real collisions), no gaps to see the sky through, no place one cannot leave, seen by day and by night, from the lowest and highest camera; how many draws, how many faces, on the weakest machine. Repeated pieces drawn as instances. Grass, moss and leaves: [living.md](living.md).
+Reachable (again, with the real collisions), no gaps to see the sky through, no place one cannot leave, seen by day and by night, from the lowest and highest camera; how many draws, how many faces, on the weakest machine. To know what one thing costs, draw the place with it and without it by turns, ten times each, in the same minute: two measures apart in time compare the heat of the machine. Repeated pieces drawn as instances. Grass, moss and leaves: [living.md](living.md).
 
-Open country is made the same way with another plan: heights as numbers per cell instead of letters, what is seen from each high point (something should call from every one), and a place worth stopping at every minute of walking.
+Open country is made the same way with another plan: heights as numbers per cell instead of letters (a cell of 1 to 2 m is enough for the ground; cliffs are pieces laid on it, for a net of heights cannot be steep without stretching its picture), what is seen from each high point (something should call from every one), and a place worth stopping at every minute of walking.

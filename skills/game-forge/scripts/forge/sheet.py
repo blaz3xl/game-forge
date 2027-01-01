@@ -426,3 +426,16 @@ class Wall:
             for j in near[i]:
                 if j not in far: heapq.heappush(todo, (d + size(sub(part.v[i], part.v[j])), j, b))
         return far
+
+
+def tones(path, where):
+    """
+    (itself, its hollows, its edges) of one matter, read from a piece of the sheet that shows nothing else: x, y, wide, high, in dots or in shares up to 1. They are
+    means of the darkest, middle and lightest parts, brought halfway back from the painter's light: the game puts its own shadows and its own sun.
+    """
+    im = Image.open(path).convert('RGB'); x, y, w, h = [v * k if max(where) <= 1 else v for v, k in zip(where, im.size * 2)]
+    im = im.crop((int(x), int(y), max(int(x) + 2, int(x + w)), max(int(y) + 2, int(y + h)))); im.thumbnail((96, 96)); raw = im.tobytes()
+    every = sorted((raw[i:i + 3] for i in range(0, len(raw), 3)), key=lambda c: c[0] * .3 + c[1] * .59 + c[2] * .11); n = len(every)
+    mean = lambda a, b: [sum(c[k] for c in every[int(n * a):max(int(n * a) + 1, int(n * b))]) / max(1, max(int(n * a) + 1, int(n * b)) - int(n * a)) for k in range(3)]
+    mid, low, high = mean(.35, .65), mean(.04, .16), mean(.9, .99); half = lambda c, k: [m + (v - m) * k for m, v in zip(mid, c)]
+    return tuple('#' + ''.join(f'{min(255, max(0, round(v))):02x}' for v in c) for c in (mid, half(low, .75), half(high, .6)))

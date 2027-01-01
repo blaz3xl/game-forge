@@ -34,7 +34,9 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
   gesture MINE.glb CLIP --for light|call|threaten|point|show|give [--hand l] [--at S] [--weapon FILE.glb --hold hold.json]   is it high enough, away from the body, and read as a shadow
   joints MINE.glb BANK.glb CLIP... [--meant BONE,BONE]   does it move as the original, do the joints hold (meant: turned on purpose)
   workshop [FAMILY]                     is Blender in this computer, and does this style gain by it
+  blend [--minutes 20] BUILD.py [WORDS...]   runs a script of yours in Blender without its window, with the forge within reach (from forge import dense, finish)
   measure MINE.glb [--thing thing.json] [--height 1.78] [--meant hand,foot]   the lengths of the body against a real one, and the pieces against the centimetres written in "sizes"
+  tones SHEET.png NAME=X,Y,W,H ...        the three tones of each matter in the sheet: itself, its hollows, its edges (dots, or shares of the picture up to 1)
   facets FILE.glb [--px 420] [--tall 1.78] [--thing thing.json]   does it look polygonal: straight pieces in its outline at the size it is played (px: dots that `tall` metres take), and what the light finds on each "matter"
   through MINE.glb [CLIP...] [--held FILE.glb:hold.json]... [--meant "WHAT:IN:why"]... [--out PNG]   does it go through itself, and how much flesh its joints lose; in clay already
   film MINE.glb BANK.glb CLIP [--out NAME] [--frames N] [--weapon FILE.glb --hold hold.json]   a bank beside itself is drawn as sticks
@@ -241,6 +243,14 @@ def main():
         from forge import measure
         add('file'); add('--thing'); add('--height', type=float); add('--meant', default=''); a = done()
         lines, fine = measure.ask(a.file, a.thing, a.height, [x.strip() for x in a.meant.split(',') if x.strip()]); show(lines)
+    elif cmd == 'blend':
+        from forge import workshop
+        add('script'); add('words', nargs=argparse.REMAINDER); add('--minutes', type=float, default=20); a = done(); sys.exit(workshop.run(a.script, a.words, a.minutes))
+    elif cmd == 'tones':
+        from forge import sheet
+        add('sheet'); add('boxes', nargs='+', metavar='NAME=X,Y,W,H'); a = done()
+        for b in a.boxes:
+            name, _, at = b.rpartition('='); t = sheet.tones(a.sheet, [float(x) for x in at.split(',')]); print(f"  {name or at}: {t}")
     elif cmd == 'facets':
         from forge import facets
         add('file'); add('--px', type=int, default=420); add('--tall', type=float); add('--thing'); add('--only', default=''); a = done()

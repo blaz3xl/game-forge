@@ -4,6 +4,7 @@ import http.client
 import io
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -17,7 +18,7 @@ SKILL = ROOT / 'skills' / 'game-forge'
 CLI = SKILL / 'scripts' / 'forge.py'
 sys.path.insert(0, str(SKILL / 'scripts'))
 
-from forge import pages, painters, plan, start, ways
+from forge import pages, painters, plan, shape, start, stone, ways
 from forge.memory import Memory
 
 
@@ -439,6 +440,53 @@ class Made(unittest.TestCase):
             self.assertAlmostEqual(way_out(p, u, a, b, r, .36), max(0., d), delta=.0045)
 
 
+class Packed(unittest.TestCase):
+    """Smaller numbers in the file, and the same thing read back."""
+    def test_a_piece_and_its_bones_come_back_as_they_went(self):
+        from forge import glb, rig
+        bones = rig.Rig(SKILL / 'assets' / 'bank' / 'starter-human.glb'); ball = shape.blob('ball', [('ball', (0, 1, 0), .2)], cell=.05); plain_ = shape.lathe('open', [(.2, 0), (.2, 1)], 12, caps=False); self.assertEqual(len(plain_.f), 24)
+        with tempfile.TemporaryDirectory() as d:
+            glb.write(f'{d}/a.glb', [ball], bones, []); g = glb.Glb(f'{d}/a.glb'); at = g.doc['meshes'][0]['primitives'][0]['attributes']; kind = lambda k: g.doc['accessors'][at[k]]['componentType']
+            self.assertEqual((kind('JOINTS_0'), kind('WEIGHTS_0')), (5121, 5123)); self.assertTrue(all(abs(sum(w) - 1) < 1e-9 for w in g.read(at['WEIGHTS_0'])))
+            glb.write(f'{d}/b.glb', [shape.box('w', 1, 1, 1, tone='#ffffff')]); self.assertNotIn('COLOR_0', glb.Glb(f'{d}/b.glb').doc['meshes'][0]['primitives'][0]['attributes'])
+            glb.write(f'{d}/c.glb', [shape.box('w', 1, 1, 1, tone='#ffffff'), shape.box('r', 1, 1, 1, tone='#aa0000')]); self.assertTrue(all('COLOR_0' in m['primitives'][0]['attributes'] for m in glb.Glb(f'{d}/c.glb').doc['meshes']))
+
+    def test_the_shade_goes_by_the_size_of_the_whole(self):
+        for k in (1, 40):
+            floor, top = shape.box('floor', 2 * k, .1 * k, 2 * k, at=(0, -.05 * k, 0)), shape.box('top', .5 * k, .5 * k, .5 * k, at=(0, .25 * k, 0)); shape.shade([floor, top]); self.assertTrue(top.shade and min(min(c) for c in top.shade) < .8, k)
+
+
+class Tones(unittest.TestCase):
+    def test_three_tones_are_read_from_one_piece_of_the_sheet(self):
+        try: from PIL import Image
+        except ImportError: self.skipTest('no Pillow')
+        from forge import sheet
+        with tempfile.TemporaryDirectory() as d:
+            im = Image.new('RGB', (100, 100), '#ffffff')
+            for x in range(50):
+                for y in range(50): im.putpixel((x, y), (20, 10, 5) if x < 10 else (200, 160, 120) if x > 42 else (100, 70, 50))
+            im.save(f'{d}/s.png'); it, low, high = sheet.tones(f'{d}/s.png', (0, 0, 50, 50)); self.assertEqual(sheet.tones(f'{d}/s.png', (0, 0, .5, .5)), (it, low, high))
+        red = lambda c: int(c[1:3], 16); self.assertTrue(abs(red(it) - 100) < 4 and 20 < red(low) < 60 and 130 < red(high) < 200, (it, low, high))
+
+
+class Stone(unittest.TestCase):
+    def volume(self, part): return sum(shape.dot(part.v[a], shape.cross(part.v[b], part.v[c])) for a, b, c in part.f) / 6
+
+    def test_a_block_is_closed_looks_outwards_and_loses_what_is_cut(self):
+        whole = stone.solid('b', [stone.brick(2, 1, 1)]); self.assertAlmostEqual(self.volume(whole), 2, 6)
+        half = stone.solid('b', [stone.cut(stone.brick(2, 1, 1), (1, 0, 0), .5)]); self.assertAlmostEqual(self.volume(half), 1.5, 6)
+        broken = stone.solid('b', [stone.chip(stone.brick(2, 1, 1), random.Random(3), 6, .3)]); self.assertTrue(1 < self.volume(broken) < 1.99, self.volume(broken))
+        for p in (whole, half, broken):
+            edges = [tuple(sorted(e)) for a, b, c in p.f for e in ((a, b), (b, c), (c, a))]; self.assertTrue(all(edges.count(e) == 2 for e in edges), p.name)
+        self.assertAlmostEqual(self.volume(stone.solid('p', [stone.prism([(0, 0), (1, 0), (1, 1), (0, 1)], 0, 1, top=(.3, 1, 0))])), 1, 6)
+
+    def test_what_a_neighbour_hides_goes_and_what_is_seen_stays(self):
+        blocks, gone = stone.unseen([stone.brick(1, 1, 1), stone.brick(3, 3, 3)]); self.assertEqual((gone, len(blocks[0]), len(blocks[1])), (6, 0, 6))
+        blocks, gone = stone.unseen([stone.brick(1, 1, 1), stone.brick(1, 1, 1, at=(1, 0, 0)), stone.brick(1, 1, 1, at=(5, 0, 0))]); self.assertEqual((gone, len(blocks[2])), (2, 6))
+        self.assertEqual(stone.unseen([stone.brick(1, 1, 1)] * 2)[1], 6)           # the same block twice: one of them stays
+        self.assertEqual(stone.unseen([stone.brick(1, 1, 1)])[1], 0); self.assertEqual(stone.unseen([stone.brick(1, 1, 1)], floor=-.4)[1], 1)
+
+
 class Joints(unittest.TestCase):
     """Flesh that stays at the joints, and fists that fit what they hold."""
     BANK = SKILL / 'assets' / 'bank' / 'starter-human.glb'
@@ -669,6 +717,33 @@ class Package(unittest.TestCase):
         import ast
         for f in [*SKILL.rglob('*.py'), *(ROOT / 'examples').rglob('*.py')]:
             ast.parse(f.read_text('utf-8'), feature_version=(3, 9))
+
+
+class Seen(unittest.TestCase):
+    """What makes a thing look polygonal, and the paint that comes out of the relief."""
+    def test_a_coarse_ball_is_refused_and_a_round_one_is_not(self):
+        import math
+        from forge import facets, glb
+        from forge.shape import lathe
+        with tempfile.TemporaryDirectory() as t:
+            got = []
+            for n in (8, 64):
+                half = [(.3 * math.sin(math.pi * k / (n // 2)), .3 - .3 * math.cos(math.pi * k / (n // 2))) for k in range(n // 2 + 1)]
+                f = Path(t) / f'{n}.glb'; glb.write(str(f), [lathe('ball', half, sides=n)]); got.append(facets.ask(str(f), 600)[1])
+            self.assertEqual(got, [False, True])
+
+    def test_hollows_are_dark_and_edges_bare(self):
+        try: import numpy as np
+        except ImportError: self.skipTest('numpy is not here')
+        from forge import finish
+        n = 96; u, v = np.meshgrid(np.linspace(0, .1, n), np.linspace(0, .1, n)); h = .004 * np.cos(u * 2 * np.pi / .05); d = .1 / n; lean = np.stack([-np.gradient(h, axis=1) / d, 0 * h, 1 + 0 * h], -1); lean /= np.linalg.norm(lean, axis=-1, keepdims=True)
+        with tempfile.TemporaryDirectory() as t:
+            for k, a in (('place', np.stack([u, v, h], -1)), ('way', lean), ('lean', lean), ('shade', np.ones((n, n)))): np.save(f'{t}/{k}.npy', a.astype(np.float32))
+            np.save(f'{t}/piece.npy', np.ones((n, n), np.int16)); Path(t, 'pieces.json').write_text('{"1": {"name": "flap", "matter": "leather"}}')
+            f = finish.Finish(t).matter('flap', 'leather', ('#806040', '#201008', '#e0c090')); light = f.colour.mean(-1); self.assertGreater(light[:, 47:50].mean(), light[:, 23:26].mean() * 1.3)        # the crest and the bottom of the fold
+            self.assertLess(f.rough[:, 47:50].mean(), f.rough[:, 23:26].mean())
+            for p in f.save(f'{t}/flap').values(): self.assertEqual(Path(p).read_bytes()[:4], b'\x89PNG')
+            with self.assertRaises(SystemExit): f.matter('strap', 'iron', ('#000000',) * 3)
 
 
 if __name__ == '__main__': unittest.main()

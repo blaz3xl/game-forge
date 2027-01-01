@@ -1,5 +1,5 @@
 """The tools of the workshop that are already in this computer. It only looks: installing anything is asked first."""
-import os, re, shutil, subprocess, sys
+import os, re, shutil, subprocess, sys, threading
 from pathlib import Path
 
 # What gains by it, and what does not: so that nobody installs a large program for a low-poly barrel.
@@ -25,6 +25,23 @@ def blender():
         m = re.search(r'Blender (\d+\.\d+(?:\.\d+)?)', told)
         if m: return str(p), m[1]
     return None
+
+
+
+def run(script, words=(), minutes=20):
+    """Runs a script of ours inside Blender, without its window: what it says is shown as it comes, without what Blender says of itself. The number it ends with."""
+    got = blender()
+    if not got: print('\n'.join(say())); return 2
+    if not Path(script).is_file(): print(f'  there is no {script}'); return 2
+    p = subprocess.Popen([got[0], '--background', '--factory-startup', '--python-exit-code', '1', '--python', str(Path(__file__).with_name('boot.py')), '--', str(script), *map(str, words)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+    clock = threading.Timer(minutes * 60, p.kill); clock.start()
+    try:
+        for line in p.stdout:
+            if not re.match(r'(Blender \d|Blender quit|Read prefs|Info: |Fra:|$)', line): print(line, end='', flush=True)
+    except BaseException: p.kill(); raise
+    finally: clock.cancel()
+    if p.wait() == -9: print(f'  stopped after {minutes} minutes: fewer points, or fewer moments, and try again')
+    return p.returncode
 
 
 def say(family=None):
