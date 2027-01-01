@@ -44,8 +44,9 @@ SHEETS = {
         '{same}\n\nDraw each piece of the outfit on its own, WITHOUT the body, laid out in a tidy grid with wide margins, each one complete and seen straight from the front, so that it can be modelled in 3D: {pieces}.\n'
         'Things with two faces (capes, coats) twice: outside and inside. Things that come in pairs once. Keep the same colours, wear and stitching as on the character.\n\n{style}')),
     'locks': dict(source='turnaround', wide=True, text=(
-        '{same}\n\nDraw ONLY the hair and beard of this character, taken apart: twelve to sixteen loose locks, each lying flat and straight down on its own, root on top and tip below, none touching another: long, middle and short ones, thick and thin, straight and curled, as they grow on this head. '
-        'Single hairs seen at the tips. No head, no skin, no cap of hair.\n\n{style}')),
+        '{same}\n\nDraw ONLY the hair and beard of this character, taken apart: twelve to sixteen loose locks, each lying flat and hanging straight down on its own, root on top and tip below, none touching another: long, middle and short ones, broad and narrow. '
+        'Each lock is ONE dense bundle of hairs that run side by side from the root to the tip: no background to be seen between them, no curls, no loose single hairs beside it. It narrows slowly and ends in a few fine points. '
+        'Darker at the root, lighter towards the tip, all of them in the colours of this head. No head, no skin, no cap of hair.\n\n{style}')),
     'object': dict(wide=True, text=(
         'Design sheet of one object for a {genre} video game: {brief}\n\n{style}\n\n'
         'Show the SAME object in one row at exactly the same scale: 1) exact front, 2) exact side, 3) exact back, 4) three-quarter view, upright, with its working end on top, nobody holding it. {scale}\n'

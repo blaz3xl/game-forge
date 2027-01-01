@@ -6,7 +6,7 @@ its corner lower") is one landmark moved, and nothing else changes.
 import math
 
 from .rig import plain
-from .shape import Part, add, blob, clamp, closed, cross, dot, ease, join, loft, mix, mul, size, sub, tube, unit
+from .shape import Part, add, blob, clamp, closed, cross, curve, dot, ease, join, loft, mix, mul, size, sub, tube, unit
 
 # Metres for a head of .235 from chin to crown. Chin at y 0, the ears' line at z 0, the character's own left +x (mirrored by itself).
 HEAD = {
@@ -139,34 +139,96 @@ def eyes(lm=None, r=.0150, open_=.55, white='#b9b0a4', iris='#5d6b70', lid='#a37
     return parts
 
 
-def ears(lm=None, tall=.062, tone='#b0846a', point=0.):
-    """A pair, from the brow to the base of the nose. point > 0 lengthens the tip (metres)."""
+# The ear seen from its side, u from where it grows out of the head (0) to its back (1), v from the lobe (0) to the top (1).
+EAR = [(.035, .46), (.030, .62), (.115, .83), (.33, .972), (.60, .995), (.85, .885), (.985, .68), (.955, .47), (.82, .29), (.63, .15), (.47, .035), (.29, .0), (.125, .045), (.055, .17), (.050, .31)]
+FOLD = [(.50, .215), (.655, .33), (.725, .47), (.70, .62), (.575, .755)]         # the inner ridge, and the two arms it ends in
+ARMS = [[(.575, .755), (.47, .845), (.37, .895)], [(.575, .755), (.44, .775), (.27, .735)]]
+
+
+def _off(p, line):
+    best = 9.
+    for a, b in zip(line, line[1:]):
+        x, y = b[0] - a[0], b[1] - a[1]; t = clamp(((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y))
+        best = min(best, math.hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t))
+    return best
+
+
+def _relief(u, v, k):
+    """How far the skin of the ear comes out (+) or goes in (-) at a place; k = 0 in its middle, 1 at its edge."""
+    hill = lambda x, y, r, r2=None: math.exp(-((u - x) / r) ** 2 - ((v - y) / (r2 or r)) ** 2)
+    over = ease((v - .20) / .22)                                                   # the rolled edge fades out into the lobe
+    face = ease((.24 - u) / .16) * ease((.70 - v) / .16)                           # where it goes over into the cheek there is no edge
+    rolled = math.exp(-((k - .93) / .085) ** 2) * (.25 + .75 * over) * (1 - face)
+    groove = -.42 * math.exp(-((k - .765) / .07) ** 2) * ease((v - .24) / .15) * ease((u - .30) / .2)
+    ridge = .62 * math.exp(-(_off((u, v), FOLD) / .070) ** 2) + .36 * max(math.exp(-(_off((u, v), a) / .050) ** 2) for a in ARMS)
+    bowl = -.92 * hill(.375, .43, .215, .225)
+    root = .55 * math.exp(-(_off((u, v), [(.02, .60), (.16, .585), (.33, .545)]) / .055) ** 2)
+    knobs = 1.05 * hill(.105, .435, .085, .085) + .55 * hill(.385, .205, .085, .055)
+    return rolled + groove + ridge + bowl + root + knobs + .42 * hill(.27, .085, .17, .10)
+
+
+def ears(lm=None, tall=.062, tone='#b0846a', point=0., stand=27., lean=9., sheet=None, around=34):
+    """
+    A pair of whole ears, each one skin: the rolled edge, the inner ridge with its two arms, the bowl, the two knobs at its mouth, and the
+    lobe, which grows out of the same edge. They stand away from the skull at the back.
+      tall    metres from lobe to top; on the sheet, from the base of the nose to the brow. An old ear is longer
+      stand   degrees between the ear and the skull; lean = degrees its top goes back; point > 0 lengthens the tip (metres)
+      sheet   (frame, box): frame = that of the profile, as a Brush has it; box = (x0, y0, x1, y1), the ear's own pixels on it. The paint then
+              falls with its edge on the edge and its lobe on the lobe, although the painted ear is a little elsewhere. Without it the hair
+              beside the painted ear gets on the lobe
+      around  how many faces round it: 34 for a hero, 18 for the light version
+    """
     lm, parts = lm or marks(), []
     k = (lm['crown'][1] - lm['chin under'][1]) / .235
+    H, W, rise = tall * k, tall * k * .66, .0068 * k * tall / .062
     x, y, z = lm['ear front']
+    edge = [p[:2] for p in curve([(*p, 0) for p in EAR + EAR[:1]], 8)][:-1]
+    # The same distance between one and the next, whatever the steps of the drawing.
+    far = [0.]
+    for a, b in zip(edge, edge[1:] + edge[:1]): far.append(far[-1] + math.dist(a, b))
+    def rim_at(s):
+        s = s % 1 * far[-1]; i = max(j for j in range(len(edge)) if far[j] <= s + 1e-12); a, b = edge[i], edge[(i + 1) % len(edge)]; t = (s - far[i]) / max(1e-9, far[i + 1] - far[i])
+        return a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+    rim, mid = [rim_at(i / around) for i in range(around)], (.40, .46)
+    # k of each ring, metres behind the front skin, how far it is drawn into the head
+    front = [0, .16, .30, .43, .55, .66, .76, .85, .925, .975, 1.] if around >= 28 else [0, .25, .48, .68, .84, .94, 1.]
+    rings = [(q, 0., 0.) for q in front] + [(.985, .0022 * k, 0.), (.90, .0034 * k, 0.), (.70, .0046 * k, .35), (.52, .006 * k, 1.)]
+    a, b = math.radians(stand), math.radians(lean)
     for s, n in ((1, 'l'), (-1, 'r')):
-        def at(u, v_, o): return ((x - .003 + o) * s, y + v_ * tall * k, z - .004 - u * tall * k + (.35 * o))
-        rim = [at(.02, -.02, .002), at(.10, .28, .006), at(.30, .52 + point / (tall * k), .012), at(.55, .42, .016), at(.60, .12, .015), at(.44, -.18, .010), at(.24, -.44, .006), at(.08, -.40, .002), at(.02, -.20, .001)]
-        shell = blob('shell', [('limb', at(.18, .25, .002), at(.36, .2, .006), .008 * k, .010 * k), ('limb', at(.18, -.3, 0), at(.34, .1, .006), .006 * k, .009 * k)], cell=.0045 * k, melt=.01 * k, tone=tone)
-        parts.append(join(f'ear_{n}', tube('rim', rim, [.0035 * k, .0038 * k, .0036 * k, .0034 * k, .0034 * k, .0036 * k, .0048 * k, .0044 * k, .003 * k], 7, 4, tone=tone), shell).set(bones=['head'], crease=80))
+        v, shade_, look_, facing = [], [], [], []
+        for q, back, sunk in rings:
+            for c in rim:
+                u, w = mid[0] + (c[0] - mid[0]) * q, mid[1] + (c[1] - mid[1]) * q
+                top = _relief(u, w, q) * rise * (1 if not back else .8) - back
+                e, f = u * W, (w - .46) * H + point * k * ease((w - .72) / .26) * ease((u - .25) / .4)
+                # In the head's own space: out from the skull as it goes back, the whole of it leaning.
+                out = -.0015 * k + e * math.sin(a) + top * math.cos(a) + .0035 * k * ease((w - .55) / .4) * ease(u / .5)
+                away = e * math.cos(a) - top * math.sin(a) * .6
+                if not back: out = max(out, .0030 * k * ease((u - .04) / .14) - .0035 * k * (1 - ease((u - .04) / .14)))       # the bowl never goes into the skull
+                if sunk: out += (-.006 * k - out) * sunk * .8
+                up, rear = f * math.cos(b) - away * math.sin(b) * .25, away + f * math.sin(b)
+                v.append(((x + out) * s, y + up, z + .004 * k - rear))
+                shade_.append((1 - .40 * clamp(-_relief(u, w, q) / 1.) - .12 * (q > .7 and not back) * clamp(.5 - _relief(u, w, q)),) * 3 if not back else (.82,) * 3)
+                if sheet:
+                    (cx, cy, per, _, *down), (x0, y0, x1, y1) = sheet
+                    px, py = x0 + (.05 + .90 * u) * (x1 - x0), y1 - (.04 + .92 * w) * (y1 - y0)
+                    look_.append((v[-1][0], (cy - py) / (down[0] if down else per), (cx - px) / per)); facing.append((float(s), 0., 0.))
+        f, m = [], around
+        for r in range(len(rings) - 1):
+            for i in range(m):
+                p, q_, c, d = r * m + i, r * m + (i + 1) % m, (r + 1) * m + i, (r + 1) * m + (i + 1) % m
+                if r: f.append((p, c, q_) if s < 0 else (p, q_, c))
+                f.append((q_, c, d) if s < 0 else (q_, d, c))
+        part = Part(f'ear_{n}', v, f, tone).set(bones=['head'], crease=180)
+        part.shade = shade_
+        if sheet: part.look, part.facing = look_, facing
+        parts.append(part)
     return parts
-
-
-ROLES = {'hips': ('hips', 'pelvis'), 'neck': ('neck',), 'head': ('head',), 'arm': ('upperarm', 'arm'), 'fore': ('forearm', 'lowerarm'), 'hand': ('hand', 'wrist'), 'thigh': ('thigh', 'upperleg', 'upleg'), 'shin': ('shin', 'calf', 'lowerleg', 'leg'), 'foot': ('foot',), 'toe': ('toe', 'toes', 'ball', 'toebase')}
 
 
 def joint(rig, role, side='l'):
     """The place of a joint by what it is, whatever the bank calls it: joint(rig, 'fore', 'r')."""
-    x = 1 if side == 'l' else -1
-    for want in ROLES[role]:
-        for i, n in enumerate(rig.names):
-            p = rig.bind[i][12:15]
-            q = plain(n)
-            for cut in ('def', 'mixamorig', 'left', 'right', 'bip', 'cc'): q = q.replace(cut, '', 1) if q.startswith(cut) else q
-            q = q.rstrip('0123456789')
-            if len(q) > 1 and q[-1] in 'lr' and q[:-1] == want: q = q[:-1]
-            if q == want and (abs(p[0]) < .01 or p[0] * x > 0): return p
-    raise KeyError(f'the bank has no {role}')
+    return rig.bind[rig.role(role, side)][12:15]
 
 
 def finger_chains(rig, side='l'):
