@@ -45,10 +45,12 @@ def regions(rig):
     except KeyError: anchor, person = {}, False
     out = {}
     if person:
+        # A bone of ours that sits alone exactly on a joint of the body is no strip of cloth: it carries the flesh of that joint.
+        places = [rig.bind[j][12:15] for j in anchor]; carries = {i for i in rig.hanging if not rig.children(i) and any(size(sub(rig.bind[i][12:15], p)) < .004 for p in places)}
         for i, name in enumerate(rig.names):
             j, hangs = i, False
             while j >= 0 and j not in anchor:
-                hangs |= j in rig.hanging or bool(re.search(r'_\d\d$', rig.names[j])) and not any(k in plain(rig.names[j]) for k in BODY)
+                hangs |= j not in carries and (j in rig.hanging or bool(re.search(r'_\d\d$', rig.names[j])) and not any(k in plain(rig.names[j]) for k in BODY))
                 j = rig.parent[j]
             out[i] = 'hung' if hangs else anchor.get(j, 'trunk')
         return out, True

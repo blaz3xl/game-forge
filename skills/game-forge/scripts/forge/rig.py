@@ -76,6 +76,7 @@ class Rig:
             if isinstance(a.get('extras'), dict) and isinstance(a['extras'].get('forge'), dict): self.notes[name] = a['extras']['forge']
         self.own = dict(self.clips)
         self.hanging = {i for i, n in enumerate(order) if isinstance(nodes[n].get('extras'), dict) and nodes[n]['extras'].get('hangs')}     # of a file made here: bones that are no body's
+        self.half = []                         # [(its number, the bone below the joint, how readily it swells)]: see halves
         self.bind = self.world()
         if 'inverseBindMatrices' in skin:
             for j, m in zip(self.joints, g.read(skin['inverseBindMatrices'])): self.bind[j] = inverse(m)
@@ -446,6 +447,54 @@ class Rig:
         self.told = {}
         return self
 
+    def halves(self, swell=1.2, only=('shoulder', 'elbow', 'knee', 'ankle')):
+        """
+        One more bone in the middle of each joint, that turns half as far as the joint and swells a little as it bends. Skin that goes straight from one bone
+        to the next loses flesh by the cosine of half the angle: a shoulder at 100 degrees is left as thin as a wrist. By way of this one it loses next to
+        nothing. Call it once, before glb.write: the weights and every clip are seen to there. The bones of the bank stay as they are, so that any clip fits.
+        """
+        for s in 'lr':
+            for word, role in (('shoulder', 'arm'), ('elbow', 'fore'), ('knee', 'shin'), ('ankle', 'foot')):
+                try: low = self.role(role, s)
+                except (KeyError, SystemExit, StopIteration): continue
+                up = self.parent[low]
+                if word not in only or up not in self.joints or any(x == low for _, x, _ in self.half): continue
+                i, m = len(self.names), self.bind[up][:12] + (*self.bind[low][12:15], 1.); t, _, _ = split(times(inverse(self.bind[up]), m))
+                self.names.append(f'half_{word}_{s}'); self.parent.append(up); self.t.append(t); self.q.append((0., 0., 0., 1.)); self.s.append((1., 1., 1.)); self.k.append(1.)
+                self.bind.append(m); self.joints.append(i); self.hanging.add(i); self.half.append((i, low, swell))
+        self.told = {}
+        return self
+
+    def _halved(self, clip):
+        """The tracks of those bones in one clip."""
+        own, out = {i: (ts, vs, how) for i, way, ts, vs, how in self.clips[clip] if way == 'rotation'}, []
+        end = self.length(clip); n = max(1, round(end * 30)); stamp = [end * k / n for k in range(n + 1)]
+        for i, low, swell in self.half:
+            if low not in own: continue
+            turns, wide = [], []
+            for t in stamp:
+                x, y, z, w = self.q[low]; q = qmul(_sample(*own[low], t, 'rotation'), (-x, -y, -z, w)); q = tuple(-c for c in q) if q[3] < 0 else q
+                turns.append(slerp((0., 0., 0., 1.), q, .5)); wide.append((1 / max(.75, math.cos(math.acos(min(1., q[3])) / 2)) ** swell,) * 3)
+            out += [(i, 'rotation', stamp, turns, 'LINEAR')] + ([(i, 'scale', stamp, wide, 'LINEAR')] if max(w[0] for w in wide) > 1.004 else [])
+        return out
+
+    def _by_halves(self, part, rows):
+        """What two bones share at a joint hangs from the one between them: wholly in the middle of the bend, less and less towards both sides."""
+        number = {j: n for n, j in enumerate(self.joints)}
+        for i, low, _ in self.half:
+            up = self.parent[low]; h, u, l = number[i], number[up], number[low]; at = self.bind[low][12:15]
+            kid = max((c for c in self.children(low) if c not in self.hanging), key=lambda c: size(sub(self.bind[c][12:15], at)), default=None)
+            before, after = unit(sub(at, self.bind[up][12:15])), unit(sub(self.bind[kid][12:15], at)) if kid is not None else None
+            way = unit(add(before, after)) if after else before; wide = 1.5 * next((g for k, g in GIRTH if k in plain(self.names[low])), .06)
+            for p, row in zip(part.v, rows):
+                both = row.get(u, 0.) + row.get(l, 0.)
+                if both < .02: continue
+                # By the place beside the joint, and never more than the two bones had: a spine's share of a shoulder stays the spine's.
+                d = dot(sub(p, at), way); k = clamp(1 - abs(d) / wide); k = k * k * (3 - 2 * k); a = row.get(l, 0.) / both; k = max(k if size(sub(p, at)) < 2.2 * wide else 0., 1 - abs(2 * a - 1))
+                row.pop(u, None); row.pop(l, None); row[h] = both * k
+                if k < 1: x = l if d > 0 else u; row[x] = row.get(x, 0.) + both * (1 - k)
+        return rows
+
     def sway(self, clip, stiff=.12, drag=.06, weight=9.8, wind=(0, 0, 0), keep_out=(), fps=30, loop=None, closed=None, settle=1.5, only=None):
         """
         Lets the hanging chains swing with a clip and writes it into the clip. wind blows on them: a run on the spot needs the air that
@@ -618,17 +667,17 @@ class Rig:
     def bones(self):
         """The stretch of flesh each bone moves: (joint number, from, to, girth)."""
         if 'bones' in self.told: return self.told['bones']
-        out, hung = [], {i for ch in self.chains for i in ch['ids']}
+        out, hung, half = [], {i for ch in self.chains for i in ch['ids']}, {i for i, _, _ in self.half}
         axis = max(range(3), key=lambda a: sum(abs(dot(unit(self.bind[j][a * 4:a * 4 + 3]), unit(sub(self.bind[c][12:15], self.bind[j][12:15])))) for j in self.joints if j not in hung for c in self.children(j)[:1]))
         for n, j in enumerate(self.joints):
             name, p = plain(self.names[j]), self.bind[j][12:15]
-            if name in ('root', 'armature') or name.startswith('ik') or 'socket' in name or 'slot' in name: continue
+            if j in half or name in ('root', 'armature') or name.startswith('ik') or 'socket' in name or 'slot' in name: continue
             if j in hung:
                 ch = next(c for c in self.chains if j in c['ids'])
                 out.append((n, p, ch['points'][ch['ids'].index(j) + 1], .03))
                 continue
             girth = next((g for k, g in GIRTH if k in name), .06)
-            kids = [c for c in self.children(j) if c in self.joints and c not in hung]
+            kids = [c for c in self.children(j) if c in self.joints and c not in hung and c not in half]
             tall = max((size(sub(self.bind[c][12:15], p)) for c in kids), default=0)
             if not kids:
                 mum = self.bind[self.parent[j]][12:15] if self.parent[j] >= 0 else p
@@ -664,6 +713,7 @@ class Rig:
         beside = part.beside()
         for _ in range(soft if len({n for n, *_ in can}) > 1 else 0):
             rows = [_blend(row, [rows[j] for j in beside[i]]) for i, row in enumerate(rows)]
+        if self.half and len({n for n, *_ in can}) > 1: rows = self._by_halves(part, [dict(r) for r in rows])
         out = []
         for row in rows:
             top = sorted(row.items(), key=lambda x: -x[1])[:4]
@@ -689,7 +739,7 @@ class Rig:
             if name not in self.clips: raise KeyError(f'no clip {name!r}; there are: ' + ', '.join(self.clips))
             a, seen = {'name': name, 'channels': [], 'samplers': []}, {}
             if name in self.notes: a['extras'] = {'forge': self.notes[name]}
-            for i, way, ts, vs, how in self.clips[name]:
+            for i, way, ts, vs, how in [*self.clips[name], *(self._halved(name) if self.half else ())]:
                 if way == 'scale' and all(abs(x - y) < 1e-4 for v in vs for x, y in zip(v, self.s[i])): continue
                 if way == 'translation': vs = [mul(v, self.k[i]) for v in vs]
                 key = tuple(ts)
