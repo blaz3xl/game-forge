@@ -87,7 +87,14 @@ Construye *Salt Lantern*, un juego pequeño e inventado, y escribe la orden que 
 
 ## Qué se le da bien, y qué no
 
-Bien: estilos de dibujo animado, anime, pocas caras y pintado con formas gruesas; armaduras, armas, objetos, edificios, criaturas de concha o de piedra, gente con capucha o casco. Los modelos se hacen con Python, en piezas con nombre, así que *«la mandíbula un poco más ancha»* es un número, y no se mueve nada más.
+Construye de dos maneras, y elige según tu estilo:
+
+| Tu estilo | Cómo se hace |
+|---|---|
+| **Plano**: cel, toon, low-poly, anime | directamente, con Python. Sale muy bien y rápido |
+| **Donde se ve la materia**: realista, pintado, fantasía oscura | primero un **modelo denso** con cada pliegue, costura y golpe; de él, uno **ligero** con el mismo contorno; el relieve del primero se pasa al segundo; y la pintura sale de ese relieve: gastada en los bordes, oscura en los huecos. La tela y el cuero caen por su propio peso en [Blender](https://www.blender.org), sin abrir ninguna ventana |
+
+En los dos casos todo está hecho de piezas con nombre: «la mandíbula un poco más ancha» es un número, y nada más se mueve. Y no se juzga solo a ojo: los tamaños se miden contra un cuerpo de verdad, los contornos al tamaño en que se juegan, y cada movimiento mirando qué atraviesa qué.
 
 Más difícil: las caras realistas descubiertas. Las construye a partir de una lámina grande de la cabeza, que pinta sobre el modelo, y las juzga al tamaño al que se juega. Si no aguantan, lo dice y ofrece partir de un cuerpo base libre.
 

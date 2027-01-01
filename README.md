@@ -87,7 +87,14 @@ It builds *Salt Lantern*, a small made-up game, and prints the command that open
 
 ## What it is good at, and what it is not
 
-Good: toon, cel, low-poly and chunky painted styles; armour, weapons, props, buildings, creatures of shell or stone, hooded and helmeted people. Models are made with plain Python in named pieces, so *"the jaw a little wider"* is one number and nothing else moves.
+It builds in two ways, and chooses by your style:
+
+| Your style | How it is built |
+|---|---|
+| **Flat**: cel, toon, low-poly, anime | straight away, with plain Python. Excellent and quick |
+| **Where matter is seen**: realistic, painted, dark fantasy | first a **dense model** with every fold, seam and dent; from it a **light one** with the same outline; the relief of the first is laid on the second; and the paint comes out of that relief: worn on the edges, dark in the hollows. Cloth and leather fall by their own weight in [Blender](https://www.blender.org), without opening a window |
+
+In both, a thing is made of named pieces, so *"the jaw a little wider"* is one number and nothing else moves. And nobody judges by eye alone: sizes are measured against a real body, outlines against the size at which they are played, and every movement against what goes through what.
 
 Harder: bare realistic faces. It builds them from a large sheet of the head, painted onto the model, and judges them at playing size. If that does not hold, it says so and offers to start from a free base body.
 
