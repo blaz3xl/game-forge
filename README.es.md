@@ -36,6 +36,21 @@ Solo la skill, sin el plugin: copia `skills/game-forge` en `.claude/skills/` de 
 
 Un *Otra vez* no se pierde: tus palabras se convierten en una regla en `forge/memory.md`, y esa regla va dentro de todos los encargos siguientes. Vuelve otro día y sigue desde ahí: `/game-forge:resume`.
 
+## En el estilo que le digas
+
+![El mismo farero y su roca dos veces: arriba realista, abajo en anime](docs/styles.jpg)
+
+*Son láminas de diseño, el primer paso: de ellas salen después los modelos. Se pidieron dos veces el mismo farero y la misma roca; solo cambió el estilo.*
+
+Dilo con tus palabras, al empezar o cuando quieras:
+
+```
+/game-forge:start un farero en una roca con temporal, realista, oscuro y mojado
+/game-forge:start el mismo farero y la misma roca, en anime: línea fina, colores planos, dos tonos de sombra
+```
+
+Conoce el realista, la fantasía oscura, el pintado a mano, el anime, el dibujo animado, el de pocas caras y el pixel art, y puede sacar el estilo de imágenes tuyas o del juego que ya tengas. Si aún no lo tienes claro, pídele la misma cosa en tres estilos y elige con los ojos. Desde ahí todo le obedece: láminas, modelos, luz, efectos y sonidos.
+
 ## Quién pinta las láminas
 
 Quien tengas, en este orden:

@@ -36,6 +36,21 @@ Only the skill, without the plugin: copy `skills/game-forge` into `.claude/skill
 
 *Again* is never lost: your words become a rule in `forge/memory.md`, and that rule goes inside every later order. Come back another day and it goes on from there: `/game-forge:resume`.
 
+## In the style you say
+
+![The same lighthouse keeper and his rock, twice: realistic above, anime below](docs/styles.jpg)
+
+*Design sheets, the first step: what the models are then built from. The same keeper and the same rock were asked for twice; only the style changed.*
+
+Say it in your own words, when you begin or whenever you like:
+
+```
+/game-forge:start a lighthouse keeper on a rock in a storm, realistic, dark and wet
+/game-forge:start the same keeper and the same rock, in anime: fine line, flat colours, two tones of shadow
+```
+
+It knows realistic, dark fantasy, hand-painted, anime, toon, low-poly and pixel art, and it can take the style out of pictures of yours or out of the game you already have. If you have no idea yet, ask it to show you the same thing in three styles and choose with your eyes. From then on everything obeys it: sheets, models, light, effects and sounds.
+
 ## Who paints the sheets
 
 Whoever you have, in this order:
