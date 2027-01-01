@@ -19,6 +19,8 @@ Contents: [Before](#1-before-the-first-shape) · [Dense](#2-the-dense-one) · [C
 | cloth and leather that hang, fold or are tied | Blender lets them fall; folds invented by code are always recognised |
 | flat styles, all of it | code, light straight away |
 
+**The sheet shapes it, Blender lets it settle.** Model the garment first from its own sheet, whole, with its large folds where the picture has them, and on the measured body. Then a short fall in Blender, held where it is fastened, so that the weight finds its creases; then mend it, and only then seams and stitches. A boot made like this was right at once. Cutting a pattern and sewing it on the body (section 3) took several times longer: keep it for what is wide and hangs free, a long coat or a cloak, and only if the short way does not hold.
+
 **Three tries for each piece, with the sheet beside it, and then another way**, not a fourth: another cut of the cloth, a shape grown instead of dropped, a part taken from an earlier version that was liked. Numbers moved a little each time are not another way.
 
 ## 1. Before the first shape
