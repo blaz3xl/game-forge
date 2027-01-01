@@ -67,6 +67,10 @@ rig.fit(H / 1.80, {'thigh': 1.06, 'shin': 1.06, 'upper_arm': .97})   # whole siz
 rig.stance(arms=45)                                                  # the pose of the sheet, if not a T
 ```
 
+**The distance between both shoulders is the first number to compare.** A clip carries only turns: on a body whose shoulder joints stand further apart than those of its own figure every bone points right and yet the arms hang off the body, running looks like a box, and two hands do not meet on a haft. Seen in a man with 45 cm between joints where the figure had 35: a real one of 1.80 m has some 35 to 38, and the rest of his width is flesh. The collar bone must point as the figure's does, too. Broad is made with muscle over the joint, never by moving the joint out.
+
+**Put the bank's own figure beside yours, the same clip at the same moment, from the front and from the side**, before you believe a number or blame a clip. It is also what the user understands at once.
+
 Then, for every clip that the character uses:
 
 - `$F joints mine.glb bank.glb CLIP...` compares each bone's direction with the original (it must be the same movement), the height of the feet, and measures shoulders, elbows, wrists, hips, knees and ankles: how far the skin stretches and how far it folds.
