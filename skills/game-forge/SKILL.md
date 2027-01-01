@@ -17,7 +17,7 @@ dirty. Models are for what has a shape of its own or can be touched. Each step i
 The examples a user gives (a cape of leaves, a yellow trail, a square platform) are examples of HOW to think, not a list to copy. Take from
 them the principle, and apply it to the thing at hand, in this game's style.
 
-**2D, 2.5D and 3D go through the same flow**, and nothing is made without its sheet: the sheets, the model in grey already moving, the paint. `scan` reads which one the game is, or it is the first thing asked. In 2D the frames of movement are not there yet: sheets, icons, backgrounds, effects and sound are; say it in one line.
+**2D, 2.5D and 3D go through the same flow**, and nothing is made without its sheet: the sheets, the model in grey already moving, the paint. `scan` reads which one the game is, or it is the first thing asked. In 2D the finished model is drawn as frames and the background is painted in layers ([flat2d.md](references/flat2d.md)); only a puppet of cut pieces is not there yet.
 
 ## Begin here, also when coming back another day
 
@@ -105,6 +105,7 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 | A character, an NPC, clothes, a cape, a bag | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, bones, clips, hair, paint |
 | "The chin is wrong", any correction | [review.md](references/review.md) | before, only that, after |
 | Somebody in anime, cel shading, outlines | [cel.md](references/cel.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | sheet, body round the bones, hair in locks, eyes, line, two tones, clips |
+| A 2D or 2.5D game: sprites, backgrounds, parallax, pixel art | [flat2d.md](references/flat2d.md) | accepted picture, sheets, model in grey moving, `sprites`, `layers` |
 | A monster, a boss | the same + [creatures.md](references/creatures.md) | creature sheet, clay, bones, attacks that warn, paint |
 | A weapon, an item | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) (hands) | object sheet, model, hold, draw and put away |
 | Effects for blows and skills, combos | [effects.md](references/effects.md) | skill cards, code, film |

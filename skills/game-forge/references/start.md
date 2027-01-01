@@ -12,7 +12,7 @@ What a script cannot see, you look at: open two or three of its pictures and the
 - If they answer "whatever you think", decide, say it in one line and go on. Do not ask twice.
 - The language of the two pages is the one they write in: `--lang`.
 
-**2D** is flat drawings; **2.5D**, drawings or models always seen from one fixed side; **3D**, a world one goes round. What was read is applied and not asked, and it is `kind` in `style.json`. A flat engine says 2D and never says a look: pixels only if the game says pixels. In 2D say in one line what can be made today (sheets, icons, backgrounds, effects, sound), and that frames of movement are not there yet; never go on as if it were 3D.
+**2D** is flat drawings; **2.5D**, drawings or models always seen from one fixed side; **3D**, a world one goes round. What was read is applied and not asked, and it is `kind` in `style.json`. A flat engine says 2D and never says a look: pixels only if the game says pixels. In 2D the road is the same, and only its last step differs: the finished model is drawn as frames and the background painted in layers ([flat2d.md](flat2d.md)); never go on as if it were 3D.
 
 ## An empty folder
 

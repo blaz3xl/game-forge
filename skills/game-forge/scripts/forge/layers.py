@@ -5,7 +5,7 @@ The painted background of a 2D game: layers that move at different speeds, each 
     forge.py layers art/back --paint [NAME...]       the orders (DIR/raw/NAME.order.txt), painted, cut
     forge.py layers art/back                         cut again what is in DIR/raw (painted by hand, or painted again)
 
-Out: DIR/NAME.png with its hole, and layers.json says for each its size, its speed and, for the strip that is walked on, the row of its ground. Pillow and numpy.
+Out: DIR/NAME.webp with its hole, and layers.json says for each its size, its speed and, for the strip that is walked on, the row of its ground. Pillow and numpy.
 """
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -86,6 +86,29 @@ def level(im):
     return Image.fromarray(a, 'RGBA'), ground, float(np.ptp(slow))
 
 
+def wrap(im):
+    """The same strip, made to repeat without being turned round: its right end is laid over its left one along the seam where the two differ least. For stone, earth, brick: what shows when it is mirrored."""
+    a = np.asarray(im.convert('RGBA'), float); h, w = a.shape[:2]; o = max(8, w // 8); left, right = a[:, :o], a[:, -o:]
+    cost = (((left - right) * (left[..., 3:] + right[..., 3:]) / 510) ** 2).sum(2); total = cost.copy()
+    for y in range(1, h): p = np.pad(total[y - 1], 1, constant_values=np.inf); total[y] += np.minimum(np.minimum(p[:-2], p[1:-1]), p[2:])
+    x = int(total[-1].argmin()); out = a[:, :w - o].copy()
+    for y in range(h - 1, -1, -1):
+        out[y, :x] = right[y, :x]
+        if y: lo = max(0, x - 1); x = lo + int(total[y - 1, lo:x + 2].argmin())
+    return Image.fromarray(out.round().astype(np.uint8), 'RGBA')
+
+
+def _box(im):
+    """The box of what is there; a dot or two that the painter left somewhere does not count."""
+    a = np.asarray(im)[..., 3] > 24; x, y = np.nonzero(a.sum(0) > 2)[0], np.nonzero(a.sum(1) > 2)[0]
+    return int(x[0]), int(y[0]), int(x[-1]) + 1, int(y[-1]) + 1
+
+
+def _keep(im, folder, name):
+    """A painted background weighs a tenth as .webp, which every browser and 2D engine reads."""
+    im.save(folder / f'{name}.webp', quality=92, alpha_quality=100, method=5); return f'{name}.webp', (folder / f'{name}.webp').stat().st_size // 1024
+
+
 def _runs(alpha):
     """The things that stand apart on one picture, left to right: (from, to) in dots."""
     fill = (alpha > 127).sum(0) > 2; out, start = [], None
@@ -114,16 +137,19 @@ def build(folder):
             if len(runs) != len(names): lines.append(f'  LOOK {row["name"]}: {len(names)} things were asked for and {len(runs)} stand apart'); continue
             row['pieces'] = {}
             for n, (x0, x1) in zip(names, runs):
-                part = im.crop((x0, 0, x1, im.height)); part = part.crop(part.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()); part.save(folder / f'{n}.png')
-                row['pieces'][n] = {'file': f'{n}.png', 'size': list(part.size)}; lines.append(f'  {n}.png {part.width} x {part.height}')
+                part = im.crop((x0, 0, x1, im.height)); part = part.crop(_box(part)); wide = row.get('wide', {}); wide = wide.get(n) if isinstance(wide, dict) else wide
+                if wide and wide < part.width: part = part.resize((wide, round(part.height * wide / part.width)), Image.LANCZOS)          # no larger than it is shown
+                file, kb = _keep(part, folder, n); row['pieces'][n] = {'file': file, 'size': list(part.size)}; lines.append(f'  {file} {part.width} x {part.height}, {kb} KB')
             continue
         extra = ''
         if row.get('key'):
-            box = im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox(); im = im.crop((0, box[1], im.width, box[3])); row['top'] = box[1]
+            box = _box(im); im = im.crop((0, box[1], im.width, box[3])); row['top'] = box[1]
             if row.get('level'):
                 im, row['ground'], off = level(im); extra = f', ground at row {row["ground"]} (the edge was {off:.0f} dots out of level)'
-        row['file'], row['size'], row['repeat'] = f'{row["name"]}.png', list(im.size), 'mirror'          # every second copy flipped: the borders join by themselves
-        im.save(folder / row['file']); lines.append(f'  {row["file"]} {im.width} x {im.height}, speed {row["speed"]}{extra}')
+        repeat = 'wrap' if row.get('level') else 'mirror'                   # the strip one walks on is joined end to end; the others join by themselves when every second copy is flipped
+        if repeat == 'wrap': im = wrap(im)
+        row['file'], kb = _keep(im, folder, row['name']); row['size'], row['repeat'] = list(im.size), repeat
+        lines.append(f'  {row["file"]} {im.width} x {im.height}, {kb} KB, speed {row["speed"]}{extra}')
     (folder / 'layers.json').write_text(json.dumps(spec, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     return lines
 
