@@ -861,7 +861,7 @@ class Through(unittest.TestCase):
         from forge.shape import Part, add, mul
         r = self.rig; leg = body.leg(r, 'l'); thigh, knee = r.at(r.names[r.role('thigh', 'l')]), r.at(r.names[r.role('shin', 'l')]); near = [i for i, p in enumerate(leg.v) if knee[1] + .03 < p[1] < thigh[1] - .03]; new = {i: n for n, i in enumerate(near)}; got = {}
         for name in ('same', 'stiff'):
-            linen = Part('linen', [add(leg.v[i], mul(tuple((a - b) / max(1e-9, math.hypot(leg.v[i][0] - thigh[0], leg.v[i][2] - thigh[2])) if k != 1 else 0. for k, (a, b) in enumerate(zip(leg.v[i], thigh))), .008)) for i in near], [tuple(new[i] for i in t) for t in leg.f if all(i in new for i in t)], '#888888'); rows = r.weights(leg); hip = r.joints.index(r.role('hips')); r.told[id(linen)] = [rows[i] if name == 'same' else [(hip, 1.), (0, 0.), (0, 0.), (0, 0.)] for i in near]
+            linen = Part('linen', [add(leg.v[i], mul(tuple((a - b) / max(1e-9, math.hypot(leg.v[i][0] - thigh[0], leg.v[i][2] - thigh[2])) if k != 1 else 0. for k, (a, b) in enumerate(zip(leg.v[i], thigh))), .008)) for i in near], [tuple(new[i] for i in t) for t in leg.f if all(i in new for i in t)], '#888888'); rows = r.weights(leg); hip = r.joints.index(r.role('hips')); r.told[id(linen)] = (linen, [rows[i] if name == 'same' else [(hip, 1.), (0, 0.), (0, 0.), (0, 0.)] for i in near])
             glb.write(self.at / f'{name}.glb', [leg, linen], r, clips=['Good', 'Walk']); got[name] = [f for f in through.clip(through.Body(self.at / f'{name}.glb'), 'Walk')['faults'] if 'shows' in f]
         self.assertEqual(got['same'], []); self.assertTrue(got['stiff']); f = got['stiff'][0]; self.assertEqual(f['in'], 'linen'); self.assertGreater(f['deep'], .01)
         lines, fine = through.told({'clip': 'Walk', 'seconds': 1., 'moments': 9, 'asked': 1, 'moved': 1., 'blind': [], 'flesh': [], 'faults': got['stiff']}); self.assertFalse(fine); self.assertIn('comes', ' '.join(lines))
@@ -1014,25 +1014,21 @@ class Drawn(unittest.TestCase):
 
 
 class Attitudes(Folder):
-    """Whatever has a body stands beside its sheets, in the same attitudes, before it is painted."""
+    """The clay of a body in the attitudes of its sheets."""
     def body(self):
         from forge import body, glb
         from forge.rig import Rig
         rig = Rig(SKILL / 'assets' / 'bank' / 'starter-human.glb').fit(1.).hands(1.8); rig.stance(arms=45); at = self.at / 'clay.glb'
         glb.write(str(at), [body.head(), body.torso(rig), body.arm(rig, 'r'), body.hand(rig, 'r'), body.arm(rig, 'l'), body.leg(rig, 'l'), body.leg(rig, 'r')], rig, clips=['Idle', 'Walk']); return at
 
-    def test_no_paint_before_the_clay_stood_beside_its_sheets(self):
+    def test_one_look_at_the_clay_under_its_sheets(self):
         try: from PIL import Image
         except ImportError: self.skipTest('no Pillow')
-        f = self.forge([ONE]); clay = self.body(); here = f.at / 'things' / 'keeper'
-        with self.assertRaises(SystemExit) as no: f.gate('keeper', 'paint', 'pass', 'me')
-        for n in ('turnaround', 'head', 'attitudes', 'legs', 'hands'): self.assertIn(f'{n}: no such sheet', str(no.exception))
-        (here / 'sheets').mkdir(parents=True, exist_ok=True); [Image.new('RGB', (300, 200), '#c8c8c8').save(here / 'sheets' / f'{n}.png') for n in ('turnaround', 'attitudes', 'hands')]
-        for n in ('head', 'legs'): f.gate('keeper', n, 'skip', 'me', 'this one needs none')
-        with self.assertRaises(SystemExit) as no: f.gate('keeper', 'paint', 'pass', 'me')
-        self.assertIn('beside keeper hands', str(no.exception)); self.assertNotIn('legs', str(no.exception))
-        said = run('beside', 'keeper', 'hands', str(clay), 'back', 'palm@fist', cwd=self.at).stdout; self.assertRegex(said, r'palm: (Walk|Idle) at'); run('beside', 'keeper', 'attitudes', str(clay), 'side@arms up', cwd=self.at); run('beside', 'keeper', 'turnaround', str(clay), 'front', cwd=self.at)
-        f.gate('keeper', 'paint', 'pass', 'me')
+        f = self.forge([ONE]); clay = self.body(); here = f.at / 'things' / 'keeper'; (here / 'sheets').mkdir(parents=True, exist_ok=True)
+        for n in ('turnaround', 'hands'): Image.new('RGB', (300, 200), '#c8c8c8').save(here / 'sheets' / f'{n}.png')
+        run('beside', 'keeper', str(clay), cwd=self.at); self.assertEqual({p.stem for p in (here / 'beside').glob('*.png')}, {'turnaround', 'hands'})
+        self.assertRegex(run('beside', 'keeper', str(clay), 'hands', 'palm@fist', cwd=self.at).stdout, r'palm: (Walk|Idle) at')
+        f.gate('keeper', 'legs', 'skip', 'me', 'a robe to the ground'); f.gate('keeper', 'paint', 'pass', 'me')          # nobody is held up by it
 
     def test_the_attitudes_are_what_they_say(self):
         from forge import attitude
