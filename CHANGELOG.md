@@ -7,6 +7,7 @@ Why some of it still looked polygonal and misshapen, and what was done about it.
 **A new ordinary road of modelling** ([dense.md](skills/game-forge/references/dense.md)): first a dense model with its real folds, thickness, seams and cracks; then a light one with the same outline; then the relief of the first laid on the second; and the paint comes out of that relief. Until now the light model was made at once and the sheet stretched over it, which leaves smooth balloons and smeared paint.
 
 New:
+- **`/game-forge:make`, one thing quickly**: the pictures it needs, the model, a real movement, and you turn it in 3D. The fine work comes after you like it, not before.
 - **`maker`, an agent of the plugin that runs on Sonnet**: the main model decides and judges, the cheaper one makes each step whose sheet is approved, with Blender or without.
 - **Nobody animates**: real movements are put on the model as they are, and `joints` sees a wrist that no real clip has.
 - One flow for everything: sheet, model from the sheet, one pass to adjust it, bones, real movement, paint.

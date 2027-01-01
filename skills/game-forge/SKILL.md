@@ -32,7 +32,11 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/forge.py" status
 Talk to the user in their language. Code, names of pieces and orders to the painter are in English.
 Python 3 and Pillow are enough. If something is missing, say so and ask; install nothing by yourself.
 
-## The road: two pages and no more
+## One thing, quickly: the ordinary way
+
+"Make me a hammer", "an old woman who sells herbs", "a rain of ash": **the pictures it needs → the model → a real movement that exists already, on its own skeleton → shown in 3D, to be turned with the mouse → mend only what they say.** Bodies and what they wear are made apart, each with the weight it has. The fine work (relief, judges, levels of detail) is for what was liked, never the price of seeing it for the first time. [quick.md](references/quick.md)
+
+## A whole game: two pages and no more
 
 `$F status` always says at its end which of these comes next.
 
@@ -49,7 +53,7 @@ Python 3 and Pillow are enough. If something is missing, say so and ask; install
 **Again** is never an argument. Write the rule that comes out of their words (`$F learn WHERE "rule"`), make it again, show it again. What you refuse yourself becomes a rule in the same way. Until the rule is written nothing more is painted.
 An answer in the chat is worth the same: `$F answer idea yes`, `$F answer trial again "their words"`. Never write a yes that they did not give.
 
-**For one single piece** ("make me a hammer") do not make a ceremony of it: the style in three lines, its sheet, and the piece; both pages are for when there is a whole to agree on.
+Both pages are for when there is a whole game to agree on. One thing goes by the quick way, above.
 
 ## The loop of each thing
 

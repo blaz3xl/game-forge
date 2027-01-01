@@ -23,7 +23,9 @@ Después, en la carpeta de tu juego (o en una vacía):
 /game-forge:start un herrero que perdió un brazo
 ```
 
-o pídelo sin más: *«hazme un jefe para el nivel 3»*, *«ponle huesos a esto»*, *«la barbilla quedó muy puntiaguda»*. Necesita Python 3.9 o posterior con [Pillow](https://pypi.org/project/pillow/). No hay que instalar nada más. Para gente y ropa realistas trabaja mejor con [Blender](https://www.blender.org), que es gratis: lo usa si lo encuentra, y te lo propone si ayudaría.
+Una sola cosa, rápido: `/game-forge:make un martillo de guerra con un cuervo`. Sus imágenes, su modelo, su movimiento, y lo giras en 3D y dices qué no te gusta.
+
+O pídelo sin más: *«hazme un jefe para el nivel 3»*, *«ponle huesos a esto»*, *«la barbilla quedó muy puntiaguda»*. Necesita Python 3.9 o posterior con [Pillow](https://pypi.org/project/pillow/). No hay que instalar nada más. Para gente y ropa realistas trabaja mejor con [Blender](https://www.blender.org), que es gratis: lo usa si lo encuentra, y te lo propone si ayudaría.
 
 Solo la skill, sin el plugin: copia `skills/game-forge` en `.claude/skills/` de tu proyecto.
 

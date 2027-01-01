@@ -23,7 +23,9 @@ Then, in the folder of your game (or in an empty one):
 /game-forge:start a blacksmith who lost an arm
 ```
 
-or just ask: *"make me a boss for level 3"*, *"put bones on this"*, *"the chin is too sharp"*. It needs Python 3.9 or newer with [Pillow](https://pypi.org/project/pillow/). Nothing else has to be installed. For realistic people and clothes it works better with [Blender](https://www.blender.org), which is free: it uses it if it finds it, and proposes it if it would help.
+One thing, quickly: `/game-forge:make a war hammer with a raven on it`. Its pictures, its model, its movement, and you turn it in 3D and say what you do not like.
+
+Or just ask: *"make me a boss for level 3"*, *"put bones on this"*, *"the chin is too sharp"*. It needs Python 3.9 or newer with [Pillow](https://pypi.org/project/pillow/). Nothing else has to be installed. For realistic people and clothes it works better with [Blender](https://www.blender.org), which is free: it uses it if it finds it, and proposes it if it would help.
 
 Only the skill, without the plugin: copy `skills/game-forge` into `.claude/skills/` of your project.
 
