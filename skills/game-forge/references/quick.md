@@ -52,11 +52,13 @@ A body is a body, in its linen. Clothes, armour, packs and weapons are things of
 
 Real ones that exist already, chosen by their effort, put on as they are: standing, walking, and the one that is most its own. A fighter also a blow, being hit and falling. Nobody animates.
 
-- **Nothing to download**: the bank inside the skill, `assets/bank/starter-human.glb` (`$F bones` on it lists its ten clips), is enough for the first showing. `starter-manylegs.glb` for beasts of eight legs.
+- **Nothing to download**: the bank inside the skill, `assets/bank/starter-human.glb` (`$F bones` on it lists its clips), is enough for the first showing. `starter-manylegs.glb` for beasts of eight legs.
 - **More**: Mesh2Motion, 250 clips for people and a hundred for beasts, free, CC0, no account: https://github.com/Mesh2Motion/mesh2motion-app. Say what, from where and how large, and download it only after their yes. Others: [bones.md](bones.md).
 - **None that fits, or they say no**: the nearest one of the starter bank, and say which movement is missing. Never one made up.
 
 ## 5. Show it: in grey and moving, then painted
+
+**A 2D game** has the same three showings, and its last step is another: frames, drawn over the model in the drawn styles ([flat2d.md](flat2d.md)).
 
 In 3D, so that they turn it with the mouse and press its movements: `$F through FILE.glb` once, and `$F show trial --open`, with this one thing in `trial.json` ([pages.md](pages.md)).
 

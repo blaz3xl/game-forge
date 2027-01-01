@@ -97,6 +97,87 @@ class Frames(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS, 'no Pillow or numpy')
+class Drawn(unittest.TestCase):
+    """Frames painted over the poses: which are drawn, and the cutting and laying of what comes back, with made-up figures (no painter here)."""
+
+    def figure(self, size, feet, tall=200, tone=(70, 90, 200), lean=0):
+        from PIL import Image, ImageDraw
+        im = Image.new('RGBA', size); d = ImageDraw.Draw(im); x, y = feet; h = tall
+        d.ellipse((x - h * .14 + lean, y - h, x + h * .14 + lean, y - h * .7), fill=(230, 80, 110, 255))          # a head
+        d.polygon([(x + lean, y - h * .72), (x - h * .2, y - h * .3), (x + h * .14, y - h * .3)], fill=(*tone, 255))
+        d.line([(x - h * .05, y - h * .32), (x - h * .16, y)], fill=(250, 200, 160, 255), width=int(h * .07))          # two legs, one forward
+        d.line([(x, y - h * .32), (x + h * .12, y - h * .04)], fill=(250, 200, 160, 255), width=int(h * .07))
+        return im
+
+    def test_few_drawings_each_held_by_the_frames_near_it(self):
+        from forge import draw
+        self.assertEqual(draw.keys('Jog', 10, True, 400, .83), list(range(10))); self.assertEqual(len(draw.keys('Run', 28, True, 400, 2.3)), 10)
+        self.assertEqual(draw.keys('Idle', 25, True, 0, 3.), [0, 12])
+        jump = [len(draw.keys(*c)) for c in (('Jump_Start', 10, False, 0, .75), ('Jump_Air', 13, False, 0, 2.), ('Jump_Land', 11, False, 0, .8))]
+        self.assertEqual(jump, [3, 2, 3])
+        held = draw.holds(25, [0, 12], True); self.assertEqual((held[3], held[12], held[23]), (0, 12, 0)); self.assertEqual(draw.holds(10, [1, 8], False)[9], 8)
+
+    def test_cut_out_laid_on_the_real_frame_and_written_with_the_same_names(self):
+        import numpy as np
+        from PIL import Image
+        from forge import draw
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup); root = Path(tmp.name)
+        at, forge_dir = root / 'art', root / 'forge'; at.mkdir()
+        # four frames of a run as sprites leaves them, the figure moving inside its cell
+        cw, ch, feet, n = 120, 140, (60, 130), 4
+        sheet = Image.new('RGBA', (cw * n, ch)); cells = []
+        for i in range(n):
+            sheet.paste(self.figure((cw, ch), (feet[0], feet[1] - i % 2 * 6), 110, lean=i * 3), (i * cw, 0))
+            cells.append({'filename': f'Jog/right/{i:02d}', 'frame': {'x': i * cw, 'y': 0, 'w': cw, 'h': ch}})
+        sheet.save(at / 'Jog.png')
+        clips = {'Jog': {'image': 'Jog.png', 'frames': n, 'fps': 8, 'loop': True, 'seconds': .5, 'columns': n, 'groundSpeed': 100., 'directions': {'right': {'row': 0}, 'left': {'flip': 'right'}}}}
+        (at / 'x.json').write_text(json.dumps({'meta': {'cell': [cw, ch], 'feet': list(feet), 'pixelsPerMetre': 100, 'grey': False, 'mirrored': ['left']}, 'clips': clips,
+                                               'animations': {'Jog/right': [c['filename'] for c in cells]}, 'textures': [{'image': 'Jog.png', 'frames': cells}]}), 'utf-8')
+        thing = forge_dir / 'things' / 'x'; (thing / 'sheets').mkdir(parents=True); (thing / 'thing.json').write_text('{"name": "X"}', 'utf-8')
+        Image.new('RGB', (8, 8)).save(thing / 'sheets' / 'turnaround.png')
+        said = draw.make(at, forge=forge_dir, painter=False)                          # no painter: orders and guide pictures
+        order = (thing / 'drawn' / 'sheet-1.order.txt').read_text('utf-8')
+        for words in ('4 drawings of X', 'POSE', 'turned to the right', '#00FF00'): self.assertIn(words, order)
+        self.assertIn('not painted yet', ' '.join(said)); self.assertTrue((at / 'plain' / 'Jog.png').exists())
+        # the painter: the same poses, a tenth larger, each a little off its place, on green
+        s = draw.scale_for([Image.open(at / 'plain' / 'Jog.png').crop((i * cw, 0, i * cw + cw, ch)) for i in range(n)], feet, (cw, ch))
+        painted = Image.new('RGB', (draw.W, draw.H), (0, 255, 0))
+        for i, (cx, top) in enumerate(draw.places(n)):
+            one = self.figure((cw * 3, ch * 3), (feet[0] * 3, (feet[1] - i % 2 * 6) * 3), 330, lean=i * 9)
+            one = one.resize((round(cw * s * 1.1), round(ch * s * 1.1)), Image.LANCZOS)
+            painted.paste(one, (round(cx - feet[0] * s * 1.1) + (9, -14, 5, -7)[i], top + (12, -8, 20, 3)[i]), one)
+        painted.save(thing / 'drawn' / 'sheet-1.png')
+        draw.make(at, forge=forge_dir, painter=False)
+        got = json.loads((at / 'x.json').read_text('utf-8')); meta = got['meta']
+        self.assertEqual(got['animations']['Jog/right'], [f'Jog/right/{i:02d}' for i in range(n)]); self.assertEqual(got['clips']['Jog']['directions']['left'], {'flip': 'right'})
+        self.assertAlmostEqual(meta['scale'], 1 / s, 3); self.assertAlmostEqual(got['clips']['Jog']['groundSpeed'], 100 * s, 0); self.assertEqual(len(got['clips']['Jog']['drawings']), n)
+        atlas = Image.open(at / 'Jog.webp').convert('RGBA'); fx, fy = meta['feet']
+        for i, f in enumerate(got['textures'][0]['frames']):
+            r = f['frame']; a = np.asarray(atlas.crop((r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h'])))
+            ys, xs = np.nonzero(a[..., 3] > 127)
+            real = np.asarray(Image.open(at / 'plain' / 'Jog.png').crop((i * cw, 0, i * cw + cw, ch)).resize((round(cw * s), round(ch * s)), Image.LANCZOS))
+            ry, rx = np.nonzero(real[..., 3] > 127)
+            self.assertLessEqual(abs((ys.max() - fy) - (ry.max() - feet[1] * s)), 2, f'frame {i}: the feet are not on their line')
+            self.assertLessEqual(abs((xs.mean() - fx) - (rx.mean() - feet[0] * s)), 3, f'frame {i}: it moved sideways')
+            green = (a[..., 3] > 127) & (a[..., 1].astype(int) - np.maximum(a[..., 0], a[..., 2]).astype(int) > 30)
+            self.assertEqual(int(green.sum()), 0)
+
+    def test_two_that_touch_are_parted_and_a_loose_piece_goes_with_its_own(self):
+        import numpy as np
+        from PIL import Image, ImageDraw
+        from forge import draw
+        alone = []
+        for x in (400, 700):
+            im = Image.new('RGBA', (draw.W, draw.H)); ImageDraw.Draw(im).rectangle((x - 60, 200, x + 60, 440), fill=(200, 0, 0, 255)); alone.append((np.asarray(im), (x, 440)))
+        painted = Image.new('RGBA', (draw.W, draw.H)); d = ImageDraw.Draw(painted)
+        for x in (400, 700): d.rectangle((x - 60, 200, x + 60, 440), fill=(200, 0, 0, 255))
+        d.rectangle((460, 300, 640, 306), fill=(200, 0, 0, 255))                          # an arm that reaches the next one
+        d.rectangle((790, 220, 815, 240), fill=(200, 200, 0, 255))                        # a loose ribbon of the second
+        a, b = draw.split(painted, alone)
+        self.assertEqual(int(a[300, 700, 3]), 0); self.assertEqual(int(b[300, 400, 3]), 0); self.assertGreater(int(a[300, 400, 3]), 0); self.assertGreater(int(b[230, 800, 3]), 0); self.assertEqual(int(a[230, 800, 3]), 0)
+
+
+@unittest.skipUnless(HAS, 'no Pillow or numpy')
 class Layers(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.at = Path(self.tmp.name); self.addCleanup(self.tmp.cleanup)
