@@ -141,6 +141,22 @@ class Rig:
         self.told = {}
         return self
 
+    def hands(self, tall, share=.108):
+        """
+        Hands of a real length for a person this tall (metres): mannequins bring them a fifth too long, and that is felt as a clumsy person.
+        After fit, before modelling. share = from the wrist to the tip of the middle finger; larger only when the style asks for large hands.
+        """
+        for side in 'lr':
+            hand = self.role('hand', side); under, todo = [], [(hand, 0.)]; far = 0.
+            while todo:
+                j, long_ = todo.pop(); far = max(far, long_)
+                for c in self.children(j): under.append(c); todo.append((c, long_ + size(sub(self.bind[c][12:15], self.bind[j][12:15]))))
+            if not under: continue
+            k = max(.4, (share * tall - .026) / far)                    # .026: the flesh beyond the last joint
+            for c in under: self.t[c] = mul(self.t[c], k); self.k[c] *= k
+        self.bind = self.world(); self.told = {}
+        return self
+
     def stance(self, turns=None, arms=0.):
         """
         The pose in which the character is modelled, when it is not the one the bank rests in. arms = degrees the arms hang below the

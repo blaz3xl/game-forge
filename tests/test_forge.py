@@ -462,6 +462,24 @@ class Joints(unittest.TestCase):
         from forge.rig import Rig
         a, b = Rig(self.BANK), Rig(self.BANK).halves(); self.assertEqual(a.names, b.names[:len(a.names)]); self.assertEqual(len(b.half), 8); self.assertEqual(a.clips.keys(), b.clips.keys())
 
+    def test_hands_are_as_long_as_real_ones(self):
+        from forge import body, glb, measure
+        from forge.rig import Rig
+        with tempfile.TemporaryDirectory() as d:
+            for tall, fixed in ((1.8, False), (1.8, True), (1.6, True)):
+                rig = Rig(self.BANK).fit(tall / 1.8); rig = rig.hands(tall) if fixed else rig
+                glb.write(Path(d) / 'a.glb', [f(rig, s) for s in 'lr' for f in (body.arm, body.hand, body.leg)], rig, clips=['Idle'])
+                lines, fine = measure.body(Path(d) / 'a.glb', height=tall); hands = [x for x in lines if 'hand' in x]
+                self.assertEqual(len(hands), 2); self.assertEqual(all('ok' in x for x in hands), fixed, hands)
+            self.assertTrue(measure.body(Path(d) / 'a.glb', height=1.3, meant=['hand', 'arm', 'thigh', 'shin', 'foot'])[1])      # a style may want them so
+
+    def test_a_piece_is_measured_against_what_was_written(self):
+        from forge import glb, measure, shape
+        with tempfile.TemporaryDirectory() as d:
+            glb.write(Path(d) / 'p.glb', [shape.tube('pack', [(0, 0, 0), (0, .30, 0)], .12, 24)])
+            self.assertTrue(measure.pieces(Path(d) / 'p.glb', {'pack': [24, 30, 24]})[1]); self.assertTrue(measure.pieces(Path(d) / 'p.glb', {'pack': [0, 30, 0]})[1])
+            self.assertFalse(measure.pieces(Path(d) / 'p.glb', {'pack': [24, 40, 24]})[1]); self.assertFalse(measure.pieces(Path(d) / 'p.glb', {'strap': [2, 2, 2]})[1])
+
     def test_each_finger_stops_at_the_haft(self):
         from forge import grip
         from forge.rig import Rig

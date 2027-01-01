@@ -135,6 +135,20 @@ Leave the lit part of the work to the game: if its renderer has real lights, use
 
 A hero for close pictures has 70,000 faces; one among twenty in the game, a fifth of that. `thin(parts, total, weigh=)` takes corners where they matter least and keeps the outline; do it BEFORE painting, so that the picture is baked on the lighter shape. Build it as one more stage (`build.py light`) and compare both at playing size.
 
+### Centimetres first
+
+A thing of the wrong size is not seen as "too large": it is felt as a toy. So the size is never judged by eye.
+
+1. **Write it before modelling**, in thing.json, against the body that will wear it: `"sizes": {"pack": [24, 30, 12]}` (wide, high, deep, in centimetres; 0 = free). Say beside it what it is compared with: no wider than the shoulder blades, a haft of 3 cm, a door of two metres.
+2. **Have it drawn WORN**, on a plain figure of the character's height, next to the same thing alone: the sheet that shows the size is the one on the body.
+3. **Measure what came out**: `$F measure MINE.glb --thing thing.json`. It also measures the body against a real one (hand, arm, leg, foot). Mannequins of motion banks bring hands a fifth too long: `rig.hands(height)` after `fit`.
+
+### Somebody dressed, and not a statue with clothes drawn on it
+
+Layers, from the inside out, each its own piece with its own bones: body in its underwear, trousers and boots, coat, cape, scarf, beard. Each one lies OUTSIDE the one below by a clearance written as a number (cloth 4 mm, leather 8). What nobody can see under a layer is taken away at the end, never before. Ask `through` for every pair in every clip, while it is still clay.
+
+Cloth shaped by hand or by formula stands like cardboard; cloth that has FALLEN is believed at once. With Blender: a garment a little too large, cut open at neck, cuffs and hem, dropped on the body with belt and cuffs pulled in; then a light piece made from it, with the folds kept in its relief. Without Blender: fewer folds, larger, each one beginning where something holds the cloth (a belt, a shoulder, an elbow).
+
 ### With Blender, if the user has it or wants it
 
 The forge needs only Python. Blender without its window (`blender --background --python x.py`) adds what is dear to write by hand: thinning that respects the islands of the paint, normals of the dense model baked on the light one, first weights for shoulders and hands, cloth that falls by itself. It is a tool of the workshop, never of the game. The order does not change: sheet, clay, hair and cloth, paint, bones; and the same judge.
@@ -155,7 +169,7 @@ from forge import body, glb
 
 STAGE = sys.argv[1] if len(sys.argv) > 1 else 'paint'      # clay | hair | paint
 H = 1.78                                                   # metres, from thing.json
-rig = Rig('forge/bank/bank.glb').fit(H / 1.80); rig.stance(arms=45)
+rig = Rig('forge/bank/bank.glb').fit(H / 1.80).hands(H); rig.stance(arms=45)
 
 FACE = body.marks({'jaw corner': (.004, -.005, 0)})         # what the sheet says and a common head does not have
 def vest(torso): ...                                       # one function per piece: a correction touches one function
