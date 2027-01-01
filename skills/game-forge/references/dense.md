@@ -36,11 +36,22 @@ Between 200,000 and 2,000,000 triangles; nobody will ever download it. Everythin
 - Thin leather or heavy wool lie between what is soft as a shirt and what is stiff as a board: try three values of bending on the same piece, look at the three, keep one.
 - **Print the size after each fall, before taking a picture.** It finds more faults than the picture, and at once.
 
+**Clothes cut and sewn on a body**, learnt from a coat:
+
+- Flat pieces round the body, as a tailor lays them, drawn together along their seams; then it hangs. If it shrinks instead of folding, it is too elastic: stiffen it until its edges change by less than two in a hundred.
+- **Hang it first, push the sleeves up afterwards.** A sleeve that is too long and held at the cuff is a strut: it lifts the armpit. Six centimetres pushed up at the end are what gives a sleeve its creases.
+- Cloth left over at the chest does not go away by cutting the pattern again and again: smooth that place, take what comes out as the new length of the cloth, and let it hang once more.
+- A flap or a collar is fitted on the coat that already hangs. Cut as a flat ring it stands off like a tray.
+- Pockets, hems and stitches are placed in centimetres of the flat pattern, **after** the fall: they bend with the cloth and do not disturb it.
+- Each layer begins clear of the one below, and follows the bones by its own cloth, not by that of its neighbour.
+- If one half came out well and the other tangled, mirror the good one, and then break the likeness by hand: nobody's collar lies alike on both sides.
+
 ## 4. The light one
 
 1. Smooth the small relief away (it will be baked), then thin, keeping faces where the outline bends and where joints bend.
 2. Take away what nobody can see, and push in what lies hidden under another layer; lift the layer above by a millimetre: fewer faces cut corners, and the one below comes through.
-3. How many: what is needed for the outline, and no more. `$F facets light.glb --px N` with N = the dots it takes when it is seen nearest: under a tenth of each outline may be seen as straight pieces.
+3. Long thin triangles leave dark marks where the light should run smoothly, and the relief does not always hide them: thin again with fewer of them, or turn the edge across.
+4. How many: what is needed for the outline, and no more. `$F facets light.glb --px N` with N = the dots it takes when it is seen nearest: under a tenth of each outline may be seen as straight pieces.
 
 ## 5. The relief
 
@@ -61,6 +72,8 @@ pictures = f.save('out/sack')                                                 # 
 ```
 
 - Sizes are true: a thread is a millimetre, a pore half of one. What would be finer than two dots of the picture is left out by itself.
+- **Pictures by matter, not by person**: cloth, skin, metal and hair apart, each at the size its detail asks. One picture for everything is too coarse for the cloth and too large for the rest.
+- **Calm colours.** What makes cloth rich is its relief and how dull it is; a loud colour or a strong grain reads as plastic. The sheet's tones are colour with light on it: in the game they are lit once more and come out darker. Try them on a flat patch in the game's light before painting the whole.
 - Roughness tells matter more than colour does: edges that hands touch are polished, hollows are dull.
 - One story for each thing, not five: it has been rained on, OR it has been through a fire. `spot`, `thread`, `climb` and `settle` are for that.
 - Still laid on from the sheet: a face ([modelling.md](modelling.md#a-realistic-face)), a tattoo, an emblem, embroidery. What is unique, and only that.
