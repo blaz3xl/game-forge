@@ -1,7 +1,7 @@
 """
 The clay beside each sheet of a body, in the same view and the same attitude, BEFORE any paint: where a rib folds, a shoulder thins or a finger is too short it is seen here and nowhere earlier. The file has to have its bones.
 
-    forge.py beside ID turnaround|head|attitudes|legs|hands|grip|ANY FILE.glb [VIEW[@WHAT]...]     ->  things/ID/beside/SHEET.png, and the gate of "poses" and "paint" asks for it
+    forge.py beside ID FILE.glb [SHEET [VIEW[@WHAT]...]]     ->  things/ID/beside/SHEET.png
 
 Without views each sheet has its own, those that its order asks the painter for. VIEW: front side back three other, or for a hand back palm thumb little. WHAT: a moment of a clip (Strike:0.4), or an attitude of POSES. The attitudes only turn bones of the file to LOOK at it;
 nothing of this goes into the game. Fists and grips are never made of invented angles: the moment of its own clips in which that hand is most closed is looked for, and said.
@@ -22,7 +22,7 @@ POSES = {
 }
 VIEWS = {'turnaround': ['front', 'side', 'back'], 'creature': ['front', 'side', 'back', 'three'], 'head': ['front', 'side', 'back'], 'attitudes': ['front@arms up', 'side@arms up', 'back@arms up', 'front@turned', 'back@drawn back', 'side@bent forward'],
          'legs': ['front@lunge', 'side@lunge', 'side@squat', 'front@squat', 'side@knee up', 'back@side bend'], 'hands': ['back', 'palm', 'thumb', 'back@rest', 'back@fist', 'thumb@fist', 'palm@fist', 'palm@open'], 'grip': ['back@fist', 'palm@fist', 'thumb@fist', 'little@fist']}
-BODY = ('turnaround', 'creature', 'head', 'attitudes', 'legs', 'hands')      # the sheets that have to stand beside the clay of a body before it is painted, if it has them
+BODY = ('turnaround', 'creature', 'head', 'attitudes', 'legs', 'hands', 'grip')      # the sheets that the clay of a body is looked at beside
 
 
 def _turned(rig, w, i, q):
@@ -105,14 +105,3 @@ def beside(file, sheet, name, out, views=(), side='r', px=420):
     many = 3 if len(pics) in (3, 5, 6) else 4; rows = [look.row(pics[i:i + many]) for i in range(0, len(pics), many)]; clay = look.column(rows); out = Path(out); out.parent.mkdir(parents=True, exist_ok=True)
     if sheet: top = Image.open(sheet).convert('RGB'); top = top.resize((clay.width, round(top.height * clay.width / top.width)), Image.LANCZOS); clay = look.column([top, clay])
     clay.save(out); return said
-
-
-def lacking(at, names, passed):
-    """Which sheets of a body have not been painted, or have not been put beside its clay since. at: the folder of the thing; names: those it needs; passed: sheets left out with a reason."""
-    out = []
-    for name in names:
-        if name in passed: continue
-        sheet = next((f for x in ('.png', '.jpg', '.webp') if (f := Path(at) / 'sheets' / f'{name}{x}').exists()), None); mine = Path(at) / 'beside' / f'{name}.png'
-        if not sheet: out.append(f'{name}: no such sheet yet (paint ID {name}; if it needs none: gate ID {name} skip "why")')
-        elif not mine.exists() or mine.stat().st_mtime < sheet.stat().st_mtime: out.append(f'{name}: the clay has not been put beside it (beside ID {name} FILE.glb), same view, same attitude; then mend the three worst differences')
-    return out

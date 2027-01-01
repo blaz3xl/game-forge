@@ -24,7 +24,7 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   order ID SHEET                        the painter's order for a sheet (turnaround faces head attitudes legs locks pieces object creature crowd place kit hud hudkit icons effect, or an "extra" or "over" one of its thing.json)
   paint ID SHEET [--ref FILE]...        have it painted into things/ID/sheets/SHEET.png, by Codex or by the browser in the mode debug; the one before is kept
   clay ID FILE.glb [REGION...] [--colour]   the finished net drawn without light, a picture for each region in "over" of its thing.json; paint ID REGION then paints over it, and over.lay() lays it back
-  beside ID SHEET FILE.glb [VIEW[@CLIP:S|@ATTITUDE]...] [--hand r]   the clay beside that sheet (turnaround head attitudes legs hands grip), same views, same attitudes, before any paint; the gate of poses and paint asks for it
+  beside ID FILE.glb [SHEET [VIEW[@CLIP:S|@ATTITUDE]...]] [--hand r]   the clay under each of its sheets, same views, same attitudes: one look at the end of the clay
   paint --all [ID...] [--many 6]        the next batch of what is still to be painted, one after another
   sheet FILE [--want N]                 measure a sheet: figures, heights, ground
 
@@ -107,9 +107,11 @@ def main():
             plan.Forge(a.forge).gate(a.id, a.step, a.verdict, 'user' if a.user else 'me', ' '.join(a.note))
         elif cmd == 'beside':
             from forge import attitude
-            add('id'); add('sheet'); add('file'); add('views', nargs='*'); add('--hand', default='r', choices=('l', 'r')); a = done(); f = plan.Forge(a.forge); here = f.at / 'things' / a.id
-            top = next((p for x in ('.png', '.jpg', '.webp') if (p := here / 'sheets' / f'{a.sheet}{x}').exists()), None)
-            show(['under each figure: ' + ' | '.join(attitude.beside(a.file, top, a.sheet, here / 'beside' / f'{a.sheet}.png', a.views, a.hand)), str(here / 'beside' / f'{a.sheet}.png'), 'LOOK: write down the three worst differences, mend only those, and ask again' if top else f'there is no sheet {a.sheet} yet: only the clay was drawn'])
+            add('id'); add('file'); add('sheet', nargs='?'); add('views', nargs='*'); add('--hand', default='r', choices=('l', 'r')); a = done(); f = plan.Forge(a.forge); here = f.at / 'things' / a.id
+            of = lambda n: next((p for x in ('.png', '.jpg', '.webp') if (p := here / 'sheets' / f'{n}{x}').exists()), None)
+            for n in [a.sheet] if a.sheet else [n for n in attitude.BODY if of(n)] or ['turnaround']:
+                out = here / 'beside' / f'{n}.png'; said = attitude.beside(a.file, of(n), n, out, a.views, a.hand); show([f'{out}   ' + ' | '.join(said) + ('' if of(n) else '   (no such sheet: only the clay)')])
+            print('LOOK at them once: mend what is worst, and go on')
         elif cmd == 'learn':
             add('where'); add('rule'); add('--number', type=int); a = done()
             f = plan.Forge(a.forge); n = f.memory.learn(a.where, a.rule, a.number)

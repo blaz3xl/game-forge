@@ -73,16 +73,12 @@ class Forge:
     def gate(self, id_, step, verdict, who, note=''):
         kind = self.kind(id_)
         if not kind: raise SystemExit(f'{id_} is not in plan.json')
-        more = self.more_sheets(id_)
-        from .attitude import BODY, lacking as unseen
-        if step not in self.steps(id_) and step not in more and not (kind in ('person', 'creature') and step in BODY): raise SystemExit(f'{id_} has no step {step!r}: ' + ', '.join([*self.steps(id_), *more]))
+        more = list(dict.fromkeys([*self.more_sheets(id_), *(s for s in sheets_for(self.row(id_)) if s not in self.steps(id_))]))
+        if step not in self.steps(id_) and step not in more: raise SystemExit(f'{id_} has no step {step!r}: ' + ', '.join([*self.steps(id_), *more]))
         if verdict == 'skip' and not note: raise SystemExit('a step that is left out needs its reason')
         if who == 'me' and verdict == 'pass' and step in ('bones', 'clips') and kind in ('person', 'creature', 'outfit'):
             gone = self.through(id_)
             if gone: raise SystemExit(f'{id_} does not pass {step} yet:\n  ' + '\n  '.join(gone))
-        if who == 'me' and verdict == 'pass' and step in ('poses', 'paint') and kind in ('person', 'creature') and step in self.steps(id_):
-            last = self.last_steps(); gone = unseen(self.at / 'things' / id_, [n for n in sheets_for(self.row(id_)) if n in BODY], {n for n in BODY if last.get((id_, n), {}).get('verdict') == 'skip'})
-            if gone: raise SystemExit(f'{id_} does not pass {step} yet:\n  ' + '\n  '.join(gone).replace(' ID', f' {id_}'))
         self.note(id=id_, step=step, verdict=verdict, who=who, note=note)
         if who == 'user' and verdict == 'pass': self.memory.approve(id_, f'{step}: {note or "yes"}')
         if who == 'user' and verdict == 'redo': self.memory.refuse(id_, note)
