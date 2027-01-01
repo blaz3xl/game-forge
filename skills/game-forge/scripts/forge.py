@@ -35,6 +35,7 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
   joints MINE.glb BANK.glb CLIP... [--meant BONE,BONE]   does it move as the original, do the joints hold (meant: turned on purpose)
   workshop [FAMILY]                     is Blender in this computer, and does this style gain by it
   measure MINE.glb [--thing thing.json] [--height 1.78] [--meant hand,foot]   the lengths of the body against a real one, and the pieces against the centimetres written in "sizes"
+  facets FILE.glb [--px 420] [--tall 1.78] [--thing thing.json]   does it look polygonal: straight pieces in its outline at the size it is played (px: dots that `tall` metres take), and what the light finds on each "matter"
   through MINE.glb [CLIP...] [--held FILE.glb:hold.json]... [--meant "WHAT:IN:why"]... [--out PNG]   does it go through itself, and how much flesh its joints lose; in clay already
   film MINE.glb BANK.glb CLIP [--out NAME] [--frames N] [--weapon FILE.glb --hold hold.json]   a bank beside itself is drawn as sticks
   aim MINE.glb hold.json CLIP [--face=-x] [--ground WEAPON.glb] [--write]   how the weapon must lie in the hand; the second of the strike
@@ -240,6 +241,12 @@ def main():
         from forge import measure
         add('file'); add('--thing'); add('--height', type=float); add('--meant', default=''); a = done()
         lines, fine = measure.ask(a.file, a.thing, a.height, [x.strip() for x in a.meant.split(',') if x.strip()]); show(lines)
+    elif cmd == 'facets':
+        from forge import facets
+        add('file'); add('--px', type=int, default=420); add('--tall', type=float); add('--thing'); add('--only', default=''); a = done()
+        lines, fine = facets.ask(a.file, a.px, a.tall, only=tuple(x for x in a.only.split(',') if x)); matters = json.loads(Path(a.thing).read_text(encoding='utf8')).get('matter', {}) if a.thing else {}
+        if matters: more, good = facets.skins(a.file, matters); lines += more; fine &= good
+        show(lines)
     elif cmd == 'through':
         from forge import through
         add('mine'); add('clips', nargs='*'); add('--held', action='append', default=[], metavar='FILE.glb:hold.json'); add('--meant', action='append', default=[], metavar='WHAT:IN:why'); add('--out'); a = done()

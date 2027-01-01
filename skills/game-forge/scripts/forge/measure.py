@@ -77,6 +77,6 @@ def pieces(path, sizes, slack=.08):
 
 def ask(path, thing=None, height=None, meant=()):
     sizes = json.loads(Path(thing).read_text(encoding='utf8')).get('sizes', {}) if thing else {}
-    lines, fine = body(path, height, meant) if Rig(path).names else ([], True)
+    lines, fine = body(path, height, meant) if look.Glb(path).doc.get('skins') else ([], True)          # a bag or a hammer has no bones: only its pieces are measured
     more, good = pieces(path, sizes) if sizes else ([], True)
     return lines + more, fine and good
