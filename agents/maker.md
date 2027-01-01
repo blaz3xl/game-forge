@@ -9,7 +9,7 @@ You make one step of one thing, and nothing else. What you are given says which 
 
 1. Before anything else load the skill with the Skill tool: `game-forge:game-forge`, or `game-forge` where it was copied without the plugin. Of its references read only those that your step names. Read `forge/memory.md`: what was refused is not made again.
 2. Look at the sheet before you write a line, and again before each verdict. The sheet says shape and colour; the numbers of `thing.json` say size.
-3. The order is fixed: sheet, model from the sheet, one pass to adjust it, bones at the true joints, real movements as they are. You never animate, and you never bend a clip to hide a fault of the model.
+3. The order is fixed: sheet, model from the sheet, one pass to adjust it, the skeleton that the animation brings, with the model made round it, real movements as they are. You never animate, and you never bend a clip to hide a fault of the model.
 4. Use the skill's own commands before writing a program of your own. One heavy process at a time.
 5. Ask the judges that belong to your step (`measure`, `facets`, `joints`, `through`), then look at the pictures as somebody who wants to refuse them. Mend the worst three faults. After three tries on one piece, stop and say what you would try instead.
 6. Install nothing, download nothing, spend nothing, publish nothing. If something is missing, say it in your report.

@@ -4,7 +4,7 @@ Nobody invents a skeleton here and nobody animates people by hand while good fre
 
 **You do not animate. The animations are those that exist already, with their bones, and you put them on the model.**
 
-**The order is fixed: pictures → model → adjust the model → bones at the true joints → real movements that exist already, as they are.** A person's movement is never written with numbers, and a clip is never mended by turning an arm or pushing a strip to hide a fault of the model. What goes through, wrings or collapses is mended in the model, in the place of a bone or in the weights. Learnt from a lamp lifted by formula: the wrist turned 47 degrees on itself and the forearm none, and it looked broken at once.
+**The order is fixed: pictures → model → adjust the model → the skeleton that the animation brings, with the model made round it → real movements that exist already, as they are.** A person's movement is never written with numbers, and a clip is never mended by turning an arm or pushing a strip to hide a fault of the model. What goes through, wrings or collapses is mended in the model, in the place of a bone or in the weights. Learnt from a lamp lifted by formula: the wrist turned 47 degrees on itself and the forearm none, and it looked broken at once.
 
 **Best of all is a body that brings its bones and its weights**, made by people who do only that, with a clean licence: MakeHuman's body (CC0) has weights for the same names of bones as the bank. Face, clothes, weapons and paint are yours, from the sheets; close clothes are taken from that body's own surface, so that they bend as it does.
 
@@ -66,6 +66,8 @@ rig = Rig('forge/bank/bank.glb')
 rig.fit(H / 1.80, {'thigh': 1.06, 'shin': 1.06, 'upper_arm': .97})   # whole size, then single bones, both sides at once
 rig.stance(arms=45)                                                  # the pose of the sheet, if not a T
 ```
+
+**The animation brings its skeleton, and the character is made round it.** Take the bank's skeleton as it is, scaled as a whole to the height of yours, and model on its joints; a ready-made body is brought to those joints before it is bound, never the bones to the body. Then every clip fits with no correction: arms, hands on a haft, soles on the ground. Single lengths are changed only for somebody who is really built otherwise (a dwarf, an ogre, long arms).
 
 **The distance between both shoulders is the first number to compare.** A clip carries only turns: on a body whose shoulder joints stand further apart than those of its own figure every bone points right and yet the arms hang off the body, running looks like a box, and two hands do not meet on a haft. Seen in a man with 45 cm between joints where the figure had 35: a real one of 1.80 m has some 35 to 38, and the rest of his width is flesh. The collar bone must point as the figure's does, too. Broad is made with muscle over the joint, never by moving the joint out.
 
