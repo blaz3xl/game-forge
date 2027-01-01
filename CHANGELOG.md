@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.1.3 - not out yet
+
+Why some of it still looked polygonal and misshapen, and what was done about it.
+
+**A new ordinary road of modelling** ([dense.md](skills/game-forge/references/dense.md)): first a dense model with its real folds, thickness, seams and cracks; then a light one with the same outline; then the relief of the first laid on the second; and the paint comes out of that relief. Until now the light model was made at once and the sheet stretched over it, which leaves smooth balloons and smeared paint.
+
+New:
+- **Blender, if you have it**: `blend` runs a script inside it without opening a window. Cloth and leather fall by their own weight instead of having folds invented for them. What is as good without it is said.
+- `finish`: leather, oilcloth, cloth, wool, iron, brass, wood, bone and stone, painted from the shape: worn on the edges, dark in the hollows, dust from above, dirt from the ground. `tones` reads the colours of each from the sheet.
+- `facets` measures whether something looks polygonal at the size it is played, and whether the light finds anything on its skin.
+- **Bodies against the measures of a real one**: length of arms, hands, legs and feet, and how much flesh the joints lose when they bend. Things worn are measured against the centimetres written before.
+- `stone`: rock made of blocks that broke, and without the faces that nobody sees.
+- Places have a step in clay, as people have.
+- Guides: cloth that moves, out of cloth that fell; the wait before the game; effects in two rounds; the movements that are seen most chosen from two or three recordings side by side.
+
+Mended:
+- Hands: the free mannequins bring them about a fifth too long. They are brought to a real length.
+- `measure` works on things without bones.
+- Files with bones weigh about a third less, with the same in them.
+- `shade` reaches as far as the size of the thing asks; on a house it was not seen. `lathe(caps=False)` leaves the ends open.
+
 ## 1.1.2 - 2027-01-01
 
 What a second round with the same character showed.
