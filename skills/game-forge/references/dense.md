@@ -34,6 +34,7 @@ Between 200,000 and 2,000,000 triangles; nobody will ever download it. Everythin
 - **What it falls on is closed.** An open bag throws the flap out on the wrong side: give it a closed body of the same outline instead. Against a back or a chest use the body's own surface; balls and capsules are for arms and legs, and hold cloth off a back.
 - 10,000 to 15,000 points and 60 to 120 moments: about a minute. More points do not give better folds, only slower ones. Above two minutes something is wrong: usually the net is far denser than was meant.
 - Thin leather or heavy wool lie between what is soft as a shirt and what is stiff as a board: try three values of bending on the same piece, look at the three, keep one.
+- **Fullness**: a sack drawn together needs cloth twice as long round as its neck, hardly any slack from below upwards (slack becomes a belt across the belly), and a load whose outline is read from the sheet. `pressed(grid, along, deeper)` irons out what runs across and deepens the folds that run down, without another fall.
 - **Print the size after each fall, before taking a picture.** It finds more faults than the picture, and at once.
 
 ## 4. The light one
@@ -64,6 +65,8 @@ pictures = f.save('out/sack')                                                 # 
 
 - **A tone read from the sheet is not the one to paint**: it is colour times the painter's light, and the game lights it again and bends it. Leathers and cloths came out dark, brown and flat until they were made to throw back 1.3 to 2.5 times as much light, the darker the more. Write the light of the game once into `"light"` of `forge/style.json` (`forge/daylight.py` says how), and `$F tones SHEET.png patch:cloth=X,Y,W,H hook:iron=...` gives both: as read, and the three to paint. Metal is only roughly right: look at it in the game.
 - Sizes are true: a thread is a millimetre, a pore half of one. What would be finer than two dots of the picture is left out by itself.
+- **Wear comes from the relief, never from a pattern**: `f.worn(TONE, 'sack', .6)` puts raw leather, rust or bare thread into creases and on edges, short and broken. A net of lines that the relief knows nothing of is read as veins drawn on it.
+- Iron mirrors: where the game gives it nothing to mirror it is black, and `f.matter(..., metal=.5)` with a lighter tone is the way out.
 - Roughness tells matter more than colour does: edges that hands touch are polished, hollows are dull.
 - One story for each thing, not five: it has been rained on, OR it has been through a fire. `spot`, `thread`, `climb` and `settle` are for that.
 - Still laid on from the sheet: a face ([modelling.md](modelling.md#a-realistic-face)), a tattoo, an emblem, embroidery. What is unique, and only that.

@@ -274,6 +274,13 @@ def patch(skin, at, across, wide, high, n=40, off=.0012, ragged=.0012, seed=0):
     p = c + x * (u * wide + e * (np.abs(u) > .49))[..., None] + y * (v * high + e * (np.abs(v) > .49))[..., None]; got = [skin.hit(q + o * .05, -o) or skin.near(q) for q in p.reshape(-1, 3)]; g = np.array([q + o * off for q, _ in got]).reshape(n, n, 3); d = np.array([m for _, m in got]).reshape(n, n, 3)
     for _ in range(3): d[1:-1, 1:-1] = unit(d[:-2, 1:-1] + d[2:, 1:-1] + d[1:-1, :-2] + d[1:-1, 2:] + d[1:-1, 1:-1])
     return g, d
+def pressed(grid, along=40, deeper=0., across=10, where=1.):
+    """A cloth that has fallen, as a grid (rows from below upwards, columns round it, 3): creases that run ACROSS are ironed out, folds that run from above to below stay, and are made `deeper` times
+    deeper. For the belt that a load leaves round a sack. where: how much of it each row takes (0 to 1). Ask swaps or your eyes afterwards: folds made much deeper touch each other."""
+    g = np.asarray(grid, float); w = np.broadcast_to(np.asarray(where, float).reshape(-1, 1, 1) if np.ndim(where) else where, (len(g), 1, 1)); out = g + (np.stack([soft(g[:, j], along) for j in range(g.shape[1])], 1) - g) * w
+    return out + (out - np.stack([soft(r, across, True) for r in out])) * deeper * w
+
+
 def rim_of(grid): g = np.asarray(grid); return np.concatenate([g[0], g[1:, -1], g[-1, ::-1][1:], g[::-1, 0][1:]])
 
 

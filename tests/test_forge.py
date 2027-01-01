@@ -549,6 +549,10 @@ class Dense(unittest.TestCase):
         d, np = self.d, self.np; a = np.linspace(0, np.pi / 2, 40); p = np.r_[np.stack([np.linspace(-1, 0, 60), 0 * np.linspace(0, 1, 60), np.zeros(60)], 1)[:-1], np.stack([np.sin(a) * .2, .2 - np.cos(a) * .2, 0 * a], 1)]
         k = d.stations(p, 8); self.assertEqual((k[0], k[-1], len(k)), (0, len(p) - 1, 8)); self.assertGreaterEqual((k >= 58).sum(), 6)
 
+    def test_pressing_takes_the_belt_and_leaves_the_folds(self):
+        d, np = self.d, self.np; y, a = np.meshgrid(np.linspace(0, .2, 60), np.arange(120) * np.pi / 60, indexing='ij'); flat = lambda belt, fold: np.stack([(.1 + belt * np.exp(-((y - .1) / .008) ** 2) + fold * np.cos(12 * a)) * np.cos(a), y, (.1 + belt * np.exp(-((y - .1) / .008) ** 2) + fold * np.cos(12 * a)) * np.sin(a)], -1); r = lambda g: np.hypot(g[..., 0], g[..., 2])
+        self.assertLess(np.ptp(r(d.pressed(flat(.004, 0), 60)).mean(1)), .0016); self.assertGreater(np.ptp(r(d.pressed(flat(0, .003), 60, 1., 30))[30]), .009); same = flat(.004, .003); self.assertTrue(np.allclose(d.pressed(same, 60, 1., 30, np.zeros(60)), same))
+
     def test_the_skin_of_every_matter_is_small_and_never_the_same_twice(self):
         d, np = self.d, self.np; p = np.random.default_rng(1).random((20000, 3)) * .2; n = np.tile([0., 0, 1], (20000, 1))
         for name, f in d.MATTER.items():
@@ -834,6 +838,11 @@ class Seen(unittest.TestCase):
             self.assertLess(f.rough[:, 47:50].mean(), f.rough[:, 23:26].mean())
             for p in f.save(f'{t}/flap').values(): self.assertEqual(Path(p).read_bytes()[:4], b'\x89PNG')
             with self.assertRaises(SystemExit): f.matter('strap', 'iron', ('#000000',) * 3)
+            # what is worn shows in the creases of the relief and nowhere else, and not all along them
+            h = -.0016 * np.exp(-((u - .05) / .0016) ** 2); lean = np.stack([-np.gradient(h, axis=1) / d, 0 * h, 1 + 0 * h], -1); np.save(f'{t}/lean.npy', lean.astype(np.float32)); red = []
+            for seed in range(6): f = finish.Finish(t); f.worn('#ff0000', seed=seed); red.append(f.colour[..., 0] - .5)
+            red = np.max(red, 0)
+            self.assertGreater(red[:, 46:50].max(), .1); self.assertLess(abs(red[:, :40]).max(), .01); self.assertLess((f.colour[:, 46:50, 0].max(1) > .55).mean(), .95)
 
 
 if __name__ == '__main__': unittest.main()
