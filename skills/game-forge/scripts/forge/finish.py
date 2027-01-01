@@ -11,7 +11,7 @@ bare and polished on the edges, dust on what looks up, dirt from the ground. Tha
     f.settle('#8a8272', .25)                                                         # dust on what looks up
     f.save('out/sack')                                                               # sack_colour.png, sack_normal.png, sack_worn.png (hollows, roughness, metal)
 
-Only numpy is needed, so it runs inside Blender as well. Metres, y up. Every size here is that of the real thing: a thread is a millimetre on a giant too.
+Only numpy is needed. Metres, y up. Every size here is that of the real thing: a thread is a millimetre on a giant too.
 """
 import json
 import struct
@@ -53,6 +53,14 @@ def soft(a, r):
     return a
 
 
+def near(p, way, piece, value, wide, times=6):
+    """The mean of a value over what lies within about that many metres on the same side of the same piece: in space and not in the picture, so no border of it is ever seen."""
+    g = np.random.default_rng(5); out = np.zeros(len(p), np.float64); low = p.min(0) if len(p) else 0
+    for _ in range(times):
+        d = g.normal(size=3); c = np.floor((p - low) / wide + g.random(3)).astype(np.int64); key = (((c[:, 0] << 18 | c[:, 1]) << 18 | c[:, 2]) << 9 | piece.astype(np.int64) & 255) << 1 | (way @ d > 0); _, at = np.unique(key, return_inverse=True); at = at.ravel(); out += (np.bincount(at, value) / np.bincount(at))[at]
+    return (out / times).astype(F)
+
+
 def png(path, a):
     """a: (high, wide, 3) from 0 to 1, row 0 at the top."""
     a = (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8); h, w = a.shape[:2]; raw = np.concatenate([np.zeros((h, 1), np.uint8), a.reshape(h, -1)], 1).tobytes()
@@ -90,12 +98,18 @@ class Finish:
     def _bend(self):
         """Hollows and edges, 0 to 1, from how the relief opens and closes: fine ones (2 mm) and broad ones (a centimetre)."""
         self.hollow, self.edge = np.zeros_like(self.rough), np.zeros_like(self.rough); mm = np.median(self.dot[self.on]) * 1000 if self.on.any() else 1.
-        self.creases, self.rims = np.zeros_like(self.rough), np.zeros_like(self.rough)
+        turn = self.turn = sum(self._along(self.lean[..., k], 1 - k) for k in (0, 1)) / self.dot; self.creases, self.rims = np.zeros_like(self.rough), np.zeros_like(self.rough)
         for wide, part in ((2., .6), (10., .7)):
-            r = max(1, wide / mm / 2); x, y = soft(np.where(self.on, self.lean[..., 0], 0), r), soft(np.where(self.on, self.lean[..., 1], 0), r); open_ = (np.gradient(x, axis=1) + np.gradient(y, axis=0)) * r * 2.2
+            open_ = np.zeros_like(self.rough); open_[self.on] = np.clip(near(self.place[self.on], self.way[self.on], self.piece[self.on], turn[self.on], max(wide, 2 * mm) / 1000 * 1.4) * max(wide, 2 * mm) / 1000 * 1.1, -2, 2)
             self.edge += np.clip(open_, 0, 1) * part; self.hollow += np.clip(-open_, 0, 1) * part
             if wide < 5: self.rims, self.creases = np.clip(open_, 0, 1) * self.on, np.clip(-open_, 0, 1) * self.on
         self.hollow = np.clip(self.hollow + (1 - self.shade) * .8, 0, 1) * self.on; self.edge = np.clip(self.edge, 0, 1) * self.on
+
+    def _along(self, a, axis):
+        """How much a value grows from dot to dot, asked only of neighbours that are neighbours on the thing too: beyond a border of the picture another place begins."""
+        gone = np.zeros(a.shape, F); many = np.zeros(a.shape, F); cut = lambda s: tuple(s if k == axis else slice(None) for k in (0, 1)); one, two = cut(slice(None, -1)), cut(slice(1, None)); ok = (self.piece[one] == self.piece[two]) & self.on[one] & (np.linalg.norm(self.place[one] - self.place[two], axis=-1) < 4 * self.dot[one]); d = np.where(ok, a[two] - a[one], 0)
+        for s in (one, two): gone[s] += d; many[s] += ok
+        return gone / np.maximum(many, 1)
 
     def of(self, pieces=None):
         """Where the pieces are whose names begin so; all of them without a name."""
@@ -132,6 +146,24 @@ class Finish:
         elif kind == 'stone': h += .0006 * mid * grain + .0003 * fine
         self.mix(m, deep, np.clip(hollow * (.75 + .5 * np.clip(broad, 0, 1)) * (.6 + .4 * age), 0, 1) * k['hollow']); self.mix(m, bare, touched * k['edge'])
         self.rough[m] = np.clip(rough + (low - flat) * hollow + (bright - flat) * touched, .12, 1); self.high[m] += h
+        return self
+
+    def skin(self, pieces, tone_, blood=(), pale=(), sun=(), hair=(), hair_tone='#2b2019', seed=0, alive=1., dull=.62):
+        """
+        Living skin, or a hairless hide, out of the SAME relief that its light comes from: warmer and a little darker in the hollows, lighter on what stands out, and nowhere with an edge. tone_: read from the sheet, warm; not greyed, not calmed, not
+        darkened afterwards to come nearer a number. blood: [(place, radius in metres, how much)] where it is near the skin: knees, elbows, knuckles, heels, ears; pale: the same for what the sun does not see (the inner side of an arm); sun: for what it
+        always sees (neck, forearms, hands); hair: the same for short sparse strokes. Face, eyes, marks and tattoos are drawing: those are painted, and laid with over.lay.
+        """
+        m = self.of(pieces); p = self.place[m] + seed * .41; way, piece = self.way[m], self.piece[m]; base = tone(tone_); warm = lambda *k: np.clip(base * np.array(k, F), 0, 1); dot_ = float(np.median(self.dot[m])); seen = lambda s: float(np.clip(s / dot_ / 2 - .5, 0, 1))
+        round_ = lambda spots: np.clip(sum((k * np.exp(-(np.linalg.norm(self.place[m] - np.asarray(c, F), axis=1) / r) ** 2) for c, r, k in spots), np.zeros(len(p), F)), 0, 1)
+        open_ = sum(np.clip(near(self.place[m], way, piece, self.turn[m], w * 1.4) * w * 1.1, -1, 1) * k for w, k in ((.012, 1.6), (.030, 2.2))); low, high = np.clip(-open_, 0, 1), np.clip(open_, 0, 1)
+        broad, mid, fine, tiny = clouds(p, .11, 3), clouds(p + 3.1, .028, 3), clouds(p + 7.7, .008, 3) * seen(.004), clouds(p + 1.3, .0032, 2) * seen(.0024)
+        self.colour[m] = np.clip(base * (1 + alive * (.045 * broad + .035 * mid + .03 * fine + .03 * tiny))[:, None], 0, 1); self.metal[m] = 0
+        self.mix(m, warm(1.08, .82, .80), np.clip(clouds(p + 11, .045, 3), 0, 1) * .40 * alive); self.mix(m, warm(.91, .91, .86), np.clip(clouds(p + 19, .06, 3), 0, 1) * .30 * alive)
+        red, white, dark = round_(blood), round_(pale), round_(sun); self.mix(m, warm(1.02, .74, .68), red * .75); self.mix(m, warm(1.13, 1.15, 1.15), white * .6); self.mix(m, warm(.84, .76, .70), dark * .55)
+        self.mix(m, warm(.76, .66, .62), low * .36); self.mix(m, warm(1.10, 1.07, 1.05), high * .45)
+        if len(hair): s = clouds(p * np.array([1., .33, 1.], F) + 5, .0022, 2); self.mix(m, hair_tone, np.clip((s - .32) * 3.2, 0, 1) * round_(hair) * np.clip(clouds(p + 2, .03) + .8, 0, 1) * .55 * seen(.0022))
+        self.rough[m] = np.clip(dull + .06 * mid + .05 * tiny + .10 * low - .07 * high, .3, .95); self.high[m] += .00003 * tiny
         return self
 
     def worn(self, t, pieces=None, much=.6, rims=1., creases=1., seed=0):

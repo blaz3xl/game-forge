@@ -16,21 +16,20 @@ WAYS = {
     'quaternius': 'Quaternius, Universal Animation Library 1 and 2: one person, 45 + 42 free clips (CC0)',
     'kaykit': 'KayKit Character Animations: 161 clips for chunky figures (CC0)',
     'mixamo': 'Mixamo: thousands of clips and an automatic rigger for two-legged bodies (free, Adobe account; not as raw files, so not for games of the browser)',
-    'rigify': 'Blender with Rigify: any body, fingers and face, made by hand or by script (free)',
     'accurig': 'AccuRIG 2: automatic, with fingers, only for Windows (free, account)',
     'unirig': 'UniRig: a model that gives bones to any shape, on this computer (MIT, NVIDIA, 8 GB)',
     'skintokens': 'SkinTokens: the same, newer (MIT, NVIDIA, 14 GB)',
-    'paid': 'services that charge (Meshy, Tripo, Auto-Rig Pro...): only if the user has them or says yes',
+    'paid': 'services that charge (Meshy, Tripo...): only if the user has them or says yes',
 }
 
 
 def machine():
-    """What this computer can do for bones: system, Blender, the card's memory in GB."""
+    """What this computer can do for bones: system, the card's memory in GB."""
     gb = 0
     if exe := shutil.which('nvidia-smi'):
         try: gb = max((int(x) for x in subprocess.run([exe, '--query-gpu=memory.total', '--format=csv,noheader,nounits'], capture_output=True, text=True, timeout=10).stdout.split() if x.isdigit()), default=0) / 1024
         except (OSError, subprocess.TimeoutExpired): pass
-    return {'system': 'WSL' if wsl() else platform.system(), 'blender': bool(shutil.which('blender')), 'card_gb': round(gb, 1), 'node': bool(shutil.which('node'))}
+    return {'system': 'WSL' if wsl() else platform.system(), 'card_gb': round(gb, 1), 'node': bool(shutil.which('node'))}
 
 
 def choose(things, style, has, own=()):
@@ -51,7 +50,6 @@ def choose(things, style, has, own=()):
         if not web: out.append(('mixamo', 'the largest; the game is compiled, so its clips are not handed out as raw files'))
     if legs & {'four legs', 'wings', 'snake', 'many legs', 'fish'} or 'creature' in kinds and not legs - {''}: out.append(('mesh2motion', 'it has beasts too: fox, horse, dragon, bird, spider, snake, shark'))
     if 'creature' in kinds:
-        if has['blender']: out.append(('rigify', 'Blender is here: for a body that no bank knows'))
         if has['card_gb'] >= 13.5: out.append(('skintokens', f"the card has {has['card_gb']} GB: bones for any shape, on this computer"))
         elif has['card_gb'] >= 7.5: out.append(('unirig', f"the card has {has['card_gb']} GB: bones for any shape, on this computer"))
     if has['system'] == 'Windows' and 'person' in kinds: out.append(('accurig', 'if a body comes from elsewhere without bones'))
@@ -62,4 +60,4 @@ def choose(things, style, has, own=()):
 
 
 def told(rows, has):
-    return [f"this computer: {has['system']}, Blender {'yes' if has['blender'] else 'no'}, graphics memory {has['card_gb'] or 'not seen'}{' GB' if has['card_gb'] else ''}", ''] + [f'{i}. {w}: {WAYS.get(w, w)}\n     {why}' for i, (w, why) in enumerate(rows, 1)] + ['', 'The whole table, with licences and addresses: references/bones.md. A skeleton is never invented.']
+    return [f"this computer: {has['system']}, graphics memory {has['card_gb'] or 'not seen'}{' GB' if has['card_gb'] else ''}", ''] + [f'{i}. {w}: {WAYS.get(w, w)}\n     {why}' for i, (w, why) in enumerate(rows, 1)] + ['', 'The whole table, with licences and addresses: references/bones.md. A skeleton is never invented.']

@@ -4,6 +4,7 @@ Does a body go through itself? Every clip of a finished file, moment by moment, 
   feet                 in the other leg
   what is held         in whoever holds it (not in the hand that does)
   cloth                that hangs below the waist, pierced by a leg
+  what lies under      close clothes: where skin that they cover comes out through them (a thigh through linen, in a crouch). This one needs numpy
 and how much flesh shoulders, elbows, seat and knees lose where they bend most. Spheres round the bones say first who may touch whom; only
 those are put in place, sorted into a grid, and asked edge by edge. What was already so in the pose it was modelled in is not a fault of the
 clip. Hair cut out of a picture is soft and does not count.
@@ -23,7 +24,7 @@ from .shape import clamp, cross, dot, size, sub, unit
 
 # How deep, in metres, before it is a fault; and what share of its volume a joint may lose.
 # flesh: from here on it is to be looked at; collapse: from here on it is not passed. Both were set on a handful of characters: if yours shows otherwise, believe your eyes.
-LIMITS = {'hand': .020, 'foot': .015, 'held': .020, 'cloth': .010, 'flesh': .35, 'collapse': .50}
+LIMITS = {'hand': .020, 'foot': .015, 'held': .020, 'cloth': .010, 'shows': .003, 'flesh': .35, 'collapse': .50}
 WORDS = {'hand': 'hand', 'fore': 'forearm', 'arm': 'upper arm', 'leg': 'leg', 'foot': 'foot', 'trunk': 'trunk', 'head': 'head', 'cloth': 'cloth'}
 BODY = ('spine', 'chest', 'neck', 'clavicle', 'shoulder', 'pelvis', 'hip', 'breast', 'root', 'jaw', 'eye', 'ear', 'twist', 'roll', 'finger', 'thumb', 'index', 'middle', 'ring', 'pinky', 'little', 'toe', 'ball', 'half', 'metacarpal', 'palm', 'heel')
 SKIRTS = ('skirt', 'coat', 'cape', 'cloak', 'robe', 'tabard', 'apron', 'dress', 'kilt', 'gown', 'tunic', 'cassock')
@@ -326,6 +327,35 @@ def _meet(A, PA, allA, linksA, B, PB, allB, sheet, known=frozenset(), surface=No
     return wrong, deep, place, asked
 
 
+class Under:
+    """What lies under close clothes: points of one piece that another one covers, each bound to the triangle over it. Where they come out through it, one sees them, however small it is: no part of the body enters another there."""
+    def __init__(self, body, deep=.04):
+        import numpy as np
+        from . import rays
+        self.np, self.rays, self.rows = np, rays, []; v = self.v = np.array(body.v, float); T = np.array(body.t); own = np.array(body.of); a = v[T]; n = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-15)
+        most = max(map(len, body.w), default=1) or 1; self.j, self.k = np.zeros((len(v), most), int), np.zeros((len(v), most))
+        for i, r in enumerate(body.w):
+            for c, (j, x) in enumerate(r): self.j[i, c], self.k[i, c] = j, x
+        self.k /= np.maximum(self.k.sum(1, keepdims=True), 1e-9); names = [s.name for s in body.skins]
+        for under in range(len(names)):
+            mine = T[own == under]
+            if not len(mine): continue
+            p = v[mine].mean(1); way = n[own == under]                            # the middle of each face: what is seen is faces
+            for over in range(len(names)):
+                t = T[own == over]
+                if over == under or not len(t): continue
+                low, high = v[t].min((0, 1)) - deep, v[t].max((0, 1)) + deep; m = np.flatnonzero(((p > low) & (p < high)).all(1))
+                if not len(m): continue
+                q, w, l = rays.alike(v, t, n[own == over], p[m], way[m], deep, .5); ok = w >= 0; out = np.zeros(len(m)); out[ok] = ((p[m] - q)[ok] * n[own == over][w[ok]]).sum(1); ok &= (out < 0) & (out < -.7 * l)          # straight under it, and not beside its hem
+                if ok.sum() >= 12: self.rows.append((names[under], names[over], mine[m[ok]], t[w[ok]], rays.shares(v, t[w[ok]], q[ok])))
+
+    def ask(self, pal):
+        """[(what, in what, how far out at most, how many faces, where)] in one moment."""
+        np = self.np; P = np.array(pal, float).reshape(-1, 4, 4); M = np.einsum('vk,vkij->vij', self.k, P[self.j]); v = np.einsum('vi,vij->vj', np.c_[self.v, np.ones(len(self.v))], M)[:, :3]; out = []
+        for what, where, mine, t, s in self.rows: p = v[mine].mean(1); a = v[t]; n = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-15); d = ((p - (a * s[..., None]).sum(1)) * n).sum(1); k = d > LIMITS['shows']; far = np.sort(d)[-3]; out.append((what, where, float(far), int(k.sum()), tuple(p[d.argmax()].tolist())))          # the third, for one alone is a corner of the net
+        return out
+
+
 # --- the whole clip -----------------------------------------------------------------------------------------------------------------
 def pairs(body, things=()):
     """(what, its parts, in whom, its parts, which limit)"""
@@ -366,7 +396,7 @@ def clip(body, name, things=(), fps=12, limits=None):
             continue
         got = ask(rest, pair, frozenset()); known[pair[0], pair[2]] = frozenset(got[0]) if got else frozenset()
     moved = 0.; first = None; angles = {}
-    joints = _joints(body)
+    joints = _joints(body); under = _under(body)
     held_by = []
     for x in things:
         own = f"hand_{'l' if rig.bind[x.hand][12] > 0 else 'r'}"; other = x.spec.get('other'); skip = {own, own.replace('hand', 'fore')}
@@ -381,6 +411,8 @@ def clip(body, name, things=(), fps=12, limits=None):
             if got:
                 asked += got[3]
                 if got[1] > limits[pair[4]]: rows.setdefault((pair[0], pair[2]), []).append((k, t, got[1], got[2]))
+        for what, where, far, many, place in under.ask(m.pal) if under else ():
+            if far > limits['shows']: rows.setdefault((what, where), []).append((k, t, far, place, many))
         for x, parts, lk, tx in held_by:
             hold = times(w[x.hand], x.hold); at = {}
             def P(i, at=at, hold=hold, x=x):
@@ -406,10 +438,18 @@ def clip(body, name, things=(), fps=12, limits=None):
         for h in hits[1:] + [None]:
             if h and h[0] - group[-1][0] <= 2: group.append(h); continue
             worst = max(group, key=lambda x: x[2])
-            faults.append({'clip': name, 'what': what, 'in': where, 'at': round(worst[1], 2), 'deep': round(worst[2], 4), 'from': round(max(0., group[0][1] - step / 2), 2), 'to': round(min(end, group[-1][1] + step / 2), 2), 'place': [round(c, 3) for c in worst[3]]})
+            faults.append({'clip': name, 'what': what, 'in': where, 'at': round(worst[1], 2), 'deep': round(worst[2], 4), 'from': round(max(0., group[0][1] - step / 2), 2), 'to': round(min(end, group[-1][1] + step / 2), 2), 'place': [round(c, 3) for c in worst[3]], **({'shows': worst[4]} if len(worst) > 4 else {})})
             group = [h]
     faults.sort(key=lambda f: -f['deep'])
-    return {'clip': name, 'seconds': round(end, 2), 'moments': len(stamp), 'asked': asked, 'moved': round(moved, 3), 'faults': faults, 'blind': blind, 'flesh': _flesh(body, name, joints, angles)}
+    return {'clip': name, 'seconds': round(end, 2), 'moments': len(stamp), 'asked': asked, 'moved': round(moved, 3), 'faults': faults, 'blind': blind, 'under': len(under.rows) if under else None, 'flesh': _flesh(body, name, joints, angles)}
+
+
+def _under(body):
+    """Asked once for a file. None without numpy, or when nothing lies under anything."""
+    if not hasattr(body, 'under'):
+        try: body.under = Under(body)
+        except ImportError: body.under = None
+    return body.under
 
 
 # --- the flesh ----------------------------------------------------------------------------------------------------------------------
@@ -490,8 +530,10 @@ def told(r, meant=(), limits=None):
         fine = False; lines.append('  LOOK not looked at, for the file has no faces that belong to one of both: ' + ', '.join(r['blind']) + '. This is not an "ok"')
     for f in r['faults']:
         why = excused(f, meant); fine &= bool(why)
+        if 'shows' in f: lines.append(f"  {'--  ' if why else 'LOOK'} {f['what']} comes {f['deep'] * 1000:.0f} mm out through {f['in']} at {f['at']:.2f} s, {f['shows']} faces of it, from {f['from']:.2f} to {f['to']:.2f} s: " + (f'meant, {why}' if why else 'take away what that piece always covers, or give both the same shares of the bones (wear.follow)')); continue
         lines.append(f"  {'--  ' if why else 'LOOK'} the {called(f['what'])} is {f['deep'] * 100:.1f} cm in the {called(f['in'])} at {f['at']:.2f} s, from {f['from']:.2f} to {f['to']:.2f} s ({f['to'] - f['from']:.2f} s)" + (f': meant, {why}' if why else ''))
     if not r['faults'] and not r['blind']: lines.append('  ok   nothing goes through the body' + ('' if r['asked'] else ': no part came near enough to another for one edge to be asked'))
+    if r.get('under', 0) is None: lines.append('  --   whether skin comes out through the clothes over it was not looked at: that needs numpy')
     for f in r['flesh']:
         lost = 1 - f['left']; why = excused({'clip': r['clip'], 'what': f['joint'], 'in': 'flesh'}, meant)
         if lost > limits['flesh']: fine &= bool(why) or lost <= limits['collapse']; lines.append(f"  {'--  ' if why else 'LOOK'} the {f['joint']} loses {lost * 100:.0f} % of its flesh, bent {f['degrees']} degrees at {f['at']:.2f} s" + (f': meant, {why}' if why else ''))

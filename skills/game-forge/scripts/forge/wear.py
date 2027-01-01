@@ -1,15 +1,17 @@
 """
-From the bench to the bones. What Blender made (dense.save), or any .glb that stands still, becomes pieces again, and what is worn follows the body it lies on:
+From the bench to the bones. What dense.py made, or any .glb that stands still, becomes pieces of the forge, and what is worn follows the body it lies on:
 
     from forge import glb, rig, wear
     bones = rig.Rig('bank.glb').fit(...); body = [...]                                # the person, in linen, as always
     coat = wear.take('out/coat.glb', 'out/pictures')                                  # its net, the way its points look, and the pictures it wears
+    coat = wear.take(few, paint.save('out/coat'))                                     # the same straight from the light pieces of dense.py
     wear.follow(coat, bones, body, never=('hand', 'head'))                            # shares of the bones, read from the flesh under it
     glb.write('out/keeper.glb', body + coat, bones, ['Idle', 'Walk', 'Lift'])
 
 By the distance to the bones alone a sleeve that hangs near the hip follows the leg, and a collar the chin. From the flesh under it cloth bends where the body
 bends; what hangs free of it goes more evenly, as cloth does.
 """
+import os
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -21,20 +23,40 @@ from .shape import Part, clamp, mul, size, sub, add
 ENDS = {'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp'}
 
 
-def take(path, pictures=None):
+def made(pieces, pictures=None, rig=None):
+    """Light pieces of dense.py as pieces of the forge. pictures: what Finish.save() or dense.plain() gave. With the rig, the shares of the bones that a piece has of its own (Piece.w) go with it, four to a corner."""
+    from . import dense
+    pics = {dense.SAME.get(k, k): str(v) for k, v in (pictures or {}).items() if v and os.path.exists(v)}; out = []
+    for p in dense._list(pieces):
+        v, n, uv, f, of = dense.corners(p); q = Part(p.name, [tuple(map(float, x)) for x in v], [tuple(map(int, t)) for t in f], '#ffffff'); q.facing_as = [tuple(map(float, x)) for x in n]; q.rough, q.metal = (1., 1.) if 'orm' in pics else (.8, 0.)
+        if uv is not None: u = [tuple(map(float, x)) for x in uv]; q.uv = [[u[i] for i in t] for t in q.f]; q.image, q.normal, q.worn = pics.get('base'), pics.get('normal'), pics.get('orm')
+        if not q.image: q.tones = ['#99908a'] * len(q.f)
+        if p.w is not None and rig is not None:
+            if p.w.shape[1] != len(rig.joints): raise SystemExit(f'wear: {p.name!r} has shares of {p.w.shape[1]} bones, and this skeleton has {len(rig.joints)}')
+            rows = []
+            for r in p.w[of]:
+                top = sorted(((int(j), float(r[j])) for j in r.nonzero()[0] if r[j] > .004), key=lambda x: -x[1])[:4]; whole = sum(x for _, x in top) or 1.; rows.append([(j, x / whole) for j, x in top] + [(0, 0.)] * (4 - len(top)))
+            rig.told[id(q)] = rows
+        out.append(q)
+    return out
+
+
+def take(path, pictures=None, rig=None):
     """
+    Light pieces of dense.py go through made(). Of a file:
     The pieces of a still .glb, one for each material of each net, with its colour, its painted light, its holes, its glass and its shine. Its pictures are written
     into the folder `pictures`, beside the file if unsaid. What hangs already from bones is not still: that is said and not guessed.
     """
-    g = Glb(path); doc, out, made = g.doc, [], {}; at = Path(pictures or Path(path).with_suffix('')); every = doc.get('textures', [])
+    if not isinstance(path, (str, Path)): return made(path, pictures, rig)
+    g = Glb(path); doc, out, seen = g.doc, [], {}; at = Path(pictures or Path(path).with_suffix('')); every = doc.get('textures', [])
 
     def picture(where):
         if not where: return None
         t = every[where['index']]; i = t.get('extensions', {}).get('EXT_texture_webp', t).get('source')
-        if i not in made:
+        if i not in seen:
             im = doc['images'][i]; at.mkdir(parents=True, exist_ok=True); name = re.sub(r'[^\w-]+', '_', im.get('name') or f'picture_{i}')
-            made[i] = at / (name + ENDS.get(im.get('mimeType'), '.png')); made[i].write_bytes(g.picture(i))
-        return str(made[i])
+            seen[i] = at / (name + ENDS.get(im.get('mimeType'), '.png')); seen[i].write_bytes(g.picture(i))
+        return str(seen[i])
 
     for node in doc.get('nodes', []):
         if 'mesh' not in node: continue

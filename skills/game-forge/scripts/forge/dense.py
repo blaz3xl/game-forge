@@ -1,17 +1,16 @@
 """
-The dense model, the light one that comes from it, and the relief that goes from the first to the second. It runs INSIDE Blender (its Python brings numpy;
-Pillow and scipy are not there) and uses of it only what is dear to write: cloth that falls, thinning, unfolding, and how open each place lies to the light.
+The dense model, the light one that comes from it, and the relief that goes from the first to the second: plain Python with numpy.
 
 Modelled light from the start, a thing is a smooth balloon: the light finds nothing on its skin. So here it is made three times over:
-  dense    with everything that is real: folds that fell, thickness, thread, cracks; hundreds of thousands of faces, and nobody counts them
+  dense    with everything that is real: folds, thickness, thread, cracks; hundreds of thousands of faces, and nobody counts them
   light    the same outline with a few hundred                                       -> light()
   baked    what the dense one has and the light one lacks, in pictures it wears      -> unfold(), bake(), save()
 
-Places are those of the forge: metres, y up, the front towards +z. Blender's own upright is never used: where it has to fall, the pull goes towards -y.
+Metres, y up, the front towards +z. What need not be a net of its own (the muscles of a back, the folds of a shirt that exists already) is told as a field of heights, and bake() takes that too.
 
-    bag = emboss(fall(sack, 'thin leather', on=[load], hold=neck).finer(2), 'leather'); dense = [bag.solid(.0025), rope(...).called('cord', 'wool')]
-    few = [light(bag, 1000), rope(..., fine=False).called('cord')]
-    unfold(few); bake(few, dense, 'out/relief'); save('out/sack.glb', few, plain('out/relief', few))
+    bag = emboss(grow(melt(.02, ball(...), limb(...)), low, high, .003, 'bag', 'leather')); cord = rope(path, .004).called('cord', 'wool')
+    few = [light(bag, 1000), rope(path, .004, fine=False).called('cord', 'wool')]
+    unfold(few); bake(few, [bag, cord], 'out/relief', heights={'bag': furrow(path, .004, .002)}); save('out/bag.glb', few, plain('out/relief'))
 """
 import json
 import math
@@ -19,14 +18,11 @@ import os
 import struct
 import time
 import zlib
+from pathlib import Path
 
 import numpy as np
 
-try:
-    import bpy
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
-except ImportError: bpy = None                    # the shapes, the matters, the pictures and the file work without it
+from . import flat, lighter, rays
 
 
 def unit(a): a = np.asarray(a, float); return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
@@ -43,16 +39,16 @@ class Piece:
     """Corners v (n, 3) and faces f (k, 4), of three or four corners (the fourth is then -1). A name, and the matter it is made of."""
     def __init__(self, name='', v=(), f=(), matter='', over=()):
         self.name, self.matter, self.over, self.uv, self.chart, self.seam = name, matter, tuple(over), None, None, None      # chart: a number for each face, seam: pairs of corners; where unfold() may cut
-        self.v = np.asarray(v, float).reshape(-1, 3); self.f = _faces(f); self.sharp = SHARP
+        self.v = np.asarray(v, float).reshape(-1, 3); self.f = _faces(f); self.sharp = SHARP; self.w = None                              # w: (corners, bones), the shares of the bones when it has them already
 
-    def copy(self): q = Piece(self.name, self.v.copy(), self.f.copy(), self.matter, self.over); q.uv, q.chart, q.seam, q.sharp = self.uv, self.chart, self.seam, self.sharp; return q
+    def copy(self): q = Piece(self.name, self.v.copy(), self.f.copy(), self.matter, self.over); q.uv, q.chart, q.seam, q.sharp, q.w = self.uv, self.chart, self.seam, self.sharp, self.w; return q
     def called(self, name, matter=None, over=None):
         """Its name, its matter, and the pieces it lies over: thread on a flap is baked into the flap."""
         self.name = name; self.matter = self.matter if matter is None else matter; self.over = self.over if over is None else tuple(over); return self
 
     def add(self, *others):
         for o in others:
-            self.sharp = max(self.sharp, o.sharp); f = o.f.copy(); f[f >= 0] += len(self.v); self.seam = o.seam if not len(self.v) else None if self.seam is None or o.seam is None else np.r_[self.seam, o.seam + len(self.v)]; self.v, self.f = np.r_[self.v, o.v], np.r_[self.f, f]
+            self.sharp = max(self.sharp, o.sharp); f = o.f.copy(); f[f >= 0] += len(self.v); self.seam = o.seam if not len(self.v) else None if self.seam is None or o.seam is None else np.r_[self.seam, o.seam + len(self.v)]; self.w = o.w if not len(self.v) else None if self.w is None or o.w is None else np.r_[self.w, o.w]; self.v, self.f = np.r_[self.v, o.v], np.r_[self.f, f]
         self.uv = self.chart = None; return self
 
     def tris(self): q = self.f[self.f[:, 3] >= 0]; return np.r_[self.f[:, :3], q[:, [0, 2, 3]]]
@@ -88,7 +84,7 @@ class Piece:
 
     def without(self, faces):
         """The same with fewer faces (a mask of those that go) and no loose corners."""
-        f = self.f[~faces]; used = np.zeros(len(self.v) + 1, bool); used[f] = True; used[-1] = False; new = np.full(len(self.v) + 1, -1); new[np.flatnonzero(used)] = np.arange(used.sum()); q = Piece(self.name, self.v[used[:-1]], new[f], self.matter, self.over); q.sharp = self.sharp
+        f = self.f[~faces]; used = np.zeros(len(self.v) + 1, bool); used[f] = True; used[-1] = False; new = np.full(len(self.v) + 1, -1); new[np.flatnonzero(used)] = np.arange(used.sum()); q = Piece(self.name, self.v[used[:-1]], new[f], self.matter, self.over); q.sharp = self.sharp; q.w = None if self.w is None else self.w[used[:-1]]
         q.uv = self.uv[~faces] if self.uv is not None else None; q.chart = self.chart[~faces] if self.chart is not None else None
         if self.seam is not None: k = new[self.seam]; q.seam = k[(k >= 0).all(1)]
         return q
@@ -105,9 +101,25 @@ class Piece:
             out.v = np.concatenate([out.v, *rows]); out.f = np.concatenate([out.f, *(np.stack([p[b], p[a], q[a], q[b]], 1) for p, q in zip(at, at[1:]))])
         return out.without(np.zeros(len(out.f), bool))
 
+    def three(self):
+        """The same with faces of three corners only."""
+        four = self.f[:, 3] >= 0
+        if four.any():
+            if self.chart is not None: self.chart = np.r_[self.chart, np.asarray(self.chart)[four]]
+            self.f = _faces(self.tris())
+        return self
+
     def finer(self, times=1):
-        """Each face in four, rounded (Blender's subdivision): a cloth of 13,000 corners twice over can carry cracks."""
-        o = _object(self); m = o.modifiers.new('s', 'SUBSURF'); m.levels = m.render_levels = times; q = _read(o, self); _drop(o); return q
+        """Each face in three or four, rounded as Catmull and Clark do it: a cloth of 13,000 corners twice over can carry cracks. Rims stay on their own curve."""
+        q = self
+        for _ in range(times):
+            v, f = q.v, q.f; n, m = len(v), len(f); four = f[:, 3] >= 0; k = np.where(four, 4, 3); pad = np.where(f >= 0, f, 0); mid = (v[pad] * (f >= 0)[..., None]).sum(1) / k[:, None]; who = np.repeat(np.arange(m), 4).reshape(m, 4); nxt = np.where(four[:, None], np.roll(pad, -1, 1), np.stack([f[:, 1], f[:, 2], f[:, 0], f[:, 0]], 1)); on = f >= 0
+            a, b, w = pad[on], nxt[on], who[on]; key = np.minimum(a, b) * n + np.maximum(a, b); e, at, c = np.unique(key, return_inverse=True, return_counts=True); at = at.ravel(); i, j = e // n, e % n; half = (v[i] + v[j]) / 2; rim = c == 1; edge = np.where((c == 2)[:, None], (half + _sum(at, mid[w], len(e)) / c[:, None]) / 2, half)
+            val = np.maximum(np.bincount(np.r_[i, j], minlength=n), 1)[:, None]; faces = np.maximum(np.bincount(a, minlength=n), 1)[:, None]; F = _sum(a, mid[w], n) / faces; R = (_sum(i, half, n) + _sum(j, half, n)) / val; new = (F + 2 * R + (val - 3) * v) / val; on_rim = np.bincount(np.r_[i[rim], j[rim]], minlength=n); o = on_rim > 0; r_ = (_sum(i[rim], half[rim], n) + _sum(j[rim], half[rim], n)) / np.maximum(on_rim, 1)[:, None]; new[o] = np.where((on_rim == 2)[o, None], (r_[o] + v[o]) / 2, v[o])
+            E = np.full((m, 4), -1); E[on] = n + at; last = np.where(four, 3, 2); before = np.where(np.arange(4) == 0, E[np.arange(m), last][:, None], np.roll(E, 1, 1)); o = Piece(q.name, np.r_[new, edge, mid], np.stack([pad[on], E[on], n + len(e) + w, before[on]], 1), q.matter, q.over); o.sharp = q.sharp
+            if q.w is not None: o.w = np.r_[q.w, (q.w[i] + q.w[j]) / 2, _sum(np.repeat(np.arange(m), 4)[on.ravel()], q.w[a], m) / k[:, None]]
+            q = o
+        return q
 
 
 def _faces(f):
@@ -258,14 +270,14 @@ def cross_stitch(grid, out, thick=.0006, gap=.0055, seed=0):
 
 class Skin:
     """The surface of a finished piece, to lay things on it."""
-    def __init__(self, piece): self.t = piece.tris(); self.v = piece.v; self.tree = BVHTree.FromPolygons(self.v.tolist(), self.t.tolist())
-    def hit(self, a, way): q, n, _, _ = self.tree.ray_cast(Vector(a), Vector(unit(way))); return None if q is None else (np.array(q), np.array(n) * (1 if np.dot(n, way) < 0 else -1))
-    def near(self, a): q, n, _, _ = self.tree.find_nearest(Vector(a)); return np.array(q), np.array(n)
+    def __init__(self, piece): self.t = piece.tris(); self.v = piece.v; self.tree = rays.Tree(self.v, self.t); a = self.v[self.t]; self.n = unit(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]))
+    def hit(self, a, way): way = unit(way); d, k = self.tree.hit(a, way); return None if k[0] < 0 else (np.asarray(a, float) + way * d[0], self.n[k[0]] * (1 if self.n[k[0]] @ way < 0 else -1))
+    def near(self, a): q, k, _ = self.tree.nearest(a); return q[0], self.n[k[0]]
     def front(self, x, y, far=9.): return self.hit((x, y, far), (0, 0, -1))
     def back(self, x, y, far=9.): return self.hit((x, y, -far), (0, 0, 1))
     def lay(self, path, off=0.):
         """A path laid on it, `off` metres outside, and the outward directions there."""
-        q = [self.near(p) for p in np.asarray(path, float)]; return np.array([a + n * off for a, n in q]), np.array([n for _, n in q])
+        q, k, _ = self.tree.nearest(path); return q + self.n[k] * off, self.n[k]
 
 
 def patch(skin, at, across, wide, high, n=40, off=.0012, ragged=.0012, seed=0):
@@ -275,7 +287,7 @@ def patch(skin, at, across, wide, high, n=40, off=.0012, ragged=.0012, seed=0):
     for _ in range(3): d[1:-1, 1:-1] = unit(d[:-2, 1:-1] + d[2:, 1:-1] + d[1:-1, :-2] + d[1:-1, 2:] + d[1:-1, 1:-1])
     return g, d
 def pressed(grid, along=40, deeper=0., across=10, where=1.):
-    """A cloth that has fallen, as a grid (rows from below upwards, columns round it, 3): creases that run ACROSS are ironed out, folds that run from above to below stay, and are made `deeper` times
+    """A cloth as a grid (rows from below upwards, columns round it, 3): creases that run ACROSS are ironed out, folds that run from above to below stay, and are made `deeper` times
     deeper. For the belt that a load leaves round a sack. where: how much of it each row takes (0 to 1). Ask swaps or your eyes afterwards: folds made much deeper touch each other."""
     g = np.asarray(grid, float); w = np.broadcast_to(np.asarray(where, float).reshape(-1, 1, 1) if np.ndim(where) else where, (len(g), 1, 1)); out = g + (np.stack([soft(g[:, j], along) for j in range(g.shape[1])], 1) - g) * w
     return out + (out - np.stack([soft(r, across, True) for r in out])) * deeper * w
@@ -285,7 +297,7 @@ def rim_of(grid): g = np.asarray(grid); return np.concatenate([g[0], g[1:, -1], 
 
 
 def dangle(path, on=(), r=.002, heavy=1., steps=260):
-    """A cord that hangs from its first place and lies on what is below (on: Skins). For one cord this is quicker than Blender's cloth."""
+    """A cord that hangs from its first place and lies on what is below (on: Skins). One cord, a strap, a chain; cloth is not let fall here, it is shaped from its sheet."""
     p = np.array(path, float); q = p.copy(); l = np.linalg.norm(np.diff(p, axis=0), axis=1)
     for _ in range(steps):
         v = (p - q) * .97; q = p.copy(); p[1:] += v[1:] - [0, 6e-6 * heavy, 0]
@@ -294,9 +306,7 @@ def dangle(path, on=(), r=.002, heavy=1., steps=260):
                 i = np.arange(o, len(p) - 1, 2); d = p[i + 1] - p[i]; k = np.linalg.norm(d, axis=1); w = np.where(i == 0, 1., .5); e = d * ((k - l[i]) / np.maximum(k, 1e-9))[:, None]; p[i] += e * (1 - w)[:, None]; p[i + 1] -= e * w[:, None]
             p[1:-1] += ((p[:-2] + p[2:]) / 2 - p[1:-1]) * .08
         for s in on:
-            for i in range(1, len(p)):
-                a, n, _, far = s.tree.find_nearest(Vector(p[i]), .05)
-                if a is not None and (Vector(p[i]) - a).dot(n) < r: p[i] += np.array(n) * (r - (Vector(p[i]) - a).dot(n)); q[i] = q[i] * .3 + p[i] * .7
+            a, k, _ = s.tree.nearest(p[1:], .05); n = s.n[k]; h = ((p[1:] - a) * n).sum(1); i = np.flatnonzero((k >= 0) & (h < r)); p[i + 1] += n[i] * (r - h[i])[:, None]; q[i + 1] = q[i + 1] * .3 + p[i + 1] * .7
     return p
 
 
@@ -320,14 +330,92 @@ def melt(k, *fields):
 
 
 def grow(field, low, high, cell=.004, name='', matter=''):
-    """The skin of a field inside a box, as an even net of four-cornered faces `cell` metres wide. Blender brings openvdb, which makes it."""
-    import openvdb
+    """The skin of a field inside a box, as an even net of four-cornered faces `cell` metres wide: one corner in each cell that the skin goes through."""
     low, high = np.asarray(low, float), np.asarray(high, float); n = np.ceil((high - low) / cell).astype(int) + 1; ax = [low[k] + np.arange(n[k]) * cell for k in range(3)]; d = np.empty(n, np.float32)
     for i, x in enumerate(ax[0]): y, z = np.meshgrid(ax[1], ax[2], indexing='ij'); d[i] = field(np.stack([np.full(y.size, x), y.ravel(), z.ravel()], 1)).reshape(n[1], n[2])
     if min(d[[0, -1]].min(), d[:, [0, -1]].min(), d[:, :, [0, -1]].min()) < 0: print('  LOOK grow: the shape goes out of its box and is cut there')
-    g = openvdb.FloatGrid(float(4 * cell)); g.copyFromArray(np.clip(d, -4 * cell, 4 * cell)); v, f = g.convertToQuads(0.)
-    if not len(f): raise SystemExit('grow: there is nothing in that box')
-    return Piece(name, v * cell + low, f.astype(np.int64), matter)
+    s = d < 0; box = [slice(None, -1), slice(1, None)]; many = np.zeros(n - 1, np.int8); corner = [(a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)]
+    for a, b, c in corner: many += s[box[a], box[b], box[c]]
+    at = np.argwhere((many > 0) & (many < 8))
+    if not len(at): raise SystemExit('grow: there is nothing in that box')
+    who = np.full(n - 1, -1, np.int32); who[tuple(at.T)] = np.arange(len(at)); value = np.stack([d[tuple((at + c).T)] for c in corner], 1).astype(float); place, hits = np.zeros((len(at), 3)), np.zeros(len(at))
+    for i, p in enumerate(corner):
+        for j, q in enumerate(corner):
+            if i < j and sum(a != b for a, b in zip(p, q)) == 1: a, b = value[:, i], value[:, j]; m = (a < 0) != (b < 0); t = a[m] / (a[m] - b[m]); place[m] += np.array(p) + (np.array(q) - p) * t[:, None]; hits[m] += 1
+    v = low + (at + place / hits[:, None]) * cell; faces = []
+    for k in range(3):                                           # each edge of the grid that the skin crosses is the middle of a face
+        u, w = (k + 1) % 3, (k + 2) % 3; lo, hi = ([slice(1, -1)] * 3 for _ in range(2)); lo[k], hi[k] = slice(None, -1), slice(1, None); a, b = s[tuple(lo)], s[tuple(hi)]; e = np.argwhere(a != b); inside = a[tuple(e.T)]; e[:, u] += 1; e[:, w] += 1; q = np.zeros((len(e), 4), np.int64)
+        for j, (du, dw) in enumerate(((0, 0), (-1, 0), (-1, -1), (0, -1))): c = e.copy(); c[:, u] += du; c[:, w] += dw; q[:, j] = who[tuple(c.T)]
+        faces.append(np.where(inside[:, None], q, q[:, ::-1]))
+    f = np.concatenate(faces); return Piece(name, v, f[(f >= 0).all(1)], matter).without(np.zeros(int((f >= 0).all(1).sum()), bool))
+
+
+# ---------------------------------------------------------------- folds, muscles and seams told as heights: functions of places (n, 3) that give metres outwards
+
+def _line(p, path):
+    """How far each place is from a line of places, and how far along it (0 to 1)."""
+    q = np.asarray(path, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; best, at = np.full(len(p), np.inf), np.zeros(len(p))
+    for a, b, x, y in zip(q, q[1:], s, s[1:]): d = b - a; t = np.clip((p - a) @ d / max(d @ d, 1e-18), 0, 1); l = np.linalg.norm(p - a - t[:, None] * d, axis=1); m = l < best; best = np.where(m, l, best); at = np.where(m, (x + t * (y - x)) / max(s[-1], 1e-9), at)
+    return best, at
+
+
+def ridge(path, wide, high, fade=.25, stray=0., seed=0):
+    """A fold, a vein, a tendon: it stands `high` metres out along a path through places, `wide` metres to each side, and dies away over that share of its ends. stray: metres that it wanders."""
+    def h(p):
+        p = np.asarray(p, float); q = p if not stray else p + np.stack([noise(p, max(wide * 5, .01), 1, seed + k) for k in range(3)], 1) * stray * 1.6; d, t = _line(q, path); return high * np.exp(-(d / wide) ** 2) * (_ease(np.minimum(t, 1 - t) / fade) if fade else 1.)
+    return h
+
+
+def furrow(path, wide, deep, fade=.25, stray=0., seed=0): return ridge(path, wide, -deep, fade, stray, seed)
+def fold(path, wide, high, fade=.25, stray=0., seed=0):
+    """A fold as cloth has it: a round crest and, beside it, the two hollows from which its cloth came."""
+    def h(p): a, b = ridge(path, wide, high, fade, stray, seed)(p), ridge(path, wide * 2.2, high * .45, fade, stray, seed)(p); return a * 1.45 - b
+    return h
+
+
+def swell(at, size, high):
+    """A soft hill or, with a height below 0, a hollow. size: one radius, or three."""
+    c, r = np.asarray(at, float), np.broadcast_to(np.asarray(size, float), (3,)); return lambda p: high * np.exp(-(((np.asarray(p, float) - c) / r) ** 2).sum(1) ** 1.3)
+
+
+def flesh(a, b, at, turn, long_, wide, high, ahead=(0, 0, 1), side=(1, 0, 0), reach=None):
+    """
+    A muscle, or with a height below 0 the hollow beside it, told along a bone and round it: at: its middle from a to b (0 to 1); long_: how much of the bone it takes to each side; turn: 0 ahead, 90 outwards, -90 inwards, 180 behind; wide: degrees to
+    each side. side: which way is outwards (-1, 0, 0 on the right). It has no edge: what has an edge is read as a line drawn on the skin. reach: metres from the bone where it ends, so that an arm does not mark the chest beside it.
+    """
+    a, b = np.asarray(a, float), np.asarray(b, float); d = b - a; l = np.linalg.norm(d); d = d / l; f = np.asarray(ahead, float); o = np.asarray(side, float); o = np.array([0, 1., 0]) if abs(o @ d) > .92 else o; o = unit(o - d * (o @ d)); f = f - d * (f @ d); f = f - o * (f @ o); f = unit(f); reach = reach or .32 * l
+
+    def h(p):
+        q = np.asarray(p, float) - a; t = q @ d / l; r = q - np.outer(q @ d, d); g = (np.degrees(np.arctan2(r @ o, r @ f)) - turn + 180) % 360 - 180
+        return high * np.exp(-(((t - at) / long_) ** 2) ** 1.2 - (g / wide) ** 2) * (1 - _ease((np.linalg.norm(r, axis=1) / reach - .8) / .4))
+    return h
+
+
+def muscles(rig, much=1., back=.7):
+    """
+    A grown body's own relief out of the places of its bones: a START for the one field of heights from which relief and colour both come, soft and wide everywhere. much: 0 a smooth youth, 1 somebody who works, 1.6 a fighter. Add what the sheet has
+    (`heights(dense.muscles(rig), dense.ridge(...))`). back: less there, for ribs and back are where drawn lines are seen first: look at them without the relief, and at the relief alone.
+    """
+    from . import body
+    J = lambda role, s=None: np.asarray(body.joint(rig, role, s) if s else body.joint(rig, role), float); hips, neck = J('hips'), J('neck'); L = np.linalg.norm(neck - hips); k = much * L / .52; out = []
+    for s, w in (('l', 1.), ('r', -1.)):
+        sh, el, ha, th, kn, an = (J(r, s) for r in ('arm', 'fore', 'hand', 'thigh', 'shin', 'foot')); S = (w, 0, 0); add = lambda a, b, *how, **more: out.append(flesh(a, b, *how[:-1], how[-1] * k, side=S, **more))
+        for how in ((.12, 75, .24, 70, .0045), (.60, 0, .22, 48, .0045), (.52, 168, .24, 52, .0038), (.42, 92, .14, 26, -.0020)): add(sh, el, *how)
+        for how in ((.20, 70, .22, 55, .0036), (.25, -50, .22, 55, .0030), (.30, 150, .22, 50, .0022), (.97, 100, .04, 30, .0022)): add(el, ha, *how)
+        for how in ((.50, 0, .33, 34, .0036), (.80, -42, .13, 36, .0042), (.62, 55, .24, 38, .0032), (.40, 180, .28, 55, .0026), (.84, 180, .15, 24, -.0024)): add(th, kn, *how)
+        for how in ((0., 0, .10, 32, .0040), (.27, -145, .17, 40, .0046), (.23, 148, .14, 36, .0042), (.88, 142, .11, 24, -.0024), (.88, -142, .11, 24, -.0024), (1., 90, .04, 24, .0026), (.97, -90, .04, 24, .0026)): add(kn, an, *how)
+        up = lambda x, y, z=0.: hips + (neck - hips) * y + np.array([x * w, 0, z]) * L                                            # across and up the trunk, in shares of its length
+        front, rear = .22 * L, -.20 * L; r = lambda *x: np.array(x) * L
+        out += [swell(up(.16, .76) + [0, 0, front], r(.15, .10, .22), .0056 * k), swell(up(.15, .60) + [0, 0, front], r(.15, .085, .20), -.0016 * k), swell(up(.065, .38) + [0, 0, front], r(.055, .24, .20), .0022 * k), swell(up(.15, .36) + [0, 0, front], r(.07, .24, .20), -.0014 * k),
+                swell(up(.18, .78) + [0, 0, rear], r(.11, .09, .20), .0038 * k * back), swell(up(.065, .30) + [0, 0, rear], r(.05, .24, .20), .0034 * k * back)]
+    return heights(*out, swell(hips + (neck - hips) * .50 + [0, 0, .22 * L], np.array([.055, .36, .20]) * L, -.0018 * k), swell(hips + (neck - hips) * .48 + [0, 0, -.20 * L], np.array([.065, .42, .20]) * L, -.0030 * k * back))
+
+
+def heights(*fields, only=None):
+    """All of them together. only: a function of places that says where they hold, 0 to 1 (the front and not the back, the arm and not the chest)."""
+    def h(p):
+        out = np.sum([f(p) for f in fields], axis=0); return out if only is None else out * only(p)
+    return h
 
 
 # ---------------------------------------------------------------- what it is made of: heights in metres for many places at once
@@ -424,245 +512,211 @@ def emboss(piece, matter=None, strength=1., seed=0):
     m = matter or piece.matter; f = MATTER[m] if isinstance(m, str) else m; n = piece.normals(); h = f(piece.v, n, piece.bends(), False, seed); piece.v = piece.v + n * (h * strength)[:, None]; piece.matter = m if isinstance(m, str) else piece.matter; return piece
 
 
-# ---------------------------------------------------------------- in Blender
+# ---------------------------------------------------------------- the light one
 
-def _object(piece, name=''):
-    m = bpy.data.meshes.new(name or piece.name or 'piece'); m.vertices.add(len(piece.v)); m.vertices.foreach_set('co', piece.v.astype(np.float32).ravel()); k = (piece.f >= 0).sum(1); m.loops.add(int(k.sum())); m.loops.foreach_set('vertex_index', piece.f[piece.f >= 0].astype(np.int32))
-    m.polygons.add(len(piece.f)); m.polygons.foreach_set('loop_start', (np.cumsum(k) - k).astype(np.int32)); m.update(calc_edges=True); m.polygons.foreach_set('use_smooth', np.ones(len(piece.f), bool)); o = bpy.data.objects.new(m.name, m); bpy.context.scene.collection.objects.link(o); return o
+def _list(x): return [x] if isinstance(x, Piece) else list(x)
 
 
-def _places(o):
-    d = bpy.context.evaluated_depsgraph_get(); m = o.evaluated_get(d).data; v = np.empty(len(m.vertices) * 3, np.float32); m.vertices.foreach_get('co', v); return v.reshape(-1, 3).astype(float)
+def of(part, bones=None):
+    """A piece of a finished model (shape.Part, or what wear.take gives) as a piece here, its seams closed again, with its places in the picture and, with the rig, its shares of the bones: to make a lighter one of it, or to bake on it."""
+    v = np.array(part.v, float); _, first, back = np.unique(np.rint(v * 1e5).astype(np.int64), axis=0, return_index=True, return_inverse=True); f = back.ravel()[np.array(part.f, np.int64).reshape(-1, 3)]; p = Piece(part.name, v[first], f); p.sharp = part.crease
+    if part.uv: p.uv = np.array(part.uv, float).reshape(-1, 3, 2) * [1, -1] + [0, 1]
+    if bones is not None:
+        rows = bones.weights(part); w = np.zeros((len(v), len(bones.joints)))
+        for i, r in enumerate(rows):
+            for j, x in r: w[i, j] += x
+        p.w = w[first]
+    ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]); p.f = p.f[ok]; p.uv = p.uv[ok] if p.uv is not None else None; return p
 
 
-def _read(o, like):
-    """What an object has become after its modifiers, as a piece."""
-    d = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(d); m = e.to_mesh(); v = np.empty(len(m.vertices) * 3, np.float32); m.vertices.foreach_get('co', v); i = np.empty(len(m.loops), np.int32); m.loops.foreach_get('vertex_index', i); k = np.empty(len(m.polygons), np.int32); m.polygons.foreach_get('loop_total', k); s = np.cumsum(k) - k; e.to_mesh_clear()
-    f = np.concatenate([np.c_[i[s[k == 3]], i[s[k == 3] + 1], i[s[k == 3] + 2], np.full((k == 3).sum(), -1)]] + ([np.stack([i[s[k == 4] + q] for q in range(4)], 1)] if (k == 4).any() else []) + [_faces([i[a:a + b] for a, b in zip(s[k > 4], k[k > 4])])]); return Piece(like.name, v.reshape(-1, 3), f, like.matter, like.over)
-
-
-def _drop(*objects):
-    for o in objects: m = o.data; bpy.data.objects.remove(o, do_unlink=True); bpy.data.meshes.remove(m)
-
-
-def closed(piece, fine=6):
-    """
-    A body that cloth can fall on. An open one (a bag with its mouth open) throws the cloth out on the wrong side, so it is given the skin that shuts it
-    (its convex hull, remeshed). What is closed already comes back as it is.
-    """
-    import bmesh
-    if not len(piece.edges(once=True)): return piece
-    b = bmesh.new(); [b.verts.new(p) for p in piece.v]; bmesh.ops.convex_hull(b, input=b.verts); bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS'); m = bpy.data.meshes.new('hull'); b.to_mesh(m); b.free(); o = bpy.data.objects.new('hull', m); bpy.context.scene.collection.objects.link(o)
-    r = o.modifiers.new('r', 'REMESH'); r.mode = 'SMOOTH'; r.octree_depth = fine; q = _read(o, piece); _drop(o); return q
-
-
-def wall(at, out, size=1., thick=.1):
-    """A flat board whose face is at `at` and looks towards `out`: the back against which a bag hangs, the ground."""
-    o = unit(out); x = unit(np.cross(o, [0, 1., 0] if abs(o[1]) < .9 else [1., 0, 0])); y = np.cross(o, x); c = np.asarray(at, float); v = [c + x * a * size / 2 + y * b * size / 2 - o * d for d in (thick, 0) for b in (-1, 1) for a in (-1, 1)]; return Piece('wall', v, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (1, 3, 7, 5), (3, 2, 6, 7), (2, 0, 4, 6)])
-
-
-BIG = 10.                                  # cloth is simulated ten times larger: Blender's is made for things as large as a person
-# mass, stretch, bending. See fall() for which of them were tried.
-CLOTHS = {'linen': (.25, 40, 1.2), 'wool': (.4, 40, 6.), 'oilcloth': (.3, 45, 5.), 'thin leather': (.4, 60, 11.), 'thick leather': (.9, 60, 60.)}
-
-
-def fall(piece, cloth='oilcloth', on=(), frames=80, hold=None, to=None, comes=(), until=None, tight=None, loose=0., flat=None, sew=None, pull=1., folds=True, friction=8., quality=7):
-    """
-    Lets a sheet fall on what stands below it, and gives it back as it lies. Nothing may begin in the air that has to end draped: lay it over first, roughly; pin what is sewn or bound.
-
-    cloth   a name of CLOTHS, or (mass, stretch, bending)
-    on      the pieces it falls on; those that are open are closed first
-    comes   [(piece, (x, y, z))]: bodies that arrive from that far away while the first `until` frames run: the load that is let down into a sack
-    hold    how firmly each corner is held, 0 to 1 (an array, or {corner: share}): 1 is nailed, .3 is an edge bound with leather
-    to      where the held corners go meanwhile (places for all): a neck that is drawn together
-    tight   (array or {corner: share}, how much): bands that shrink, .08 for a strap that bites; the creases run out from them by themselves
-    loose   how much larger than its place the rest is cut: .02 to .045 gives creases
-    flat    the places of the flat pattern, when it was cut flat; sew: pairs of corners that the thread pulls together
-    folds   whether it feels itself; a flap does not need it, and is then quicker
-
-    Tried, in fact: thin leather on a sack of 30 cm (1.2 was a shirt, 25 a board, 11 leather) and thick leather on its flap; oilcloth on a pack of 28 cm. Linen and wool only as a
-    square of 36 cm that falls on a ball of 16, where all five hang differently; sew and flat on two squares of 20 cm round a ball: the free seams closed. Nothing larger than 45 cm.
-    """
-    begun = time.time(); sc = bpy.context.scene; was = sc.gravity.copy(), sc.use_gravity, sc.frame_start, sc.frame_end, sc.frame_current; mass, stretch, bend = CLOTHS[cloth] if isinstance(cloth, str) else cloth; half = until or frames // 2; n = len(piece.v); sc.frame_start, sc.frame_end = 1, frames; sc.use_gravity = True; sc.gravity = (0, -9.81 * pull, 0)
-    o = _object(piece); o.data.vertices.foreach_set('co', (piece.v * BIG).astype(np.float32).ravel()); made = [o]
-    if sew is not None: k = len(o.data.edges); o.data.edges.add(len(sew)); o.data.edges.foreach_set('vertices', np.r_[np.array([e.vertices[:] for e in o.data.edges[:k]]).ravel(), np.asarray(sew, int).ravel()].astype(np.int32))
-    def group(name, w):
-        g = o.vertex_groups.new(name=name); w = np.array([w.get(i, 0.) for i in range(n)]) if isinstance(w, dict) else np.asarray(w, float)
-        for x in np.unique(w[w > 0]): g.add([int(i) for i in np.flatnonzero(w == x)], float(x), 'REPLACE')
-        return name
-    def key(name, places): k = o.shape_key_add(name=name); k.data.foreach_set('co', (np.asarray(places) * BIG).astype(np.float32).ravel()); return k
-    if to is not None or flat is not None: o.shape_key_add(name='as it is')
-    if to is not None: k = key('to', to); k.value = 0; k.keyframe_insert('value', frame=1); k.value = 1; k.keyframe_insert('value', frame=half)
-    c = o.modifiers.new('cloth', 'CLOTH'); s = c.settings; s.quality = quality; s.mass = mass; s.tension_stiffness = s.compression_stiffness = stretch; s.shear_stiffness = stretch / 4; s.bending_stiffness = bend; s.air_damping = 1; s.tension_damping = s.compression_damping = s.shear_damping = 5; s.bending_damping = .5
-    if flat is not None: k = key('flat', flat); k.value = 0; s.rest_shape_key = k
-    if sew is not None: s.use_sewing_springs = True; s.sewing_force_max = 20
-    if hold is not None: s.vertex_group_mass = group('hold', hold); s.pin_stiffness = 10
-    if tight is not None: s.vertex_group_shrink = group('tight', tight[0]); s.shrink_max = tight[1]
-    s.shrink_min = -loose
-    q = c.collision_settings; q.use_collision = True; q.collision_quality = 4; q.distance_min = .012; q.use_self_collision = folds; q.self_distance_min = .010; q.self_friction = 5
-    for p, far in [(p, None) for p in on] + list(comes):
-        p = closed(p); w = _object(p); w.data.vertices.foreach_set('co', (p.v * BIG).astype(np.float32).ravel()); w.data.update(); made.append(w); w.modifiers.new('solid', 'COLLISION'); w.collision.thickness_outer = .012; w.collision.thickness_inner = .1; w.collision.cloth_friction = friction
-        if far is not None: w.location = [x * BIG for x in far]; w.keyframe_insert('location', frame=1); w.location = (0, 0, 0); w.keyframe_insert('location', frame=half)
-    c.point_cache.frame_start, c.point_cache.frame_end = 1, frames
-    for i in range(1, frames + 1): sc.frame_set(i)
-    out = piece.copy(); out.v = _places(o) / BIG; _drop(*made); sc.gravity, sc.use_gravity, sc.frame_start, sc.frame_end = was[:4]; sc.frame_set(was[4]); open_ = '' if sew is None else '; its seams stay open %.1f mm at the most' % (np.linalg.norm(out.v[np.asarray(sew)[:, 0]] - out.v[np.asarray(sew)[:, 1]], axis=1).max() * 1000)
-    print(f'  fall {piece.name or "sheet"}: ' + ' x '.join(f'{x * 100:.1f}' for x in out.box()) + f' cm, it was ' + ' x '.join(f'{x * 100:.1f}' for x in piece.box()) + f'; {n} corners, {frames} frames, {time.time() - begun:.0f} s{open_}', flush=True)
-    if not np.isfinite(out.v).all() or (out.box() > 2.5 * piece.box().max()).any(): print('  LOOK fall: it flew apart or fell past what should hold it')
-    return out
-
-
-def sight(piece, others=(), rays=48):
+def sight(piece, others=(), count=48):
     """From each face, what share of the directions before it is open. 0: nobody can ever see it."""
-    t = piece.tris(); a = piece.v[t]; c = a.mean(1); n = unit(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])); all_ = Piece().add(piece, *others); tree = BVHTree.FromPolygons(all_.v.tolist(), all_.tris().tolist()); i = np.arange(rays) + .5; z = i / rays; r = np.sqrt(1 - z * z); g = i * 2.39996; d = np.stack([r * np.cos(g), r * np.sin(g), z], 1)
-    x = unit(np.cross(n, np.where(np.abs(n[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); y = np.cross(n, x); out = np.array([sum(tree.ray_cast(Vector(p), Vector(q))[0] is None for q in d @ np.stack([X, Y, N])) / rays for p, X, Y, N in zip(c + n * 2e-4, x, y, n)]); three = piece.f[:, 3] < 0
+    t = piece.tris(); a = piece.v[t]; c = a.mean(1); n = unit(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])); all_ = Piece().add(piece, *_list(others)); tree = rays.Tree(all_.v, all_.tris()); i = np.arange(count) + .5; z = i / count; r = np.sqrt(1 - z * z); g = i * 2.39996; d = np.stack([r * np.cos(g), r * np.sin(g), z], 1)
+    x = unit(np.cross(n, np.where(np.abs(n[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); y = np.cross(n, x); ways = (d[None, :, :1] * x[:, None] + d[None, :, 1:2] * y[:, None] + d[None, :, 2:] * n[:, None]).reshape(-1, 3); _, k = tree.hit(np.repeat(c + n * 2e-4, count, 0), ways); out = (k < 0).reshape(-1, count).mean(1); three = piece.f[:, 3] < 0
     w = np.zeros(len(piece.f)); w[:] = out[:len(piece.f)]; w[~three] = np.maximum(w[~three], out[len(piece.f):]); return w
 
 
+def seen(piece, others=(), views=48, rows=320, margin=0.):
+    """Which faces of a piece somebody can see from anywhere, with the others in their places: a mask. It is asked of pictures taken all round, so nothing that shows in one of them is ever lost. margin: metres round what is seen that count too."""
+    all_ = Piece().add(piece, *_list(others)); t, v = all_.tris(), all_.v; k = piece.f[:, 3] >= 0; number = np.r_[np.arange(len(piece.f)), np.flatnonzero(k)]; mine = np.full(len(t), -1); n3 = len(piece.f); start = np.zeros(len(t), bool); faces = len(all_.f); four = np.flatnonzero(all_.f[:, 3] >= 0); whole = np.r_[np.arange(faces), four]; mine = np.where(whole < n3, whole, -1); out = np.zeros(n3, bool)
+    mid = (v.min(0) + v.max(0)) / 2; r = np.linalg.norm(v - mid, axis=1).max() * 1.01
+    for w in rays.around(views):
+        right, up, back = rays.eye(math.degrees(math.atan2(w[0], w[2])), math.degrees(math.asin(np.clip(w[1], -1, 1)))); q = np.stack([(v - mid) @ right, (v - mid) @ up], 1) * (rows / 2 / r) + rows / 2; who, _, _ = rays.front(q[t], ((v - mid) @ back)[t], rows, rows); got = mine[np.unique(who[who >= 0])]; out[got[got >= 0]] = True
+    l = np.linalg.norm(piece.v[piece.f[:, 0]] - piece.v[piece.f[:, 1]], axis=1).mean(); on = piece.f >= 0
+    for _ in range(2 + int(min(60, margin / max(l, 1e-9)))): c = np.zeros(len(piece.v), bool); c[piece.f[out][on[out]]] = True; out = np.where(on, c[piece.f], False).any(1)
+    return out
+
+
 def swaps(few, dense, rows=320, edge=2):
-    """Where another piece comes through: what share of each piece, seen from twelve sides, shows something else in the light ones than in the dense ones. A hole counts too: there a face is seen from behind, and only in the light one. Borders are
-    not asked: `edge` rays on each side, and a ray goes every size / rows, so what is narrower than about four of them, a cord or a hook, is not judged, and is said. Said aloud: every hole, and another piece when it fills a lump of more than 3 in a thousand."""
-    base = {d.name: d.name if any(p.name == d.name for p in few) else next((p.name for p in few if p.name in d.over), d.name) for d in dense}; names = sorted({*base.values(), *(p.name for p in few)}); v = np.concatenate([p.v for p in few]); mid = (v.min(0) + v.max(0)) / 2; r = np.linalg.norm(v - mid, axis=1).max() * 1.02; total, bad, lump = np.zeros(len(names)), np.zeros(len(names)), np.zeros(len(names), int); rays, where = [], {}
-    for group, name in ((few, lambda p: p.name), (dense, lambda p: base[p.name])): all_ = Piece().add(*group); t = all_.tris(); rays.append((BVHTree.FromPolygons(all_.v.tolist(), t.tolist()), np.concatenate([np.full(len(p.v), names.index(name(p))) for p in group])[t[:, 0]]))
+    """
+    Where another piece comes through: what share of each piece, seen from twelve sides, shows something else in the light ones than in the dense ones. A hole counts too: there a face is seen from behind, and only
+    in the light one. few, dense: lists of pieces (one alone may be given without its list). Borders are not asked: `edge` dots on each side, and a dot is size / rows, so what is narrower than about four of them,
+    a cord or a hook, is not judged, and is said. Said aloud: every hole, and another piece when it fills a lump of more than 3 in a thousand.
+    """
+    few, dense = _list(few), _list(dense); base = {d.name: d.name if any(p.name == d.name for p in few) else next((p.name for p in few if p.name in d.over), d.name) for d in dense}; names = sorted({*base.values(), *(p.name for p in few)}); v = np.concatenate([p.v for p in few]); mid = (v.min(0) + v.max(0)) / 2; r = np.linalg.norm(v - mid, axis=1).max() * 1.02
+    total, bad, lump, asked, where = np.zeros(len(names)), np.zeros(len(names)), np.zeros(len(names), int), [], {}
+    for group, name in ((few, lambda p: p.name), (dense, lambda p: base[p.name])): all_ = Piece().add(*group); t = all_.tris(); a = all_.v[t]; asked.append((all_.v, t, np.concatenate([np.full(len(p.v), names.index(name(p))) for p in group])[t[:, 0]], unit(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]))))
     for tilt in (-15, 12, 40):
         for yaw in (20, 110, 200, 290):
-            a, e = math.radians(yaw), math.radians(tilt); w_ = np.array([math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)]); x = np.array([math.cos(a), 0, -math.sin(a)]); y = np.cross(w_, x); g = np.linspace(-r, r, rows); U, V = np.meshgrid(g, g); o = (mid + w_ * r * 2 + U.ravel()[:, None] * x + V.ravel()[:, None] * y).tolist(); d = Vector(-w_); seen, turned = [], []
-            for t, who in reversed(rays): q = [t.ray_cast(p, d) for p in o]; h = [x[2] for x in q]; hit = [x[3] or 0 for x in q]; behind = np.array([x[1] is not None and x[1].dot(d) > .05 for x in q]).reshape(rows, rows); turned.append(behind); seen.append(np.array([-1 if i is None else who[i] for i in h]).reshape(rows, rows))
-            f, l = seen; hole = turned[1] & ~turned[0]; same = f >= 0
+            x, y, w_ = rays.eye(yaw, tilt); pic = []
+            for V, t, who, n in reversed(asked): q = np.stack([(V - mid) @ x, (V - mid) @ y], 1) * (rows / 2 / r) + rows / 2; k, _, deep = rays.front(q[t], ((V - mid) @ w_)[t], rows, rows); pic.append((np.where(k < 0, -1, who[k]), (k >= 0) & (n[k] @ w_ < -.05), deep))
+            (f, was, _), (l, turned, deep) = pic; hole = turned & ~was; same = f >= 0
             for s in range(1, edge + 1):
                 for ax in (0, 1): same &= (np.roll(f, s, ax) == f) & (np.roll(f, -s, ax) == f)
-            for i in range(len(names)): m = same & (f == i); w = m & (l >= 0) & ((l != i) | hole); total[i] += m.sum(); bad[i] += w.sum(); c = w & np.roll(w, 1, 0) & np.roll(w, -1, 0) & np.roll(w, 1, 1) & np.roll(w, -1, 1); lump[i] += c.sum(); [where.setdefault(i, []).append((np.array(o[j]) - w_ * hit[j], 'a face from behind: a hole' if hole.flat[j] else names[l.flat[j]])) for j in np.flatnonzero(c)]
-    out = {n: float(b / t) for n, b, t in zip(names, bad, total) if t >= 200}; thin_ = [n for n, t in zip(names, total) if t < 200]
-    print(f'  swaps, a ray every {2000 * r / rows:.1f} mm: ' + ', '.join(f'{n} {x * 100:.2f} %' for n, x in out.items()) + ' shows another piece than the dense one; ' + (', '.join(f'LOOK {n}: {k} rays of it in lumps (a hole, or something that comes through), at ' + ' '.join(f'{x:.3f}' for x in np.median([a for a, _ in where[names.index(n)]], 0)) + ': there one sees ' + ', '.join(sorted({b for _, b in where[names.index(n)]})) for n, k, t in zip(names, lump, total) if n in out and k and (k > .003 * t or any('behind' in b for _, b in where[names.index(n)]))) or 'nowhere in a lump') + (f'; too thin to be judged: {", ".join(thin_)}' if thin_ else '')); return out
+            for i in range(len(names)):
+                m = same & (f == i); w = m & (l >= 0) & ((l != i) | hole); total[i] += m.sum(); bad[i] += w.sum(); c = w & np.roll(w, 1, 0) & np.roll(w, -1, 0) & np.roll(w, 1, 1) & np.roll(w, -1, 1); lump[i] += c.sum()
+                for a, b in np.argwhere(c): where.setdefault(i, []).append((mid + x * (b - rows / 2) * 2 * r / rows + y * (a - rows / 2) * 2 * r / rows + w_ * deep[a, b], 'a face from behind: a hole' if hole[a, b] else names[l[a, b]]))
+    out = {n: float(b / t) for n, b, t in zip(names, bad, total) if t >= 200}; thin_ = [n for n, t in zip(names, total) if t < 200]; loud = []
+    for i, (n, k, t) in enumerate(zip(names, lump, total)):
+        if n in out and k and (k > .003 * t or any('behind' in b for _, b in where[i])): loud.append(f'LOOK {n}: {k} dots of it in lumps (a hole, or something that comes through), at ' + ' '.join(f'{x:.3f}' for x in np.median([a for a, _ in where[i]], 0)) + ': there one sees ' + ', '.join(sorted({b for _, b in where[i]})))
+    print(f'  swaps, a dot every {2000 * r / rows:.1f} mm: ' + ', '.join(f'{n} {x * 100:.2f} %' for n, x in out.items()) + ' shows another piece than the dense one; ' + (', '.join(loud) or 'nowhere in a lump') + (f'; too thin to be judged: {", ".join(thin_)}' if thin_ else '')); return out
 
 
-def light(piece, faces, keep=None, near=(), unseen=True, lift=0., iron=3, hide=None, even=2):
+def light(piece, faces, keep=None, near=(), unseen=False, lift=0., iron=3, hide=None, even=2):
     """
-    The same outline with few faces. Its small relief is ironed out first (iron: how often), for that goes into the picture.
-    keep    0 to 1 for each corner: where faces are to stay (a joint, a hand; not the rim of a sheet, which comes out jagged); near: the pieces round it, and with unseen=True the faces that nobody can see behind them go
+    The same outline with few faces. Its small relief is ironed out first (iron: how often), for that goes into the picture. Its places in a picture, its seams and its shares of the bones (w) stay as they were.
+    keep    0 to 1 for each corner: where faces are to stay (a joint, a hand; not the rim of a sheet, which comes out jagged)
+    unseen  True: what nobody can see from anywhere goes first, with the pieces `near` in their places. Only for what lies always as it lies now: what moves shows its inner side
     hide    a mask of corners that go in any case; lift: metres outwards, for what lies over another piece: with few faces the one below would come through
-    even    how often its corners are spread more evenly over the dense skin afterwards: a long straight piece in an outline is what the eye finds
+    even    how often its corners are spread more evenly over the dense skin afterwards: a long straight piece in an outline is what the eye finds. Not done to what has a picture already
     """
-    p = piece.copy(); w = np.zeros(len(p.v)) if keep is None else np.asarray(keep, float).copy()
-    if hide is not None: gone = np.where(p.f >= 0, np.asarray(hide)[p.f], True).all(1); q = p.v; p = p.without(gone); used = np.zeros(len(q), bool); f = piece.f[~gone]; used[f[f >= 0]] = True; w = w[used]
-    p.smooth(iron)
-    def thin(p, w, n):
-        o = _object(p); o.modifiers.new('t', 'TRIANGULATE'); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1., n / p.count)
-        if w.any():                                          # its weight says how freely a place is thinned, and then the whole does not come out as asked: so it is asked again
-            g = o.vertex_groups.new(name='thin'); q = np.rint((1 - .8 * np.clip(w, 0, 1)) * 20) / 20; [g.add([int(i) for i in np.flatnonzero(q == x)], float(x), 'REPLACE') for x in np.unique(q)]; d.vertex_group = 'thin'; low, high = 0., min(1., n / p.count)
-            for _ in range(9):
-                d.ratio = (low + high) / 2; many = _read(o, p).count
-                if abs(many - n) < n * .01: break
-                low, high = (d.ratio, high) if many < n else (low, d.ratio)
-        r = _read(o, p); _drop(o); return r
-    if unseen and p.count > faces * 6:
-        few = thin(p, w, faces * 6); s = sight(few, near) == 0
-        if s.any():                                          # what of the dense one lies nearest to a hidden face is hidden
-            tree = BVHTree.FromPolygons(few.v.tolist(), few.tris().tolist()); c = p.v[np.where(p.f >= 0, p.f, p.f[:, :1])].mean(1); gone = np.array([s[tree.find_nearest(Vector(x))[2]] for x in c]) if (few.f[:, 3] < 0).all() else np.zeros(len(c), bool); u = np.zeros(len(p.v), bool); f = p.f[~gone]; u[f[f >= 0]] = True; p = p.without(gone); w = w[u]; print(f'  light {piece.name}: {gone.mean() * 100:.0f} % of it is never seen and goes')
-    out = thin(p, w, faces); tree = BVHTree.FromPolygons(p.v.tolist(), p.tris().tolist()) if even else None; rim = np.unique(out.edges(once=True)); free = np.ones(len(out.v)); free[rim] = 0
-    for _ in range(even): n = out.normals(); d = out.near(out.v) - out.v; d -= n * (d * n).sum(1, keepdims=True); out.v = np.array([tree.find_nearest(Vector(x))[0] for x in out.v + d * .5 * free[:, None]]) * free[:, None] + out.v * (1 - free[:, None])
+    p = piece.copy(); w = np.zeros(len(p.v)) if keep is None else np.asarray(keep, float); gone = np.zeros(len(p.f), bool)
+    if hide is not None: gone |= np.where(p.f >= 0, np.asarray(hide)[p.f], True).all(1)
+    if unseen:
+        a = p.v[p.tris()]; area = np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1).sum() / 2; s = seen(p, near, margin=1.5 * math.sqrt(2 * area / max(faces, 1))); gone |= ~s
+        if (~s).any(): print(f'  light {piece.name}: {(~s).mean() * 100:.0f} % of it is never seen and goes')
+    if gone.any(): used = np.zeros(len(p.v), bool); f = p.f[~gone]; used[f[f >= 0]] = True; w = w[used]; p = p.without(gone)
+    p.three()
+    if iron: p.smooth(iron)
+    at, f, uv, was = lighter.collapse(p.v, p.f[:, :3], faces, p.uv, p.w, 1 + 24 * np.clip(w, 0, 1) ** 2, p.seam, p.chart); out = Piece(p.name, p.v[at], f, p.matter, p.over); out.sharp = p.sharp; out.uv = uv; out.w = None if p.w is None else p.w[at]; out.chart = None if p.chart is None else np.asarray(p.chart)[was]
+    if p.seam is not None: new = np.full(len(p.v), -1); new[at] = np.arange(len(at)); out.seam = _kept(p, out, new)
+    if even and uv is None:
+        tree = rays.Tree(p.v, p.tris()); free = np.ones(len(out.v)); free[np.unique(out.edges(once=True))] = 0
+        if out.seam is not None and len(out.seam): free[np.unique(out.seam)] = 0
+        for _ in range(even): n = out.normals(); d = out.near(out.v) - out.v; d -= n * (d * n).sum(1, keepdims=True); out.v = np.where(free[:, None] > 0, tree.nearest(out.v + d * .5)[0], out.v)
     return out.push(lift) if lift else out
+
+
+def _kept(p, out, new):
+    """The seam of a piece after corners of it went: from each corner that stayed along the old seam to the next one."""
+    near = {}
+    for a, b in np.asarray(p.seam).tolist(): near.setdefault(a, set()).add(b); near.setdefault(b, set()).add(a)
+    have = {tuple(e) for e in np.sort(out.edges(), 1).tolist()}; got = set()
+    for a in near:
+        if new[a] < 0: continue
+        for b in near[a]:
+            last, now = a, b
+            for _ in range(len(near)):
+                if new[now] >= 0 or len(near[now]) != 2: break
+                last, now = now, next(x for x in near[now] if x != last)
+            e = tuple(sorted((int(new[a]), int(new[now]))))
+            if new[now] >= 0 and e in have: got.add(e)
+    return np.array(sorted(got), np.int64).reshape(-1, 2)
 
 
 # ---------------------------------------------------------------- one sheet for all, and what is baked on it
 
 def corner_normals(piece, sharp=None):
     """For each corner of each triangle: the direction of the light there, smooth over what is round, broken at edges."""
-    t = piece.tris(); a = piece.v[t]; raw = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); n = unit(raw); at = t.ravel(); face = np.repeat(np.arange(len(t)), 3); o = np.argsort(at, kind='stable'); s = np.searchsorted(at[o], np.arange(len(piece.v) + 1)); out = np.zeros((len(at), 3)); least = math.cos(math.radians(sharp or piece.sharp))
-    for v in range(len(piece.v)): i = o[s[v]:s[v + 1]]; f = face[i]; out[i] = ((n[f] @ n[f].T >= least)[..., None] * raw[f][None]).sum(1)
+    t = piece.tris(); a = piece.v[t]; raw = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); n = unit(raw); at = t.ravel(); face = np.repeat(np.arange(len(t)), 3); o = np.argsort(at, kind='stable'); many = np.bincount(at, minlength=len(piece.v)); first = np.cumsum(many) - many; least = math.cos(math.radians(sharp or piece.sharp)); out = np.zeros((len(at), 3))
+    for i in range(0, len(at), 400_000):                          # every corner asks the faces round its place whether they go on smoothly from its own
+        mine = np.arange(i, min(len(at), i + 400_000)); m = many[at[mine]]; who = np.repeat(mine, m); k = np.arange(m.sum()) - np.repeat(np.cumsum(m) - m, m) + np.repeat(first[at[mine]], m); g = face[o[k]]; ok = (n[g] * n[face[who]]).sum(1) >= least; out[mine] = _sum(who[ok] - i, raw[g[ok]], len(mine))
     return unit(out).reshape(-1, 3, 3)
 
 
-def _alone(objects):
-    bpy.context.view_layer.update()
-    for o in bpy.context.view_layer.objects:
-        if o: o.select_set(False)
-    for o in objects: o.select_set(True)
-    bpy.context.view_layer.objects.active = objects[0]
-
-
-def unfold(pieces, size=1024, gap=4, share=None):
+def unfold(pieces, size=1024, gap=4, share=None, hidden=None):
     """
-    Lays the light pieces flat, all in one sheet, each with as many dots as it is large (share: {name: 2.} for more of them). A piece is cut where its chart changes, at its
-    seams and its sharp edges; one that has neither is cut by Blender as it can. uv: for each corner of each triangle, from 0 to 1, v upwards.
+    Lays the light pieces flat, all in one sheet, each with as many dots as it is large (share: {name: 2.} for more of them). A piece is cut where its chart changes, at its seams and at its sharp edges; what
+    is still closed, folds over itself or would stretch is cut again by itself, where it turns most and, with hidden=True, rather where nobody looks. Its own seams are better: flat.route() finds the line between
+    two or three places that you name. uv: for each corner of each triangle, from 0 to 1, v upwards.
     """
-    share = share or {}; objects = []; ops = bpy.ops
+    pieces = _list(pieces); share = share or {}; laid, whose = [], []
     for p in pieces:
-        if (p.f[:, 3] >= 0).any(): f = p.f; four = f[:, 3] >= 0; p.chart = None if p.chart is None else np.r_[p.chart, p.chart[four]]; p.f = _faces(p.tris())
-        o = _object(p); objects.append(o); m = o.data; m.uv_layers.new(name='uv'); _alone([o])
-        if p.chart is not None or p.seam is not None:
-            key = lambda e: np.sort(e, 1) @ np.array([len(p.v), 1]); i = np.empty(len(m.edges) * 2, np.int32); m.edges.foreach_get('vertices', i); mine = key(i.reshape(-1, 2)); t = p.f[:, :3]; e = key(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])); f = np.tile(np.arange(len(t)), 3); k = np.argsort(e, kind='stable'); a = p.v[t]; n = unit(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])); cut_ = []
-            two = np.flatnonzero(e[k][1:] == e[k][:-1]); A, B = f[k[two]], f[k[two + 1]]; cut_.append(e[k[two]][(n[A] * n[B]).sum(1) < math.cos(math.radians(p.sharp))])
-            if p.chart is not None: cut_.append(e[k[two]][np.asarray(p.chart)[A] != np.asarray(p.chart)[B]])
-            if p.seam is not None and len(p.seam): cut_.append(key(p.seam))
-            m.edges.foreach_set('use_seam', np.isin(mine, np.concatenate(cut_))); ops.object.mode_set(mode='EDIT'); ops.mesh.select_all(action='SELECT'); ops.uv.unwrap(method='ANGLE_BASED', margin=.001)
-        else: ops.object.mode_set(mode='EDIT'); ops.mesh.select_all(action='SELECT'); ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.001)
-        ops.object.mode_set(mode='OBJECT')
-    def read(o): u = np.empty(len(o.data.loops) * 2, np.float32); o.data.uv_layers[0].data.foreach_get('uv', u); return u.reshape(-1, 3, 2).astype(float)
-    _alone(objects); ops.object.mode_set(mode='EDIT'); ops.mesh.select_all(action='SELECT'); ops.uv.select_all(action='SELECT'); ops.uv.average_islands_scale(); ops.object.mode_set(mode='OBJECT')
-    for p, o in zip(pieces, objects):
-        if p.name in share: o.data.uv_layers[0].data.foreach_set('uv', (read(o) * share[p.name]).astype(np.float32).ravel())
-    ops.object.mode_set(mode='EDIT'); ops.uv.select_all(action='SELECT'); ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=gap / size, shape_method='CONCAVE'); ops.object.mode_set(mode='OBJECT')
-    used = real = 0.
-    for p, o in zip(pieces, objects): p.uv = read(o); a = p.uv; b = p.v[p.f[:, :3]]; used += np.abs(np.cross(np.c_[a[:, 1] - a[:, 0], np.zeros(len(a))], np.c_[a[:, 2] - a[:, 0], np.zeros(len(a))])[:, 2]).sum() / 2; real += np.linalg.norm(np.cross(b[:, 1] - b[:, 0], b[:, 2] - b[:, 0]), axis=1).sum() / 2
-    _drop(*objects); print(f'  unfold: {used * 100:.0f} % of the sheet is used, {math.sqrt(used / real) * size / 1000:.2f} dots a millimetre'); return pieces
+        p.three(); t = p.f[:, :3]; a = p.v[t]; n = unit(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])); A, B, i, j = flat.beside(t, len(p.v)); cut_ = [np.zeros((0, 2), np.int64)]; m = (n[A] * n[B]).sum(1) < math.cos(math.radians(p.sharp)); cut_.append(np.stack([i[m], j[m]], 1))
+        if p.chart is not None: m = np.asarray(p.chart)[A] != np.asarray(p.chart)[B]; cut_.append(np.stack([i[m], j[m]], 1))
+        if p.seam is not None and len(p.seam): cut_.append(np.asarray(p.seam))
+        dark = None if not hidden else 1 - np.clip(sight(p, [q for q in pieces if q is not p]) * 1.5, 0, 1); got = flat.charts(p.v, t, np.concatenate(cut_), dark); k = share.get(p.name, 1.); laid += [u * k for _, u in got]; whose += [(p, f) for f, _ in got]; p.uv = np.zeros((len(t), 3, 2))
+    placed, scale = flat.pack(laid, size, gap); used = real = 0.
+    for (p, f), u in zip(whose, placed): p.uv[f] = u
+    for p in pieces: a, b = p.uv, p.v[p.f[:, :3]]; e, g = a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]; used += np.abs(e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]).sum() / 2; real += np.linalg.norm(np.cross(b[:, 1] - b[:, 0], b[:, 2] - b[:, 0]), axis=1).sum() / 2
+    print(f'  unfold: {len(laid)} charts, {used * 100:.0f} % of the sheet is used, {math.sqrt(used / real) * size / 1000:.2f} dots a millimetre'); return pieces
 
 
 def _tangents(p, normals):
-    """The directions in which u and v grow, as every engine works them out (Blender's are those of the standard, mikktspace)."""
-    o = _object(p); m = o.data; l = m.uv_layers.new(name='uv'); l.data.foreach_set('uv', p.uv.astype(np.float32).ravel()); m.normals_split_custom_set(normals.reshape(-1, 3).tolist()); m.calc_tangents(uvmap='uv'); t = np.empty(len(m.loops) * 3, np.float32); m.loops.foreach_get('tangent', t); s = np.empty(len(m.loops), np.float32); m.loops.foreach_get('bitangent_sign', s); t = t.reshape(-1, 3, 3).astype(float); _drop(o)
-    return t, np.cross(normals, t) * s.reshape(-1, 3, 1)
+    """
+    The directions in which u and v grow, at each corner of each triangle, as the file's standard says that every reader works them out (mikktspace): the face's own, brought square to the corner's
+    direction of the light, and shared by the corners that have the same place, light, picture and hand.
+    """
+    t = p.f[:, :3]; a, u = p.v[t], p.uv; e, f = a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]; g, h = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; det = g[:, 0] * h[:, 1] - g[:, 1] * h[:, 0]; hand = np.where(det < 0, -1., 1.); T = unit((e * h[:, 1:] - f * g[:, 1:]) * hand[:, None]); T = np.repeat(T[:, None], 3, 1); T = unit(T - normals * (T * normals).sum(-1, keepdims=True))
+    way = [unit(a[:, (k + 1) % 3] - a[:, k]) for k in range(3)]; angle = np.stack([np.arccos(np.clip(-(way[k] * way[(k + 2) % 3]).sum(1), -1, 1)) for k in range(3)], 1)
+    key = np.concatenate([t.reshape(-1, 1), np.rint(normals.reshape(-1, 3) * 2048), np.rint(u.reshape(-1, 2) * 65536), np.repeat(hand, 3)[:, None]], 1).astype(np.int64); _, back = np.unique(key, axis=0, return_inverse=True); back = back.ravel(); all_ = _sum(back, T.reshape(-1, 3) * angle.reshape(-1, 1), back.max() + 1)[back].reshape(-1, 3, 3); T = unit(all_ - normals * (all_ * normals).sum(-1, keepdims=True)); return T, np.cross(normals, T) * hand[:, None, None]
 
 
-def openness(pieces, reach=.05, rays=32):
-    """How open each corner of each piece lies to the light, 0 to 1, with all of them in their places (Blender's Cycles, on the corners)."""
-    sc = bpy.context.scene; hidden = [(o, o.hide_render) for o in sc.objects]; [setattr(o, 'hide_render', True) for o, _ in hidden]; objects = [_object(p) for p in pieces]; was = sc.render.engine, sc.world; sc.render.engine = 'CYCLES'; sc.cycles.samples = rays; sc.world = w = bpy.data.worlds.new('air'); w.light_settings.distance = reach; stuff = bpy.data.materials.new('clay')
-    for o in objects: o.data.materials.append(stuff); o.data.color_attributes.new('open', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color_index = 0
-    _alone(objects); bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); out = []
-    for p, o in zip(pieces, objects): c = np.empty(len(p.v) * 4, np.float32); o.data.color_attributes['open'].data.foreach_get('color', c); out.append(np.clip(p.near(c.reshape(-1, 4)[:, 0]) * .5 + c.reshape(-1, 4)[:, 0] * .5, 0, 1))
-    _drop(*objects); bpy.data.materials.remove(stuff); sc.render.engine, sc.world = was; bpy.data.worlds.remove(w); [setattr(o, 'hide_render', h) for o, h in hidden]; return out
+def openness(pieces, reach=.05, ways=48, at=None):
+    """
+    How open each corner of each piece lies to the light, 0 to 1, with all of them in their places: what stands over it within `reach` metres, from `ways` sides. at: other places instead, [(places, outward directions)].
+    The skin is strewn with points; for each side they are put in columns, and each place asks whether the next point over it in its column is near.
+    """
+    pieces = _list(pieces); ask = at or [(p.v, p.normals()) for p in pieces]; P, N = np.concatenate([a for a, _ in ask]), np.concatenate([n for _, n in ask]); all_ = Piece().add(*pieces); t = all_.tris(); a = all_.v[t]; e = np.linalg.norm(a - np.roll(a, 1, 1), axis=2).max(1); cell = float(np.clip(np.median(e), reach / 40, reach / 6)); S = [all_.v]
+    for k in np.unique(np.minimum(np.ceil(e / cell), 400).astype(int)):                 # large faces get points of their own, one for each cell
+        m = np.minimum(np.ceil(e / cell), 400).astype(int) == k; i, j = (x.ravel() for x in np.meshgrid(np.arange(k), np.arange(k))); ok = i + j < k; s = np.stack([i[ok] + 1 / 3, j[ok] + 1 / 3], 1) / k; S.append((a[m][:, None, 0] + s[None, :, :1] * (a[m][:, None, 1] - a[m][:, None, 0]) + s[None, :, 1:] * (a[m][:, None, 2] - a[m][:, None, 0])).reshape(-1, 3))
+    S = np.concatenate(S).astype(np.float32); low = np.minimum(S.min(0), P.min(0)) - cell; total, got = np.zeros(len(P)), np.zeros(len(P))
+    for d in rays.around(ways):
+        c = N @ d; m = np.flatnonzero(c > .15)
+        if not len(m): continue
+        x = unit(np.cross(d, [0, 1., 0] if abs(d[1]) < .9 else [1., 0, 0])); y = np.cross(d, x); column = lambda q: np.floor((q - low) @ np.stack([x, y], 1) / cell).astype(np.int64) @ np.array([1 << 21, 1]); deep = 4 * (np.linalg.norm(S.max(0) - low) + reach); key = column(S) * deep + (S - low) @ d; key.sort()
+        q = P[m]; k = column(q) * deep + (q - low) @ d; up = cell * (1.2 + np.sqrt(1 - np.minimum(c[m], 1) ** 2) / c[m]) + 1e-4; i = np.searchsorted(key, k + up); near = (i < len(key)) & (key[np.minimum(i, len(key) - 1)] < k + np.maximum(reach, up)); total[m] += c[m]; got[m] += c[m] * ~near
+    out = np.split(np.clip(got / np.maximum(total, 1e-9), 0, 1), np.cumsum([len(a) for a, _ in ask])[:-1]); return out if at else [np.clip(p.near(o) * .5 + o * .5, 0, 1) for p, o in zip(pieces, out)]
 
 
-def _spots(uv, size):
-    """Which triangle each dot of the sheet belongs to (-1: none), and its three shares."""
-    who = np.full((size, size), -1, np.int32); w = np.zeros((size, size, 3)); q = uv * size - .5
-    for i, (a, b, c) in enumerate(q):
-        x0, y0 = np.maximum(np.floor(np.min([a, b, c], 0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(np.max([a, b, c], 0)).astype(int), size - 1); d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-        if abs(d) < 1e-9 or x1 < x0 or y1 < y0: continue
-        x, y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); u = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / d; v = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / d; s = np.stack([1 - u - v, u, v], -1); ok = s.min(-1) > -1e-6; who[y[ok], x[ok]] = i; w[y[ok], x[ok]] = s[ok]
-    return who, w
+def _told(o, T, B, N):
+    """A direction in the axes of the picture, so that a reader who adds those axes up gets it back: between two corners they are not quite square to each other."""
+    d = (T * np.cross(B, N)).sum(1); d = np.where(np.abs(d) < .05, 1., d); l = np.stack([(o * np.cross(B, N)).sum(1) / d, (o * np.cross(N, T)).sum(1) / d, (o * np.cross(T, B)).sum(1) / d], 1); l[:, 2] = np.maximum(l[:, 2], .02); return unit(l)
 
 
-def bake(pieces, dense, out, size=1024, reach=.008, air=.05, grain=0., fill=8, seed=0):
+def _share(what, name, *at):
+    """What a word of bake() says for a piece: a function of places for all, or {name: function}."""
+    f = what.get(name) if isinstance(what, dict) else what; return None if f is None else f(*at)
+
+
+def bake(pieces, dense, out, size=1024, reach=.008, air=.05, grain=0., fill=8, seed=0, heights=None, bare=None):
     """
     What the dense pieces have, seen from the light ones, written in the folder `out`. Each light piece looks only at the dense one of its name and at those that are `over` it
     (thread, a tear, a patch); how open a place is to the light is asked of all of them together. reach: how far, in metres, the dense skin may lie from the light one.
+    heights: {name: a function of places (n, 3) that gives metres outwards}, or one function for all: relief that no net carries. A piece that has heights needs no dense one.
+    bare: the same, 0 to 1: where there is NO relief (the neck that has to meet a painted head, a border that two pieces share): there the light one's own skin stays.
+    dense: None when there is none at all: the pictures of a thing that is smooth, for finish.py and over.py to paint on.
     grain: the finest relief of each matter, which no net can carry, added here dot by dot. 0 when finish.py paints it, for that brings its own; 1 to judge the relief by itself.
 
-    place.npy (size, size, 3) metres; way.npy the outward direction there; lean.npy the same, seen from the skin of the light piece (-1 to 1, as relief pictures want it);
+    place.npy (size, size, 3) metres; way.npy the outward direction there; lean.npy the same, seen from the skin of the light piece, in the axes of the picture (-1 to 1, as relief pictures want it);
     shade.npy 0 to 1, 1 open; piece.npy 0 nothing, else its number in pieces.json: the light pieces first, then the dense ones that lie over them, so that a patch has a tone of its own.
     Row 0 is the lowest. `fill` dots beyond each border are filled.
     """
-    begun = time.time(); os.makedirs(out, exist_ok=True); open_ = openness(dense, air); place, way, lean = (np.zeros((size, size, 3), np.float32) for _ in range(3)); shade = np.ones((size, size), np.float32); number = np.zeros((size, size), np.int16); told = {}; lost = many = 0; above = [d for d in dense if d.over and not any(d.name == p.name for p in pieces)]
+    pieces, dense = _list(pieces), _list(dense or ()); begun = time.time(); os.makedirs(out, exist_ok=True); place, way, lean = (np.zeros((size, size, 3), np.float32) for _ in range(3)); shade = np.ones((size, size), np.float32); number = np.zeros((size, size), np.int16); told = {}; lost = many = 0; above = [d for d in dense if d.over and not any(d.name == p.name for p in pieces)]
+    told_of = lambda p: any(d.name == p.name for d in dense); all_in = dense + [p for p in pieces if not told_of(p)]; open_ = openness(all_in, air)
     for k, p in enumerate(pieces, 1):
-        mine = [(d, a) for d, a in zip(dense, open_) if d.name == p.name or p.name in d.over]; told[str(k)] = {'name': p.name, 'matter': p.matter or next((d.matter for d, _ in mine if d.name == p.name), '')}
-        if not mine: raise SystemExit(f'bake: no dense piece is called {p.name!r}, nor lies over it; there are: ' + ', '.join(d.name for d in dense))
-        all_ = Piece().add(*(d for d, _ in mine)); t = all_.tris(); N = np.concatenate([d.normals() for d, _ in mine]); S = np.concatenate([a for _, a in mine]); which = np.concatenate([np.full(len(d.v), i) for i, (d, _) in enumerate(mine)]); tree = BVHTree.FromPolygons(all_.v.tolist(), t.tolist())
-        who, w = _spots(p.uv, size); y, x = np.nonzero(who >= 0); f = who[y, x]; w = w[y, x]; corner = p.f[f, :3]; mix = lambda a: (a * w[..., None]).sum(1); q = mix(p.v[corner]); cage = unit(mix(p.normals()[corner])); n3 = corner_normals(p); t3, b3 = _tangents(p, n3); n, tx, bx = unit(mix(n3[f])), mix(t3[f]), mix(b3[f])
-        hit = np.full(len(q), -1); spot = q.copy(); a, d = (q + cage * reach).tolist(), (-cage).tolist(); far = reach * 2.2; cast, nearest = tree.ray_cast, tree.find_nearest
-        for i in range(len(a)):
-            r = cast(a[i], d[i], far)
-            if r[0] is None: r = nearest(q[i].tolist()); lost += 1
-            spot[i] = r[0]; hit[i] = r[2]
-        many += len(a); c = t[hit]; A, B, C = all_.v[c[:, 0]], all_.v[c[:, 1]], all_.v[c[:, 2]]; area = np.cross(B - A, C - A); l = np.maximum((area * area).sum(1), 1e-24); u = (np.cross(C - B, spot - B) * area).sum(1) / l; v = (np.cross(A - C, spot - C) * area).sum(1) / l; s = np.clip(np.stack([u, v, 1 - u - v], 1), 0, 1); s /= s.sum(1, keepdims=True)
-        o = unit((N[c] * s[..., None]).sum(1)); o = np.where((o * n).sum(1, keepdims=True) < -.2, -o, o)
+        if p.uv is None: raise SystemExit(f'bake: {p.name!r} has no place in the picture yet: unfold() first')
+        mine = [(d, a) for d, a in zip(all_in, open_) if d is p or d.name == p.name or p.name in d.over]; has = told_of(p); told[str(k)] = {'name': p.name, 'matter': p.matter or next((d.matter for d, _ in mine if d.name == p.name), '')}; p.three()
+        if dense and not has and heights is None: raise SystemExit(f'bake: no dense piece is called {p.name!r}, and it has no heights; there are: ' + ', '.join(d.name for d in dense))
+        f, y, x, w = _spots(p.uv, size); corner = p.f[f, :3]; mix = lambda a: (a * w[..., None]).sum(1); q = mix(p.v[corner]); cage = unit(mix(p.normals()[corner])); n3 = corner_normals(p); t3, b3 = _tangents(p, n3); n, tx, bx = unit(mix(n3[f])), mix(t3[f]), mix(b3[f]); dot_ = math.sqrt(np.linalg.norm(np.cross(*(p.v[p.f[:, j]] - p.v[p.f[:, 0]] for j in (1, 2))), axis=1).sum() / 2 / max(1, len(q))); many += len(q)
+        if has or len(mine) > 1:
+            all_ = Piece().add(*(d for d, _ in mine)); t = all_.tris(); N = np.concatenate([n_ if d is not p else d.normals() for d, _ in mine for n_ in (d.normals(),)]); S = np.concatenate([a for _, a in mine]); which = np.concatenate([np.full(len(d.v), i) for i, (d, _) in enumerate(mine)]); tree = rays.Tree(all_.v, t)
+            far, hit = tree.hit(q + cage * reach, -cage, reach * 2.2, front=True); spot = q + cage * (reach - np.where(np.isfinite(far), far, 0))[:, None]; m = np.flatnonzero(hit < 0); lost += len(m)
+            if len(m): spot[m], hit[m], _ = tree.nearest(q[m])
+            c = t[hit]; A, B, C = all_.v[c[:, 0]], all_.v[c[:, 1]], all_.v[c[:, 2]]; area = np.cross(B - A, C - A); l = np.maximum((area * area).sum(1), 1e-24); u = (np.cross(C - B, spot - B) * area).sum(1) / l; v = (np.cross(A - C, spot - C) * area).sum(1) / l; s = np.clip(np.stack([u, v, 1 - u - v], 1), 0, 1); s /= s.sum(1, keepdims=True)
+            o = unit((N[c] * s[..., None]).sum(1)); o = np.where((o * n).sum(1, keepdims=True) < -.2, -o, o); own = which[c[:, 0]] == next((i for i, (d, _) in enumerate(mine) if d is p), -1); o[own] = n[own]; dark = (S[c] * s).sum(1); which = which[c[:, 0]]
+        else: spot, o, dark, which = q.copy(), n.copy(), (mine[0][1][corner] * w).sum(1), np.zeros(len(q), int)
+        high = heights.get(p.name) if isinstance(heights, dict) else heights
+        if high is not None:
+            on = np.array([d.name == p.name for d, _ in mine])[which]; h, o[on], hollow = _raised(high, spot[on], o[on], dot_); dark[on] *= hollow; spot[on] += n[on] * h[:, None]
         if grain:
-            e = .7 * math.sqrt(np.linalg.norm(np.cross(*(p.v[p.f[:, j]] - p.v[p.f[:, 0]] for j in (1, 2))), axis=1).sum() / 2 / max(1, len(q))); X = unit(np.cross(o, np.where(np.abs(o[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); Y = np.cross(o, X)
             for i, (one, _) in enumerate(mine):
-                m = which[c[:, 0]] == i; h = MATTER.get(one.matter)
+                m = which == i; h = MATTER.get(one.matter)
                 if h is None or not m.any(): continue
-                look = lambda q: h(q, o[m], None, e / .7, seed); z = look(spot[m]); o[m] -= (X[m] * (look(spot[m] + X[m] * e) - z)[:, None] + Y[m] * (look(spot[m] + Y[m] * e) - z)[:, None]) * grain / e
-            o = unit(o)
-        whose = np.array([len(pieces) + 1 + next(i for i, a in enumerate(above) if a is d) if any(a is d for a in above) else k for d, _ in mine]); place[y, x], way[y, x], shade[y, x], number[y, x] = spot, o, (S[c] * s).sum(1), whose[which[c[:, 0]]]; lean[y, x] = unit(np.stack([(o * tx).sum(1), (o * bx).sum(1), (o * n).sum(1)], 1))
+                e = .7 * dot_; X, Y = _across(o[m]); look = lambda q: h(q, o[m], None, dot_, seed); z = look(spot[m]); o[m] = unit(o[m] - (X * (look(spot[m] + X * e) - z)[:, None] + Y * (look(spot[m] + Y * e) - z)[:, None]) * grain / e)
+        none = _share(bare, p.name, q)
+        if none is not None: none = np.clip(none, 0, 1)[:, None]; o = unit(o * (1 - none) + n * none); spot = spot * (1 - none) + q * none
+        whose = np.array([len(pieces) + 1 + next(i for i, a in enumerate(above) if a is d) if any(a is d for a in above) else k for d, _ in mine]); place[y, x], way[y, x], shade[y, x], number[y, x] = spot, o, dark, whose[which]; lean[y, x] = _told(o, unit(tx), unit(bx), n)
     told.update({str(len(pieces) + 1 + i): {'name': d.name, 'matter': d.matter, 'over': [p.name for p in pieces if p.name in d.over]} for i, d in enumerate(above)})
     for _ in range(fill):                                       # so that no ground is seen through a border when the picture is made small
         empty = number == 0; fresh = np.zeros_like(number)
@@ -678,37 +732,63 @@ def bake(pieces, dense, out, size=1024, reach=.008, air=.05, grain=0., fill=8, s
     return out
 
 
+def _across(n): x = unit(np.cross(n, np.where(np.abs(n[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); return x, np.cross(n, x)
+
+
+def _raised(high, p, n, dot_, steep=1.5):
+    """A field of heights on a skin: how high it is at each place, which way the raised skin looks there, and how open it is. Asked at the places themselves and not in the picture: so no border of it is seen."""
+    X, Y = _across(n); e = .6 * dot_; h = np.asarray(high(p), float); a, b = ((high(p + Z * e) - high(p - Z * e)) / (2 * e) for Z in (X, Y)); k = np.minimum(1, steep / np.maximum(np.hypot(a, b), 1e-9)); o = unit(n - X * (a * k)[:, None] - Y * (b * k)[:, None]); deep = np.zeros(len(p))
+    for r in (max(.002, 2 * dot_), max(.008, 5 * dot_)):
+        up = np.mean([np.maximum(high(p + (X * math.cos(t) + Y * math.sin(t)) * r) - h, 0) for t in np.arange(6) * math.tau / 6], axis=0) / r; deep = np.maximum(deep, up)
+    return h, o, 1 / (1 + 2.2 * deep)
+
+
+def _spots(uv, size):
+    """Every dot of the sheet that a triangle covers, once: (triangle, row, column, the shares of its corners)."""
+    who, w = np.full(size * size, -1, np.int64), np.zeros((size * size, 3))
+    for t, x, y, s in rays.dots(np.asarray(uv) * size - .5, size, size): at = y * size + x; who[at] = t; w[at] = s
+    at = np.flatnonzero(who >= 0); return who[at], at // size, at % size, w[at]
+
+
 # ---------------------------------------------------------------- pictures and the file
 
 def png(path, a):
-    """Writes an array (rows from below, 1 or 3 channels, 0 to 1) as a picture. Pillow is not in Blender."""
+    """Writes an array (rows from below, 1 or 3 channels, 0 to 1) as a picture."""
     a = np.asarray(a); a = a[..., None] if a.ndim == 2 else a; b = (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)[::-1]; h, w, c = b.shape; up = np.zeros_like(b); up[1:] = b[:-1]; raw = np.c_[np.full((h, 1), 2, np.uint8), (b - up).reshape(h, -1)].tobytes()
     chunk = lambda k, d: struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d))
     with open(path, 'wb') as f: f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, {1: 0, 3: 2, 4: 6}[c], 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
     return path
 
 
-def plain(out, tone=(.42, .37, .33)):
+def plain(out, tone=(.60, .56, .52)):
     """Pictures of the relief alone, to judge it before it is painted: one tone, the relief, and (shade, roughness, metal)."""
-    r = lambda n: np.load(os.path.join(out, n + '.npy')); number = r('piece'); told = json.load(open(os.path.join(out, 'pieces.json'), encoding='utf-8')); m = np.array([(.8, 0.)] + [ROUGH.get(told[str(k)]['matter'], (.8, 0.)) for k in range(1, len(told) + 1)])[number]; at = lambda n: os.path.join(out, n + '.png')
+    r = lambda n: np.load(os.path.join(out, n + '.npy')); number = r('piece'); told = json.loads(Path(out, 'pieces.json').read_text(encoding='utf-8')); m = np.array([(.8, 0.)] + [ROUGH.get(told[str(k)]['matter'], (.8, 0.)) for k in range(1, len(told) + 1)])[number]; at = lambda n: os.path.join(out, n + '.png')
     return {'base': png(at('base'), np.broadcast_to(np.array(tone), (*number.shape, 3))), 'normal': png(at('relief'), np.where(number[..., None] > 0, r('lean'), [0, 0, 1.]) * .5 + .5), 'orm': png(at('orm'), np.dstack([r('shade'), m]))}
 
 
+SAME = {'colour': 'base', 'worn': 'orm'}          # the names that finish.py gives to the same three pictures
+
+
+def corners(p, sharp=None):
+    """A piece as a file wants it, split where the light or the picture breaks: places, outward directions, places in the picture (v downwards) or None, triangles, and which corner of the piece each one was."""
+    t = p.tris(); n = corner_normals(p, sharp).reshape(-1, 3); rows = [t.ravel()[:, None], np.rint(n * 2048)]; uv = None
+    if p.uv is not None: uv = p.uv.reshape(-1, 2) * [1, -1] + [0, 1]; rows.append(np.rint(uv * 65536))
+    _, first, back = np.unique(np.concatenate(rows, 1).astype(np.int64), axis=0, return_index=True, return_inverse=True); of = t.ravel()[first]; return p.v[of], n[first], None if uv is None else uv[first], back.reshape(-1, 3), of
+
+
 def save(path, pieces, pictures=None, sharp=None, double=False):
-    """One .glb: each piece by its name, true size, y up, and the pictures they all wear, when there are any: {'base', 'normal', 'orm'} (orm: red shade, green roughness, blue metal)."""
-    pictures = {k: v for k, v in (pictures or {}).items() if v and os.path.exists(v)}; blob = bytearray(); doc = {'asset': {'version': '2.0', 'generator': 'game-forge'}, 'scene': 0, 'scenes': [{'nodes': list(range(len(pieces)))}], 'nodes': [], 'meshes': [], 'accessors': [], 'bufferViews': [], 'buffers': []}
+    """One .glb: each piece by its name, true size, y up, and the pictures they all wear, when there are any: what plain() gives, or Finish.save(). A piece of its own may be given instead of a list."""
+    pieces = _list(pieces); pictures = {SAME.get(k, k): v for k, v in (pictures or {}).items() if v and os.path.exists(v)}; blob = bytearray(); doc = {'asset': {'version': '2.0', 'generator': 'game-forge'}, 'scene': 0, 'scenes': [{'nodes': list(range(len(pieces)))}], 'nodes': [], 'meshes': [], 'accessors': [], 'bufferViews': [], 'buffers': []}
     def view(raw, target=None): blob.extend(b'\0' * (-len(blob) % 4)); doc['bufferViews'].append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': len(raw), **({'target': target} if target else {})}); blob.extend(raw); return len(doc['bufferViews']) - 1
     def put(a, kind, type_, target, ends=False): doc['accessors'].append({'bufferView': view(a.tobytes(), target), 'componentType': kind, 'count': len(a), 'type': type_, **({'min': a.min(0).tolist(), 'max': a.max(0).tolist()} if ends else {})}); return len(doc['accessors']) - 1
     for i, p in enumerate(pieces):
-        t = p.tris(); n = corner_normals(p, sharp).reshape(-1, 3); rows = [t.ravel()[:, None], np.rint(n * 2048)]; uv = None
-        if p.uv is not None: uv = p.uv.reshape(-1, 2) * [1, -1] + [0, 1]; rows.append(np.rint(uv * 65536))
-        _, first, back = np.unique(np.concatenate(rows, 1).astype(np.int64), axis=0, return_index=True, return_inverse=True); back = back.ravel(); at = {'POSITION': put(p.v[t.ravel()[first]].astype('<f4'), 5126, 'VEC3', 34962, True), 'NORMAL': put(n[first].astype('<f4'), 5126, 'VEC3', 34962)}
-        if uv is not None: at['TEXCOORD_0'] = put(uv[first].astype('<f4'), 5126, 'VEC2', 34962)
-        small = len(first) < 65535; prim = {'attributes': at, 'indices': put(back.astype('<u2' if small else '<u4'), 5123 if small else 5125, 'SCALAR', 34963), 'material': 0}; doc['meshes'].append({'name': p.name, 'primitives': [prim]}); doc['nodes'].append({'name': p.name, 'mesh': i})
+        v, n, uv, back, _ = corners(p, sharp); back = back.ravel(); at = {'POSITION': put(v.astype('<f4'), 5126, 'VEC3', 34962, True), 'NORMAL': put(n.astype('<f4'), 5126, 'VEC3', 34962)}
+        if uv is not None: at['TEXCOORD_0'] = put(uv.astype('<f4'), 5126, 'VEC2', 34962)
+        small = len(v) < 65535; prim = {'attributes': at, 'indices': put(back.astype('<u2' if small else '<u4'), 5123 if small else 5125, 'SCALAR', 34963), 'material': 0}; doc['meshes'].append({'name': p.name, 'primitives': [prim]}); doc['nodes'].append({'name': p.name, 'mesh': i})
     mat = {'name': 'made', 'pbrMetallicRoughness': {'metallicFactor': 0., 'roughnessFactor': .8}}; pbr = mat['pbrMetallicRoughness']
     if double: mat['doubleSided'] = True
     for name, file in pictures.items():
-        raw = open(file, 'rb').read(); doc.setdefault('images', []).append({'name': name, 'bufferView': view(raw), 'mimeType': 'image/png' if raw[:4] == b'\x89PNG' else 'image/webp' if raw[8:12] == b'WEBP' else 'image/jpeg'}); tex = {'source': len(doc['images']) - 1, 'sampler': 0}
+        raw = Path(file).read_bytes(); doc.setdefault('images', []).append({'name': name, 'bufferView': view(raw), 'mimeType': 'image/png' if raw[:4] == b'\x89PNG' else 'image/webp' if raw[8:12] == b'WEBP' else 'image/jpeg'}); tex = {'source': len(doc['images']) - 1, 'sampler': 0}
         if doc['images'][-1]['mimeType'] == 'image/webp': tex['extensions'] = {'EXT_texture_webp': {'source': tex.pop('source')}}; doc['extensionsUsed'] = doc['extensionsRequired'] = ['EXT_texture_webp']
         doc.setdefault('textures', []).append(tex); k = {'index': len(doc['textures']) - 1}
         if name == 'base': pbr['baseColorTexture'] = k
