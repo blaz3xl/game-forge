@@ -57,6 +57,8 @@ Between 200,000 and 2,000,000 triangles; nobody will ever download it. Everythin
 - Each layer begins clear of the one below, and follows the bones by its own cloth, not by that of its neighbour.
 - If one half came out well and the other tangled, mirror the good one, and then break the likeness by hand: nobody's collar lies alike on both sides.
 
+**What it weighs while it is made.** A field of `grow` costs the cube of its cell: a cliff of 48 x 10 x 44 m took 0.3 GB at 12 cm, 0.6 at 9, 1.7 at 7, 2.6 at 6, and over 10 at 5. So the cell is only as fine as the outline asks; what is finer goes straight into the picture when it is baked. One heavy run at a time, and a browser that draws in 3D without the card counts as one: three of them stop a computer of 32 cores.
+
 ## 4. The light one
 
 1. Smooth the small relief away (it will be baked), then thin. `keep` is for joints that have to bend, **not for edges**: a flap whose rim was protected came out with a jagged rim (25 % of its outline in straight pieces), the same number of faces without any weight with 2 %.
