@@ -34,6 +34,8 @@ Solo la skill, sin el plugin: copia `skills/game-forge` en `.claude/skills/` de 
 3. **Página dos: la prueba.** Una o dos piezas terminadas de verdad, girando en 3D con sus huesos reales, con la luz de tu juego y al tamaño al que se jugarán.
 4. **Y sigue por su cuenta**, por tandas, criticando su propio trabajo y con una sola galería al día. Solo para si algo costara dinero o si una pieza no llega a su lámina.
 
+Cada cosa se hace en el orden de un taller de escultor: la lámina, el barro, el barro **moviéndose con huesos reales**, y solo entonces el color. Lo que está mal se ve cuando todavía es barro.
+
 Un *Otra vez* no se pierde: tus palabras se convierten en una regla en `forge/memory.md`, y esa regla va dentro de todos los encargos siguientes. Vuelve otro día y sigue desde ahí: `/game-forge:resume`.
 
 ## En el estilo que le digas

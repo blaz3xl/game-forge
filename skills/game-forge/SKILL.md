@@ -41,7 +41,7 @@ Python 3 and Pillow are enough. If something is missing, say so and ask; install
 3. **Who paints, which bones.** `painters`, `painter WAY`, `bone-ways`. ChatGPT or Gemini in the user's browser only after showing them `browser --ask`. [painters.md](references/painters.md), [bones.md](references/bones.md)
 4. **One sheet of each kind**, measured and looked at by you. [sheets.md](references/sheets.md)
 5. **Page 1, the general idea**: `$F show idea --open`, run in the background; it ends when they answer. One yes covers the whole list. [pages.md](references/pages.md)
-6. **One or two pieces finished for real**, the cheapest that prove the most: model, paint, real bones, three or four movements.
+6. **One or two pieces finished for real**, the cheapest that prove the most: clay, real bones, three or four movements still in clay, and then the paint.
 7. **Page 2, the trial**: `$F show trial --open`. Yes: everything else is made the same way.
 8. **All the rest, without stopping**, in batches, cheap things first. Keep turning against your own work, keep `$F gallery` up to date, and stop only if something
    would cost money, or a piece cannot be brought up to its sheet after three rounds.
@@ -82,9 +82,9 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 | To know who can paint, "I have no Codex" | [painters.md](references/painters.md) | `painters`, ask, `painter`, `browser` |
 | Bones, a rig, movements, "where do I get animations" | [bones.md](references/bones.md), [animation.md](references/animation.md) | `bone-ways`, choose, `bend`, fit, film, `gesture` |
 | A list of what is missing, a whole game | [plan.md](references/plan.md) | inventory, order, clips per thing |
-| A character, an NPC, clothes, a cape, a bag | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, hair, paint, bones, clips |
+| A character, an NPC, clothes, a cape, a bag | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, bones, clips, hair, paint |
 | "The chin is wrong", any correction | [review.md](references/review.md) | before, only that, after |
-| A monster, a boss | the same + [creatures.md](references/creatures.md) | creature sheet, clay, paint, bones, attacks that warn |
+| A monster, a boss | the same + [creatures.md](references/creatures.md) | creature sheet, clay, bones, attacks that warn, paint |
 | A weapon, an item | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) (hands) | object sheet, model, hold, draw and put away |
 | Effects for blows and skills, combos | [effects.md](references/effects.md) | skill cards, code, film |
 | A map, a level, scenery, rock | [maps.md](references/maps.md) | picture for colour, plan for measures, blocks, kit, dressing |

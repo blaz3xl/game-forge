@@ -8,7 +8,9 @@ Why some of it still looked polygonal and misshapen, and what was done about it.
 
 New:
 - **Blender, if you have it**: `blend` runs a script inside it without opening a window. Cloth and leather fall by their own weight instead of having folds invented for them. What is as good without it is said.
-- `finish`: leather, oilcloth, cloth, wool, iron, brass, wood, bone and stone, painted from the shape: worn on the edges, dark in the hollows, dust from above, dirt from the ground. `tones` reads the colours of each from the sheet.
+- `finish`: leather, oilcloth, cloth, wool, iron, brass, wood, bone and stone, painted from the shape: worn on the edges, dark in the hollows, dust from above, dirt from the ground. `tones` reads the colours of each from the sheet, and with `--light` says the ones to paint so that they look like that in the light of your game, which darkens them.
+- **From the bench to the bones** (`wear`): what Blender made becomes pieces again, and each garment takes its movement from the flesh under it, not from the nearest bone.
+- **The clay moves before it is painted**: bones and movements come before the colour in the steps of people, clothes and creatures, and a weapon is held before it is painted.
 - `facets` measures whether something looks polygonal at the size it is played, and whether the light finds anything on its skin.
 - **Bodies against the measures of a real one**: length of arms, hands, legs and feet, and how much flesh the joints lose when they bend. Things worn are measured against the centimetres written before.
 - `stone`: rock made of blocks that broke, and without the faces that nobody sees.

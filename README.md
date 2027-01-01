@@ -34,6 +34,8 @@ Only the skill, without the plugin: copy `skills/game-forge` into `.claude/skill
 3. **Page two: the trial.** One or two pieces finished for real, turning in 3D on their real bones, in your game's light and at the size they will be played.
 4. **Then it goes on alone**, in batches, criticising its own work, with one gallery kept up to date. It stops only if something would cost money or a piece does not reach its sheet.
 
+Each thing is made in the order of a sculptor's workshop: the sheet, the clay, the clay **moving on real bones**, and only then the colour. What is wrong is found while it is still clay.
+
 *Again* is never lost: your words become a rule in `forge/memory.md`, and that rule goes inside every later order. Come back another day and it goes on from there: `/game-forge:resume`.
 
 ## In the style you say

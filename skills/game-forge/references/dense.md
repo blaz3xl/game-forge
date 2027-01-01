@@ -4,7 +4,7 @@ This is how things are made in every style that is not flat: realistic, painted,
 are not what is wrong: a coat that was liked leaned 8 degrees by its folds and seams, one that was refused, with the same outline, 2. So first a model with everything on it, then a light one that carries its relief as a picture.
 
 ```
-sheet, worn and alone → centimetres → DENSE → light → relief baked → clay, both side by side → paint out of the relief → bones → movement
+sheet, worn and alone → centimetres → DENSE → light → relief baked → clay, both side by side → bones → the clay moving → paint out of the relief
 ```
 
 It needs Blender (`$F workshop FAMILY`; free, no window, `$F blend build.py`). Flat styles (cel, toon, low-poly) do not: [modelling.md](modelling.md). Without Blender and without a yes to installing it: fewer, larger shapes made with the forge alone, and it is said beforehand that cloth and leather will be poorer.

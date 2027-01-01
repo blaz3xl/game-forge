@@ -13,11 +13,12 @@ from .shape import box, join, rgb
 PAGES, DONE = ('idea', 'trial'), ('pass', 'skip')
 FIRST_SHEET = {'person': ('turnaround', 'crowd'), 'outfit': ('turnaround',), 'creature': ('creature',), 'object': ('object',), 'place': ('place',), 'hud': ('hud',)}
 
+# The clay moves before it is painted: what tears or goes through itself is found while it costs nothing but clay.
 STEPS = {
-    'person': ['turnaround', 'head', 'clay', 'poses', 'hair', 'paint', 'bones', 'clips', 'effects', 'sounds', 'game'],
-    'outfit': ['turnaround', 'pieces', 'clay', 'poses', 'paint', 'bones', 'game'],
-    'creature': ['creature', 'clay', 'poses', 'paint', 'bones', 'clips', 'effects', 'sounds', 'game'],
-    'object': ['object', 'clay', 'paint', 'hold', 'clips', 'effects', 'sounds', 'game'],
+    'person': ['turnaround', 'head', 'clay', 'poses', 'bones', 'clips', 'hair', 'paint', 'effects', 'sounds', 'game'],
+    'outfit': ['turnaround', 'pieces', 'clay', 'poses', 'bones', 'paint', 'game'],
+    'creature': ['creature', 'clay', 'poses', 'bones', 'clips', 'paint', 'effects', 'sounds', 'game'],
+    'object': ['object', 'clay', 'hold', 'paint', 'clips', 'effects', 'sounds', 'game'],
     'skill': ['card', 'clip', 'effects', 'sounds', 'game'],
     'place': ['place', 'plan', 'blocks', 'kit', 'clay', 'dressing', 'light', 'sounds', 'game'],
     'hud': ['hud', 'hudkit', 'pieces', 'game'],
