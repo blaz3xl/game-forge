@@ -74,6 +74,9 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 - **Say it before launching it**: `$F cost` gives pieces, pictures and batches. What a service charges for them is not known from here, and you say so.
 - **Nothing that costs money or credits** without a yes to that amount. Free ways first.
 - **Helper agents** only if the user asked for that scale or said yes to it on page 1 (`rules.helpers` in the style: how many at once). Each gets `$F brief ID STEP` and nothing else. With 0 you work alone.
+- **The dear model decides, a cheaper one makes.** You keep the style, the sheets, the first piece of each kind, every verdict and the talk with the user. A step whose sheet is approved and whose way is clear
+  (with Blender or without) goes to the plugin's agent `maker`, which runs on Sonnet; lists, conversions and films of what is finished, to Haiku. What it brings is looked at by you, beside the sheet, before it counts.
+  Refused twice for the same fault: make that step yourself, and write into `forge/memory.md` what the brief had not said. Two ways of one thing: two makers from the same model, and one film against the other.
 
 ## What is asked, what to read
 

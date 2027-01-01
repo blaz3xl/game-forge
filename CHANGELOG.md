@@ -7,6 +7,10 @@ Why some of it still looked polygonal and misshapen, and what was done about it.
 **A new ordinary road of modelling** ([dense.md](skills/game-forge/references/dense.md)): first a dense model with its real folds, thickness, seams and cracks; then a light one with the same outline; then the relief of the first laid on the second; and the paint comes out of that relief. Until now the light model was made at once and the sheet stretched over it, which leaves smooth balloons and smeared paint.
 
 New:
+- **`maker`, an agent of the plugin that runs on Sonnet**: the main model decides and judges, the cheaper one makes each step whose sheet is approved, with Blender or without.
+- **Nobody animates**: real movements are put on the model as they are, and `joints` sees a wrist that no real clip has.
+- One flow for everything: sheet, model from the sheet, one pass to adjust it, bones, real movement, paint.
+- The example of the lighthouse is gone; another will take its place.
 - **Blender, if you have it**: `blend` runs a script inside it without opening a window. Cloth and leather fall by their own weight instead of having folds invented for them. What is as good without it is said.
 - `finish`: leather, oilcloth, cloth, wool, iron, brass, wood, bone and stone, painted from the shape: worn on the edges, dark in the hollows, dust from above, dirt from the ground. `tones` reads the colours of each from the sheet, and with `--light` says the ones to paint so that they look like that in the light of your game, which darkens them.
 - **From the bench to the bones** (`wear`): what Blender made becomes pieces again, and each garment takes its movement from the flesh under it, not from the nearest bone.
