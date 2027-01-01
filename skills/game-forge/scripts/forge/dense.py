@@ -198,10 +198,10 @@ def slab(grid, out, thick, rim=.5, closed=False):
     q.seam = np.zeros((0, 2), int); return q
 
 
-def strap(path, out, wide, thick, fine=True, tips=(0, 0), closed=False, across=None, cup=0.):
+def strap(path, out, wide, thick, fine=True, tips=(0, 0), closed=False, across=None, cup=0., cuts=0):
     """
     A strip along a path, its outer side looking towards `out` (one direction for each place). tips: how long the rounded end is, at each end, in metres; cup: how
-    much its edges bend down. Dense it has a corner each 1.6 mm; light only where the path has one: give it a path of few places.
+    much its edges bend down; cuts: in how many places the sheet may cut a long one across, to lay it better. Dense it has a corner each 1.6 mm; light only where the path has one: give it a path of few places.
     """
     p, o = np.asarray(path, float), np.broadcast_to(np.asarray(out, float), np.shape(path)).copy(); w = np.broadcast_to(np.asarray(wide, float), (len(p),))
     if fine:
@@ -209,7 +209,12 @@ def strap(path, out, wide, thick, fine=True, tips=(0, 0), closed=False, across=N
     t = _way(p, closed); o = unit(o - t * (o * t).sum(1, keepdims=True)); b = np.cross(t, o); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
     for d, tip in ((s, tips[0]), (s[-1] - s, tips[1])):
         if tip: w = w * np.sqrt(np.clip(1 - np.clip(1 - d / tip, 0, 1) ** 2, .06, 1))
-    x = np.linspace(-1, 1, across or (15 if fine else 2)); return slab(p[:, None] + b[:, None] * (x * w[:, None] / 2)[..., None] - o[:, None] * (cup * x ** 2)[None, :, None], np.repeat(o[:, None], len(x), 1), thick, .5 if fine else 1, closed)
+    x = np.linspace(-1, 1, across or (15 if fine else 2)); return slab(p[:, None] + b[:, None] * (x * w[:, None] / 2)[..., None] - o[:, None] * (cup * x ** 2)[None, :, None], np.repeat(o[:, None], len(x), 1), thick, .5 if fine else 1, closed) if not cuts else _cut(slab(p[:, None] + b[:, None] * (x * w[:, None] / 2)[..., None] - o[:, None] * (cup * x ** 2)[None, :, None], np.repeat(o[:, None], len(x), 1), thick, .5 if fine else 1, closed), len(p), 2 * len(x), s, cuts)
+
+
+def _cut(q, rows, k, s, cuts):
+    for c in range(1, cuts + 1): i = int(np.abs(s - s[-1] * c / (cuts + 1)).argmin()) * k; q.seam = np.r_[q.seam, np.stack([np.arange(k), np.roll(np.arange(k), -1)], 1) + i]
+    return q
 
 
 def buckle(at, across, up, wide, high, r, fine=True):
@@ -337,12 +342,20 @@ def _lines(p, cell, wide, stray, seed):
     w = np.stack([noise(p, cell * .9, 2, seed + k) for k in range(3)], 1) * cell * stray; a, b = cells(p + w, cell, seed); open_ = _ease(noise(p, cell * 2.2, 1, seed + 5) * 2.2 + .45); return np.clip(1 - (b - a) / wide, 0, 1) ** 1.5 * open_
 
 
+def _seen(cell, fine, a):
+    """What is finer than the dots of the picture is no relief but sand: it is left out. fine: how wide a dot is, in metres (True: the finest)."""
+    k = 1. if fine is True else float(_ease((cell / fine - 1.6) / 2)); return a() * k if k > .01 else 0.
+
+
 def lumps(p, cell=.02, deep=.001, octaves=2, seed=0): return noise(p, cell, octaves, seed) * deep * 1.6
 
 
 def leather(p, n=None, bent=None, fine=False, seed=0):
     """Shallow lumps; cracks in some places, most where it has been bent. Fine: its pores and hair lines."""
-    if fine: a, b = cells(p, .0017, seed); c, d = cells(p + (noise(p, .005, 1, seed)[:, None] * .004), .0052, seed + 3); return -np.clip(1 - (b - a) / .42, 0, 1) * .000085 - np.clip(1 - (d - c) / .16, 0, 1) * .00011 + noise(p, .0026, 2, seed) * .00016
+    if fine:
+        def pores(): a, b = cells(p, .0019, seed); return -np.clip(1 - (b - a) / .42, 0, 1) * .000055
+        def hair_lines(): a, b = cells(p + (noise(p, .005, 1, seed)[:, None] * .004), .0056, seed + 3); return -np.clip(1 - (b - a) / .22, 0, 1) * .00011
+        return _seen(.0019, fine, pores) + hair_lines() + noise(p, .0045, 2, seed) * .00016
     where = noise(p, .050, 2, seed + 2) * 1.5 - .12 + (0 if bent is None else np.clip(np.asarray(bent) / 90 - .25, 0, .8)); where = _ease(where * 2.6); h = noise(p, .016, 3, seed) * .00075; k = where > .02
     if k.any(): q = np.asarray(p)[k]; h[k] -= where[k] * (_lines(q, .017, .085, 1.1, seed) * .00085 + _lines(q, .0075, .11, 1.2, seed + 9) * .00035)
     return h
@@ -350,13 +363,13 @@ def leather(p, n=None, bent=None, fine=False, seed=0):
 
 def iron(p, n=None, bent=None, fine=False, seed=0):
     """Dents of the hammer. Fine: rust that has eaten small pits."""
-    if fine: r = noise(p, .0016, 2, seed); return -_ease(r * 3 - .2) * .00012 * _ease(noise(p, .02, 1, seed + 4) * 2 + .6) + noise(p, .0035, 1, seed) * .00008
+    if fine: return _seen(.0016, fine, lambda: -_ease(noise(p, .0016, 2, seed) * 3 - .2) * .00012 * _ease(noise(p, .02, 1, seed + 4) * 2 + .6)) + noise(p, .0035, 1, seed) * .00010
     return np.minimum(cells(p, .010, seed)[0], .8) ** 2 * .00045 + noise(p, .004, 2, seed) * .00022
 
 
 def wool(p, n=None, bent=None, fine=False, seed=0):
     """Felted: knots and hollows. Fine: short hairs that lie every way."""
-    if fine: w = np.stack([noise(p, .004, 1, seed + k) for k in range(3)], 1) * .003; return (np.abs(noise(p + w, .0011, 2, seed)) - .15) * .00042
+    if fine: return _seen(.0011, fine, lambda: np.abs(noise(p + np.stack([noise(p, .004, 1, seed + k) for k in range(3)], 1) * .003, .0011, 2, seed)) * .00042) + np.abs(noise(p, .0030, 2, seed)) * .0004
     return noise(p, .0065, 3, seed) * .0013 + noise(p, .022, 1, seed + 1) * .0010
 
 
@@ -367,17 +380,17 @@ def _weave(p, n, pitch):
 
 def oilcloth(p, n=None, bent=None, fine=False, seed=0):
     """Waxed canvas: it keeps soft dents, and breaks where it has been folded. Fine: the thread under the wax."""
-    if fine: return (_weave(p + np.stack([noise(p, .012, 1, seed + k) for k in range(3)], 1) * .0012, n, .0011) * .00010 if n is not None else 0) + noise(p, .003, 2, seed) * .00015
+    if fine: return _seen(.0022, fine, lambda: _weave(p + np.stack([noise(p, .012, 1, seed + k) for k in range(3)], 1) * .0012, n, .0011) * .00010) + noise(p, .0035, 2, seed) * .00016
     where = _ease((0 if bent is None else np.clip(np.asarray(bent) / 70 - .3, 0, 1)) + noise(p, .06, 1, seed) * 1.2 - .1); return noise(p, .030, 2, seed) * .0011 - where * _lines(p, .020, .06, 1.3, seed) * .0005
 def linen(p, n=None, bent=None, fine=False, seed=0):
-    if fine: return (_weave(p + np.stack([noise(p, .010, 1, seed + k) for k in range(3)], 1) * .0016, n, .0008) * .00013 if n is not None else 0) + noise(p, .002, 2, seed) * .00010
+    if fine: return _seen(.0020, fine, lambda: _weave(p + np.stack([noise(p, .010, 1, seed + k) for k in range(3)], 1) * .0016, n, .0010) * .00013) + noise(p, .0030, 2, seed) * .00014
     return noise(p, .018, 2, seed) * .0006
 
 
 def wood(p, n=None, bent=None, fine=False, seed=0, along=(0, 1, 0)):
     """Year rings that the weather has washed out, cracks along the fibre. Give `along` by functools.partial when it does not stand."""
     a = unit(along); p = np.asarray(p, float); h = (p @ a)[:, None]; q = p - h * a * .93; r = np.linalg.norm(p - h * a, axis=1) + noise(q, .035, 2, seed) * .012
-    if fine: return noise(p - h * a * .97, .0011, 2, seed) * .00028
+    if fine: return _seen(.0011, fine, lambda: noise(p - h * a * .97, .0011, 2, seed) * .00028) + noise(p - h * a * .96, .0028, 1, seed) * .00022
     return -np.abs(np.sin(r * math.pi / .0062)) ** 3 * .0005 - np.clip(1 - np.abs(noise(q, .018, 1, seed + 3)) / .035, 0, 1) * _ease(noise(q, .05, 1, seed + 6) * 3) * .0014
 
 
@@ -446,7 +459,8 @@ def fall(piece, cloth='oilcloth', on=(), frames=80, hold=None, to=None, comes=()
     flat    the places of the flat pattern, when it was cut flat; sew: pairs of corners that the thread pulls together
     folds   whether it feels itself; a flap does not need it, and is then quicker
 
-    Tried, in fact, on things of 20 to 45 cm: {tried}
+    Tried, in fact: thin leather on a sack of 30 cm (1.2 was a shirt, 25 a board, 11 leather) and thick leather on its flap; oilcloth on a pack of 28 cm. Linen and wool only as a
+    square of 36 cm that falls on a ball of 16, where all five hang differently; sew and flat on two squares of 20 cm round a ball: the free seams closed. Nothing larger than 45 cm.
     """
     begun = time.time(); sc = bpy.context.scene; was = sc.gravity.copy(), sc.use_gravity, sc.frame_start, sc.frame_end, sc.frame_current; mass, stretch, bend = CLOTHS[cloth] if isinstance(cloth, str) else cloth; half = until or frames // 2; n = len(piece.v); sc.frame_start, sc.frame_end = 1, frames; sc.use_gravity = True; sc.gravity = (0, -9.81 * pull, 0)
     o = _object(piece); o.data.vertices.foreach_set('co', (piece.v * BIG).astype(np.float32).ravel()); made = [o]
@@ -483,11 +497,27 @@ def sight(piece, others=(), rays=48):
     w = np.zeros(len(piece.f)); w[:] = out[:len(piece.f)]; w[~three] = np.maximum(w[~three], out[len(piece.f):]); return w
 
 
-def light(piece, faces, keep=None, near=(), unseen=True, lift=0., iron=3, hide=None):
+def swaps(few, dense, rows=150, edge=3):
+    """Where another piece comes through: what share of each piece, seen from twelve sides, shows something else in the light ones than in the dense ones. Borders are not asked."""
+    base = {d.name: d.name if any(p.name == d.name for p in few) else next((p.name for p in few if p.name in d.over), d.name) for d in dense}; names = sorted({*base.values(), *(p.name for p in few)}); v = np.concatenate([p.v for p in few]); mid = (v.min(0) + v.max(0)) / 2; r = np.linalg.norm(v - mid, axis=1).max() * 1.02; total, bad = np.zeros(len(names)), np.zeros(len(names)); rays = []
+    for group, name in ((few, lambda p: p.name), (dense, lambda p: base[p.name])): all_ = Piece().add(*group); t = all_.tris(); rays.append((BVHTree.FromPolygons(all_.v.tolist(), t.tolist()), np.concatenate([np.full(len(p.v), names.index(name(p))) for p in group])[t[:, 0]]))
+    for tilt in (-15, 12, 40):
+        for yaw in (20, 110, 200, 290):
+            a, e = math.radians(yaw), math.radians(tilt); w = np.array([math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)]); x = np.array([math.cos(a), 0, -math.sin(a)]); y = np.cross(w, x); g = np.linspace(-r, r, rows); U, V = np.meshgrid(g, g); o = (mid + w * r * 2 + U.ravel()[:, None] * x + V.ravel()[:, None] * y).tolist(); d = Vector(-w); seen = []
+            for t, who in rays: h = [t.ray_cast(p, d)[2] for p in o]; seen.append(np.array([-1 if i is None else who[i] for i in h]).reshape(rows, rows))
+            l, f = seen; same = f >= 0
+            for s in range(1, edge + 1):
+                for ax in (0, 1): same &= (np.roll(f, s, ax) == f) & (np.roll(f, -s, ax) == f)
+            for i in range(len(names)): m = same & (f == i); total[i] += m.sum(); bad[i] += (m & (l != i) & (l >= 0)).sum()
+    out = {n: float(b / t) for n, b, t in zip(names, bad, total) if t}; print('  swaps: ' + ', '.join(f'{n} {x * 100:.1f} %' for n, x in out.items()) + ' of it is covered by another piece that should lie behind'); return out
+
+
+def light(piece, faces, keep=None, near=(), unseen=True, lift=0., iron=3, hide=None, even=2):
     """
     The same outline with few faces. Its small relief is ironed out first (iron: how often), for that goes into the picture.
     keep    0 to 1 for each corner: where faces are to stay (an outline, a hand); near: the pieces round it, and with unseen=True the faces that nobody can see behind them go
     hide    a mask of corners that go in any case; lift: metres outwards, for what lies over another piece: with few faces the one below would come through
+    even    how often its corners are spread more evenly over the dense skin afterwards: a long straight piece in an outline is what the eye finds
     """
     p = piece.copy(); w = np.zeros(len(p.v)) if keep is None else np.asarray(keep, float).copy()
     if hide is not None: gone = np.where(p.f >= 0, np.asarray(hide)[p.f], True).all(1); q = p.v; p = p.without(gone); used = np.zeros(len(q), bool); f = piece.f[~gone]; used[f[f >= 0]] = True; w = w[used]
@@ -505,7 +535,8 @@ def light(piece, faces, keep=None, near=(), unseen=True, lift=0., iron=3, hide=N
         few = thin(p, w, faces * 6); s = sight(few, near) == 0
         if s.any():                                          # what of the dense one lies nearest to a hidden face is hidden
             tree = BVHTree.FromPolygons(few.v.tolist(), few.tris().tolist()); c = p.v[np.where(p.f >= 0, p.f, p.f[:, :1])].mean(1); gone = np.array([s[tree.find_nearest(Vector(x))[2]] for x in c]) if (few.f[:, 3] < 0).all() else np.zeros(len(c), bool); u = np.zeros(len(p.v), bool); f = p.f[~gone]; u[f[f >= 0]] = True; p = p.without(gone); w = w[u]; print(f'  light {piece.name}: {gone.mean() * 100:.0f} % of it is never seen and goes')
-    out = thin(p, w, faces)
+    out = thin(p, w, faces); tree = BVHTree.FromPolygons(p.v.tolist(), p.tris().tolist()) if even else None; rim = np.unique(out.edges(once=True)); free = np.ones(len(out.v)); free[rim] = 0
+    for _ in range(even): n = out.normals(); d = out.near(out.v) - out.v; d -= n * (d * n).sum(1, keepdims=True); out.v = np.array([tree.find_nearest(Vector(x))[0] for x in out.v + d * .5 * free[:, None]]) * free[:, None] + out.v * (1 - free[:, None])
     return out.push(lift) if lift else out
 
 
@@ -578,16 +609,17 @@ def _spots(uv, size):
     return who, w
 
 
-def bake(pieces, dense, out, size=1024, reach=.008, air=.05, grain=1., fill=8, seed=0):
+def bake(pieces, dense, out, size=1024, reach=.008, air=.05, grain=0., fill=8, seed=0):
     """
     What the dense pieces have, seen from the light ones, written in the folder `out`. Each light piece looks only at the dense one of its name and at those that are `over` it
     (thread, a tear, a patch); how open a place is to the light is asked of all of them together. reach: how far, in metres, the dense skin may lie from the light one.
-    grain: the finest relief of each matter, which no net can carry, is added here, dot by dot (0: none).
+    grain: the finest relief of each matter, which no net can carry, added here dot by dot. 0 when finish.py paints it, for that brings its own; 1 to judge the relief by itself.
 
     place.npy (size, size, 3) metres; way.npy the outward direction there; lean.npy the same, seen from the skin of the light piece (-1 to 1, as relief pictures want it);
-    shade.npy 0 to 1, 1 open; piece.npy 0 nothing, else its number in pieces.json. Row 0 is the lowest. `fill` dots beyond each border are filled.
+    shade.npy 0 to 1, 1 open; piece.npy 0 nothing, else its number in pieces.json: the light pieces first, then the dense ones that lie over them, so that a patch has a tone of its own.
+    Row 0 is the lowest. `fill` dots beyond each border are filled.
     """
-    begun = time.time(); os.makedirs(out, exist_ok=True); open_ = openness(dense, air); place, way, lean = (np.zeros((size, size, 3), np.float32) for _ in range(3)); shade = np.ones((size, size), np.float32); number = np.zeros((size, size), np.int16); told = {}; lost = many = 0
+    begun = time.time(); os.makedirs(out, exist_ok=True); open_ = openness(dense, air); place, way, lean = (np.zeros((size, size, 3), np.float32) for _ in range(3)); shade = np.ones((size, size), np.float32); number = np.zeros((size, size), np.int16); told = {}; lost = many = 0; above = [d for d in dense if d.over and not any(d.name == p.name for p in pieces)]
     for k, p in enumerate(pieces, 1):
         mine = [(d, a) for d, a in zip(dense, open_) if d.name == p.name or p.name in d.over]; told[str(k)] = {'name': p.name, 'matter': p.matter or next((d.matter for d, _ in mine if d.name == p.name), '')}
         if not mine: raise SystemExit(f'bake: no dense piece is called {p.name!r}, nor lies over it; there are: ' + ', '.join(d.name for d in dense))
@@ -605,9 +637,10 @@ def bake(pieces, dense, out, size=1024, reach=.008, air=.05, grain=1., fill=8, s
             for i, (one, _) in enumerate(mine):
                 m = which[c[:, 0]] == i; h = MATTER.get(one.matter)
                 if h is None or not m.any(): continue
-                z = h(spot[m], o[m], None, True, seed); o[m] -= (X[m] * (h(spot[m] + X[m] * e, o[m], None, True, seed) - z)[:, None] + Y[m] * (h(spot[m] + Y[m] * e, o[m], None, True, seed) - z)[:, None]) * grain / e
+                look = lambda q: h(q, o[m], None, e / .7, seed); z = look(spot[m]); o[m] -= (X[m] * (look(spot[m] + X[m] * e) - z)[:, None] + Y[m] * (look(spot[m] + Y[m] * e) - z)[:, None]) * grain / e
             o = unit(o)
-        place[y, x], way[y, x], shade[y, x], number[y, x] = spot, o, (S[c] * s).sum(1), k; lean[y, x] = unit(np.stack([(o * tx).sum(1), (o * bx).sum(1), (o * n).sum(1)], 1))
+        whose = np.array([len(pieces) + 1 + next(i for i, a in enumerate(above) if a is d) if any(a is d for a in above) else k for d, _ in mine]); place[y, x], way[y, x], shade[y, x], number[y, x] = spot, o, (S[c] * s).sum(1), whose[which[c[:, 0]]]; lean[y, x] = unit(np.stack([(o * tx).sum(1), (o * bx).sum(1), (o * n).sum(1)], 1))
+    told.update({str(len(pieces) + 1 + i): {'name': d.name, 'matter': d.matter, 'over': [p.name for p in pieces if p.name in d.over]} for i, d in enumerate(above)})
     for _ in range(fill):                                       # so that no ground is seen through a border when the picture is made small
         empty = number == 0; fresh = np.zeros_like(number)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
