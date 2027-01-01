@@ -3,6 +3,7 @@ import contextlib
 import http.client
 import io
 import json
+import math
 import os
 import random
 import re
@@ -467,6 +468,22 @@ class Tones(unittest.TestCase):
                 for y in range(50): im.putpixel((x, y), (20, 10, 5) if x < 10 else (200, 160, 120) if x > 42 else (100, 70, 50))
             im.save(f'{d}/s.png'); it, low, high = sheet.tones(f'{d}/s.png', (0, 0, 50, 50)); self.assertEqual(sheet.tones(f'{d}/s.png', (0, 0, .5, .5)), (it, low, high))
         red = lambda c: int(c[1:3], 16); self.assertTrue(abs(red(it) - 100) < 4 and 20 < red(low) < 60 and 130 < red(high) < 200, (it, low, high))
+
+
+class Folds(unittest.TestCase):
+    """Folds count, whether they are picture or real shape; being round does not."""
+    def bag(self, n, m, folds=0, deep=.006):
+        p = []
+        for i in range(n):
+            t = .05 + (math.pi - .1) * i / (n - 1)
+            for j in range(m): a = j * math.tau / m; r = math.sin(t) * (.12 + (deep * math.cos(folds * a) if folds else 0.)); p.append((r * math.cos(a), math.cos(t) * .14, r * math.sin(a) * .5))
+        q = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)]; s = type('Piece', (), {})(); s.p = p; s.t = [x for a, b, c, d in q for x in ((a, b, c), (a, c, d))]; return s
+
+    def test_folds_of_real_shape_are_found_and_roundness_is_not(self):
+        try: from forge import facets
+        except (ImportError, SystemExit): self.skipTest('no Pillow')
+        for n, m in ((14, 20), (40, 60)): self.assertLess(facets.shaped(self.bag(n, m)), 1.5)
+        self.assertGreater(facets.shaped(self.bag(30, 130, 16)), 4); self.assertGreater(facets.shaped(self.bag(30, 130, 16, .009)), facets.shaped(self.bag(30, 130, 16, .002)))
 
 
 class Daylight(Folder):

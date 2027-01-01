@@ -40,7 +40,9 @@ Between 200,000 and 2,000,000 triangles; nobody will ever download it. Everythin
 
 1. Smooth the small relief away (it will be baked), then thin, keeping faces where the outline bends and where joints bend.
 2. Take away what nobody can see, and push in what lies hidden under another layer; lift the layer above by a millimetre: fewer faces cut corners, and the one below comes through.
-3. How many: what is needed for the outline, and no more. `$F facets light.glb --px N` with N = the dots it takes when it is seen nearest: under a tenth of each outline may be seen as straight pieces.
+3. How many: by the picture, never by a number out of the air. **The near level goes by the closest picture in which the thing is seen alone** (the inventory, the creator: `$F facets near.glb --px N`, N = the dots it is high there); **the second level by a whole person** (`$F facets far.glb --px 900 --tall 1.78`). Each has to keep every outline under a tenth of straight pieces. A sack of 28 cm needed some 5,000 triangles for 420 dots and 1,800 for the second level. The faces go where the outline is: the bottom, straps, edges, hooks, cords.
+4. Count what comes through: `swaps(light, dense)` looks from twelve sides and says where another piece is seen than in the dense one, and where a face is seen from behind, which is a hole. `LOOK ... in lumps` is a fault to mend; some hundredths of a percent in no lump are only edges. It was written after a hole that every other number had passed.
+5. A thin sheet (a flap, a hem) is thinned first and made thick afterwards (`light`, then `.solid`): thinned with its thickness, its two sides come through each other.
 
 ## 5. The relief
 
@@ -73,6 +75,7 @@ In this order, and each before the next: sizes (`$F measure`), outline and relie
 - **Dense above, light below**, same views, same light, in one picture. It shows most faults by itself.
 - **Front, side, back, three quarters and the camera of the game, always**, before any number is believed. A cape that stood off like a tent was filmed only from three quarters behind, and passed.
 - **Every number printed has its limit, taken from real life and written before measuring.** A figure without a limit is not a check: one of ours said "the hem stands 35 centimetres behind the hips" for two rounds and nobody called it a fault. A limit is never moved so that the thing passes.
+- `facets --thing` counts folds of both kinds, those of the picture and those that are real shape: a better model is not punished for having its folds in the mesh. Being round is no fold.
 - That all the checks pass does not mean that it is beautiful. Put it beside the sheet, or beside a photograph of the real thing, and write the three worst faults. If you cannot find three, look nearer.
 - Is the way you used to make it better? Keep the last one that was liked, and show both without saying which is which.
 

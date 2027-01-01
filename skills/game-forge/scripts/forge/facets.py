@@ -90,6 +90,39 @@ def relief(s, n=1500, fold=.01):
     return a_ / n, b_ / n
 
 
+def _flat_fit(rows, k=4):
+    """The value at the middle of the straight law that runs best through the rows ((1, x, y, z), three values): what a plain curve would have there."""
+    A = [[sum(r[i] * r[j] for r, _ in rows) + (1e-3 * len(rows) * (i == j and i > 0)) for j in range(k)] + [sum(r[i] * v[c] for r, v in rows) for c in range(3)] for i in range(k)]
+    for i in range(k):
+        q = A[i][i]
+        for j in range(i + 1, k): f = A[j][i] / q; A[j] = [x - f * y for x, y in zip(A[j], A[i])]
+    out = [[0.] * 3 for _ in range(k)]
+    for i in reversed(range(k)): out[i] = [(A[i][k + c] - sum(A[i][j] * out[j][c] for j in range(i + 1, k))) / A[i][i] for c in range(3)]
+    return out[0]
+
+
+def shaped(s, reach=.03):
+    """How many degrees the skin leans by folds that are real shape and not picture: each place beside what the skin within 3 cm of it would have there if it only curved evenly, as a ball, a limb
+    or a board does. What turns more than MEANT from its neighbour is an edge or the other side, not a fold."""
+    P, T = _joined(s); N = [[0., 0., 0.] for _ in P]; room = 0.
+    for a, b, c in T:
+        k = cross(sub(P[b], P[a]), sub(P[c], P[a])); room += size(k) / 2
+        for i in (a, b, c): N[i] = [x + y for x, y in zip(N[i], k)]
+    N = [unit(x) if size(x) else (0., 1., 0.) for x in N]; flat = type('Flat', (), {'p': P, 't': T}); spots, cells = [], {}; n = int(min(9000, max(400, 9000 * room)))      # some twenty-five places within reach of each
+    for t, w in _places(flat, n): spots.append(tuple(tuple(sum(v[i][k] * q for i, q in zip(t, w)) for k in range(3)) for v in (P, N)))
+    for i, (p, _) in enumerate(spots): cells.setdefault(tuple(math.floor(x / reach) for x in p), []).append(i)
+    round_ = [(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)]; least = math.cos(math.radians(MEANT)); all_ = 0.; many = 0
+    for p, m in spots[:1500]:
+        q = tuple(math.floor(x / reach) for x in p); rows = []
+        for d in round_:
+            for j in cells.get((q[0] + d[0], q[1] + d[1], q[2] + d[2]), ()):
+                r = sub(spots[j][0], p)
+                if size(r) < reach and dot(spots[j][1], m) > least: rows.append(((1., *(x / reach for x in r)), spots[j][1]))
+        if len(rows) < 10: continue
+        all_ += math.degrees(math.acos(max(-1., min(1., dot(unit(_flat_fit(rows[:60])), unit(m)))))); many += 1
+    return all_ / many if many > 50 else 0.
+
+
 # What the light should find on a piece of each matter, in degrees (folds and seams, grain). Written from pieces that were liked beside others that were called plastic: the liked coat had 8, the other 2.
 WANTED = {'cloth': (6., 3.), 'leather': (4., 3.), 'metal': (2.5, 2.), 'wood': (2.5, 3.), 'skin': (2., 3.)}
 
@@ -100,6 +133,6 @@ def skins(path, matters):
     for s in look.load(path):
         m = next((v for k, v in matters.items() if s.name.startswith(k)), None)
         if s.hull or s.cut or m not in WANTED: continue
-        got, want = relief(s), WANTED[m]; ok = bool(got) and got[0] >= want[0] and got[1] >= want[1]; fine &= ok
-        lines.append(f'  {"ok  " if ok else "LOOK"} {s.name}, {m}: ' + (f'folds and seams {got[0]:.1f}, grain {got[1]:.1f} degrees' if got else 'no picture of relief: it will look like plastic') + ('' if ok else f'; {m} that convinces has {want[0]:g} and {want[1]:g}'))
+        got, want = relief(s), WANTED[m]; real = shaped(s) if got else 0.; got = got and (math.hypot(got[0], real), got[1]); ok = bool(got) and got[0] >= want[0] and got[1] >= want[1]; fine &= ok
+        lines.append(f'  {"ok  " if ok else "LOOK"} {s.name}, {m}: ' + (f'folds and seams {got[0]:.1f} ({real:.1f} of them real shape), grain {got[1]:.1f} degrees' if got else 'no picture of relief: it will look like plastic') + ('' if ok else f'; {m} that convinces has {want[0]:g} and {want[1]:g}'))
     return lines, fine
