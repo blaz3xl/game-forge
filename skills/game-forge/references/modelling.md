@@ -1,18 +1,24 @@
 # Modelling with code
 
-You write `forge/things/<id>/build.py`: a program that makes the pieces, paints them, puts them on the bones and saves a `.glb`. It is run again after every correction, so nothing is ever
+You write `forge/things/<id>/build.py`: a program that makes the pieces, paints them, puts them on the bones and saves a `.glb`, with plain Python or inside Blender (`$F blend build.py`). It is run again after every correction, so nothing is ever
 "touched by hand", and the user can ask for a wider jaw in six months.
 
-Contents: [Two ways](#two-ways) · [Measures](#1-measures-from-the-sheet) · [Tools](#2-what-each-shape-is-made-with) · [Clay](#3-clay) · [Hair](#4-hair) · [Cloth](#5-cloth-and-what-hangs) · [Paint](#6-paint) · [Bones](#7-bones) · [Skeleton of build.py](#8-skeleton-of-buildpy) · [Traps](#9-traps)
+Contents: [Which road](#which-road) · [Measures](#1-measures-from-the-sheet) · [Tools](#2-what-each-shape-is-made-with) · [Clay](#3-clay) · [Hair](#4-hair) · [Cloth](#5-cloth-and-what-hangs) · [Paint](#6-paint) · [Bones](#7-bones) · [Skeleton of build.py](#8-skeleton-of-buildpy) · [Traps](#9-traps)
 
-## Two ways
+## Which road
 
-**A. Everything from code.** For cel, toon, low-poly, chunky painted styles; and in ANY style for armour, weapons, props, buildings, constructs, skeletons, masks, helmets, hoods, creatures of shell or stone.
+| The style, or the thing | Road |
+|---|---|
+| **anything whose matter is seen**: realistic, painted, dark fantasy; clothes, leather, boots, bags, bodies, beasts, old wood and iron | dense model → light one → relief baked → paint out of the relief. It is what gives results, and it is the ordinary road: **[dense.md](dense.md)** |
+| cel, toon, low-poly, faceted or pixel; plain blocks of a map; a first grey trial | straight away, light, with the shapes of this page |
+| a bare realistic face | the head of this page with its sheet baked on it ([below](#a-realistic-face)), on a body made by the first road |
+| dozens of different bare faces, or a face that does not hold | a free body, dressed here (next paragraph) |
 
-**B. A free body, dressed here.** For many different people with bare realistic faces, or when the face of way A does not hold. Take one base body per sex with a clean licence (CC0 or CC BY; ask before downloading, look at the uploader's page: many "free" models are ripped from games), already on the bones
-of the bank or fitted to them. Keep its face; build here hair, garments (`wrap` from the body itself, so that they follow it), armour, wounds and paint, from the sheet. One body for all people: then everything fits everybody.
+**A free body, dressed here.** One base body per sex with a clean licence (CC0 or CC BY; ask before downloading, look at the uploader's page: many "free" models are ripped from games), already on the bones of the bank or fitted to them. Keep its face; make here hair, garments, armour, wounds and paint, from the sheet. One body for all people: then everything fits everybody.
 
-**Which one for a realistic bare face?** Way A first, with the paint baked from a large head sheet ([below](#a-realistic-face)): it was tried in dark fantasy and held at 600 pixels of head. Judge it after the paint, never by the clay, at the size it is played. If you still have to defend it, or there are dozens of faces to make, take way B. Say which and why before beginning.
+**Which one for a realistic bare face?** First from code, with the paint baked from a large head sheet ([below](#a-realistic-face)): it was tried in dark fantasy and held at 600 pixels of head. Judge it after the paint, never by the clay, at the size it is played. If you still have to defend it, or there are dozens of faces to make, take a free body. Say which and why before beginning.
+
+Everything on this page (measures, clay, hands, hair, bones, traps) holds on both roads.
 
 ## 1. Measures from the sheet
 
@@ -46,6 +52,13 @@ One plain colour, no hair, no paint: only then are proportions seen. Order: the 
 Then the same clay in hard poses (`rig.stance({...})`: a strike, a crouch, a fall), before any paint. If the game has its movements already, give them to the clay (`glb.write(..., rig, clips=[...])`) and ask `$F through out/clay.glb`: what goes through the body, and how much flesh shoulders, elbows, seat and knees lose where they bend most. Here a wrong shoulder costs a shoulder; after the paint it costs the paint and the bones too.
 
 What a joint needs: three rings of faces or more across the bend, closer together than on the bone; weights that go from one bone to the next over the width of the limb, not at a line; the shoulder shared between collar bone, arm and the bone that turns half as much (`rig.halves()`, once, before writing: it does shoulders, elbows, knees and ankles, weights and clips included); cloth over it with the weights of the skin below (`wrap`). Ready-made bones do not save a joint with one ring.
+
+What a check can refuse in a body, before the paint:
+- **The joint lies in the flesh**: within a centimetre of the middle of the section; the narrowest place of the elbow, at the joint or up to three centimetres above it. Proportions are checked on the drawing, before any bone: an upper arm is 1.27 times a forearm, a hand .108 of the height.
+- **Volume at every moment** of the movements that will really be played, not of another bank: shoulder no more than 15 % lost, elbow and knee 10. And for each distance by itself: a body that held near had shoulders that lost half of theirs far away.
+- **The shares are at fault before the net is.** Two thousand more faces changed a joint by less than one point; the same net with its shares worked out over the game's own movements went from 37 % lost to 13. More faces only if the difference is seen in a picture.
+- The skin under the ankle goes with the foot; the two sides of a seam have the same shares; nothing hangs from a bone it does not touch.
+- **Movements carried to a thicker body are asked again** (`$F through`): the same turns put the forearm in the belly. What is held is asked too.
 
 **Do not start from nothing.** `forge.body` builds a person round the bones of the bank, in named pieces: `head(lm)`, `eyes(lm)`, `ears(lm)`, `neck`, `torso`, `arm`, `hand`, `leg`; `place(rig, pieces_of_the_head)` sets the head on the neck. The head is one smooth skin that passes through about fifty named landmarks
 (`body.HEAD`: `'jaw corner'`, `'chin'`, `'cheekbone'`, `'nose tip'`...). Measure them on the `head` sheet, front and profile, and write only what differs: `lm = body.marks({'jaw corner': (.006, -.008, 0), 'chin side': (.004, 0, 0)})`. `body.WOMAN`, `body.OLD`, `body.CEL` are such lists too, to be combined.
@@ -147,26 +160,12 @@ A thing of the wrong size is not seen as "too large": it is felt as a toy. So th
 
 Layers, from the inside out, each its own piece with its own bones: body in its underwear, trousers and boots, coat, cape, scarf, beard. Each one lies OUTSIDE the one below by a clearance written as a number (cloth 4 mm, leather 8). What nobody can see under a layer is taken away at the end, never before. Ask `through` for every pair in every clip, while it is still clay.
 
-Cloth shaped by hand or by formula stands like cardboard; cloth that has FALLEN is believed at once. With Blender: a garment a little too large, cut open at neck, cuffs and hem, dropped on the body with belt and cuffs pulled in; then a light piece made from it, with the folds kept in its relief. Without Blender: fewer folds, larger, each one beginning where something holds the cloth (a belt, a shoulder, an elbow).
+Cloth shaped by hand or by formula stands like cardboard; cloth that has FALLEN is believed at once ([dense.md](dense.md#3-cloth-that-falls)). Without Blender: fewer folds, larger, each one beginning where something holds the cloth (a belt, a shoulder, an elbow).
 
 ### With Blender
 
-`$F workshop FAMILY` says whether it is in this computer and whether the style gains by it. Blender is free and runs without its window (`blender --background --python x.py`), written by you as everything else here. It is a tool of the workshop, never of the game.
-
-| | With the forge alone | With Blender |
-|---|---|---|
-| cloth, capes, scarves, bags | stiff; folds invented one by one | sewn from flat patterns and let fall on the body |
-| leather, boots, seams, creases | painted on | carved in a dense model, its relief baked on the light one |
-| bodies that bend | rings round the bones | even quads that follow the muscles, more of them at shoulders, elbows, knees |
-| a face | the head by landmarks with its sheet baked on it: as good | the same sheet; Blender does not draw a better face by itself |
-| weapons, houses, rocks, what is faceted, cel | quick, exact, one number corrects it | little to gain |
-
-**If the style is realistic, painted or dark fantasy, or somebody is dressed, propose it** in the first message, with what it weighs, and go on without it if they say no: simpler clothes, said so. For cel, toon and low-poly do not even mention it unless they ask.
-
-- **Clothes**: flat pieces, sewing springs, a garment 4 to 8 % larger than the body, belt and cuffs pulled in, 60 to 120 moments until it rests; then thickness, turned hems, buttons. A closed surface that is made smaller is not a garment: it has no seams, and it shows.
-- **Two models**: the dense one is for looking and baking; the light one is made from it with its outline kept, and is what the clay is judged by. Show both side by side.
-- **Bake** direction, shadow and colour to the light one; then the grain of each matter at true size, from its own small tile.
-- It does not know sizes nor taste: centimetres first, and the same judge. The order does not change: sheet, clay, hair and cloth, paint, bones.
+`$F workshop FAMILY` says whether it is in this computer and whether the style gains by it; `$F blend build.py` runs a script of yours in it, without its window. It is a tool of the workshop, never of the game. **If the style is realistic, painted or dark fantasy, or somebody is dressed, propose it in the first message**, with what it weighs, and go on without it if they say no: simpler clothes, said so. For cel, toon and low-poly do not even mention it unless they ask.
+It does not know sizes nor taste: centimetres first, and the same judge. How it is used, step by step: [dense.md](dense.md).
 
 ## 7. Bones
 
