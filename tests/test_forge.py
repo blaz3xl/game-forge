@@ -3,6 +3,7 @@ import contextlib
 import http.client
 import io
 import json
+import math
 import os
 import random
 import re
@@ -485,6 +486,22 @@ class Tones(unittest.TestCase):
         red = lambda c: int(c[1:3], 16); self.assertTrue(abs(red(it) - 100) < 4 and 20 < red(low) < 60 and 130 < red(high) < 200, (it, low, high))
 
 
+class Folds(unittest.TestCase):
+    """Folds count, whether they are picture or real shape; being round does not."""
+    def bag(self, n, m, folds=0, deep=.006):
+        p = []
+        for i in range(n):
+            t = .05 + (math.pi - .1) * i / (n - 1)
+            for j in range(m): a = j * math.tau / m; r = math.sin(t) * (.12 + (deep * math.cos(folds * a) if folds else 0.)); p.append((r * math.cos(a), math.cos(t) * .14, r * math.sin(a) * .5))
+        q = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)]; s = type('Piece', (), {})(); s.p = p; s.t = [x for a, b, c, d in q for x in ((a, b, c), (a, c, d))]; return s
+
+    def test_folds_of_real_shape_are_found_and_roundness_is_not(self):
+        try: from forge import facets
+        except (ImportError, SystemExit): self.skipTest('no Pillow')
+        for n, m in ((14, 20), (40, 60)): self.assertLess(facets.shaped(self.bag(n, m)), 1.5)
+        self.assertGreater(facets.shaped(self.bag(30, 130, 16)), 4); self.assertGreater(facets.shaped(self.bag(30, 130, 16, .009)), facets.shaped(self.bag(30, 130, 16, .002)))
+
+
 class Daylight(Folder):
     """A tone of the sheet, and the one that is painted so that the game shows it."""
     GAME = {'suns': [['#fff0dc', 3, [-4, 5, 6]], ['#9fb4e0', 2, [5, 4, -5]]], 'sky': '#c6d0e6', 'ground': '#5c5048', 'much': 1.1, 'room': '#4a4d52', 'mapping': 'aces', 'exposure': 1.1}
@@ -547,6 +564,10 @@ class Dense(unittest.TestCase):
     def test_a_light_one_keeps_its_places_where_it_bends(self):
         d, np = self.d, self.np; a = np.linspace(0, np.pi / 2, 40); p = np.r_[np.stack([np.linspace(-1, 0, 60), 0 * np.linspace(0, 1, 60), np.zeros(60)], 1)[:-1], np.stack([np.sin(a) * .2, .2 - np.cos(a) * .2, 0 * a], 1)]
         k = d.stations(p, 8); self.assertEqual((k[0], k[-1], len(k)), (0, len(p) - 1, 8)); self.assertGreaterEqual((k >= 58).sum(), 6)
+
+    def test_pressing_takes_the_belt_and_leaves_the_folds(self):
+        d, np = self.d, self.np; y, a = np.meshgrid(np.linspace(0, .2, 60), np.arange(120) * np.pi / 60, indexing='ij'); flat = lambda belt, fold: np.stack([(.1 + belt * np.exp(-((y - .1) / .008) ** 2) + fold * np.cos(12 * a)) * np.cos(a), y, (.1 + belt * np.exp(-((y - .1) / .008) ** 2) + fold * np.cos(12 * a)) * np.sin(a)], -1); r = lambda g: np.hypot(g[..., 0], g[..., 2])
+        self.assertLess(np.ptp(r(d.pressed(flat(.004, 0), 60)).mean(1)), .0016); self.assertGreater(np.ptp(r(d.pressed(flat(0, .003), 60, 1., 30))[30]), .009); same = flat(.004, .003); self.assertTrue(np.allclose(d.pressed(same, 60, 1., 30, np.zeros(60)), same))
 
     def test_the_skin_of_every_matter_is_small_and_never_the_same_twice(self):
         d, np = self.d, self.np; p = np.random.default_rng(1).random((20000, 3)) * .2; n = np.tile([0., 0, 1], (20000, 1))
@@ -833,6 +854,11 @@ class Seen(unittest.TestCase):
             self.assertLess(f.rough[:, 47:50].mean(), f.rough[:, 23:26].mean())
             for p in f.save(f'{t}/flap').values(): self.assertEqual(Path(p).read_bytes()[:4], b'\x89PNG')
             with self.assertRaises(SystemExit): f.matter('strap', 'iron', ('#000000',) * 3)
+            # what is worn shows in the creases of the relief and nowhere else, and not all along them
+            h = -.0016 * np.exp(-((u - .05) / .0016) ** 2); lean = np.stack([-np.gradient(h, axis=1) / d, 0 * h, 1 + 0 * h], -1); np.save(f'{t}/lean.npy', lean.astype(np.float32)); red = []
+            for seed in range(6): f = finish.Finish(t); f.worn('#ff0000', seed=seed); red.append(f.colour[..., 0] - .5)
+            red = np.max(red, 0)
+            self.assertGreater(red[:, 46:50].max(), .1); self.assertLess(abs(red[:, :40]).max(), .01); self.assertLess((f.colour[:, 46:50, 0].max(1) > .55).mean(), .95)
 
 
 if __name__ == '__main__': unittest.main()

@@ -44,6 +44,7 @@ Between 200,000 and 2,000,000 triangles; nobody will ever download it. Everythin
 - **What it falls on is closed.** An open bag throws the flap out on the wrong side: give it a closed body of the same outline instead. Against a back or a chest use the body's own surface; balls and capsules are for arms and legs, and hold cloth off a back.
 - 10,000 to 15,000 points and 60 to 120 moments: about a minute. More points do not give better folds, only slower ones. Above two minutes something is wrong: usually the net is far denser than was meant.
 - Thin leather or heavy wool lie between what is soft as a shirt and what is stiff as a board: try three values of bending on the same piece, look at the three, keep one.
+- **Fullness**: a sack drawn together needs cloth twice as long round as its neck, hardly any slack from below upwards (slack becomes a belt across the belly), and a load whose outline is read from the sheet. `pressed(grid, along, deeper)` irons out what runs across and deepens the folds that run down, without another fall.
 - **Print the size after each fall, before taking a picture.** It finds more faults than the picture, and at once.
 
 **Clothes cut and sewn on a body**, learnt from a coat:
@@ -61,7 +62,9 @@ Between 200,000 and 2,000,000 triangles; nobody will ever download it. Everythin
 1. Smooth the small relief away (it will be baked), then thin, keeping faces where the outline bends and where joints bend.
 2. Take away what nobody can see, and push in what lies hidden under another layer; lift the layer above by a millimetre: fewer faces cut corners, and the one below comes through.
 3. Long thin triangles leave dark marks where the light should run smoothly, and the relief does not always hide them: thin again with fewer of them, or turn the edge across.
-4. How many: what is needed for the outline, and no more. `$F facets light.glb --px N` with N = the dots it takes when it is seen nearest: under a tenth of each outline may be seen as straight pieces.
+4. How many: by the picture, never by a number out of the air. **The near level goes by the closest picture in which the thing is seen alone** (the inventory, the creator: `$F facets near.glb --px N`, N = the dots it is high there); **the second level by a whole person** (`$F facets far.glb --px 900 --tall 1.78`). Each has to keep every outline under a tenth of straight pieces. A sack of 28 cm needed some 5,000 triangles for 420 dots and 1,800 for the second level. The faces go where the outline is: the bottom, straps, edges, hooks, cords.
+5. Count what comes through: `swaps(light, dense)` looks from twelve sides and says where another piece is seen than in the dense one, and where a face is seen from behind, which is a hole. `LOOK ... in lumps` is a fault to mend; some hundredths of a percent in no lump are only edges. It was written after a hole that every other number had passed.
+6. A thin sheet (a flap, a hem) is thinned first and made thick afterwards (`light`, then `.solid`): thinned with its thickness, its two sides come through each other.
 
 ## 5. The relief
 
@@ -84,7 +87,9 @@ pictures = f.save('out/sack')                                                 # 
 - **A tone read from the sheet is not the one to paint**: it is colour times the painter's light, and the game lights it again and bends it. Leathers and cloths came out dark, brown and flat until they were made to throw back 1.3 to 2.5 times as much light, the darker the more. Write the light of the game once into `"light"` of `forge/style.json` (`forge/daylight.py` says how), and `$F tones SHEET.png patch:cloth=X,Y,W,H hook:iron=...` gives both: as read, and the three to paint. Metal is only roughly right: look at it in the game.
 - Sizes are true: a thread is a millimetre, a pore half of one. What would be finer than two dots of the picture is left out by itself.
 - **Pictures by matter, not by person**: cloth, skin, metal and hair apart, each at the size its detail asks. One picture for everything is too coarse for the cloth and too large for the rest.
-- **Calm colours.** What makes cloth rich is its relief and how dull it is; a loud colour or a strong grain reads as plastic. The sheet's tones are colour with light on it: in the game they are lit once more and come out darker. Try them on a flat patch in the game's light before painting the whole.
+- **Calm colours.** What makes cloth rich is its relief and how dull it is; a loud colour or a strong grain reads as plastic.
+- **Wear comes from the relief, never from a pattern**: `f.worn(TONE, 'sack', .6)` puts raw leather, rust or bare thread into creases and on edges, short and broken. A net of lines that the relief knows nothing of is read as veins drawn on it.
+- Iron mirrors: where the game gives it nothing to mirror it is black, and `f.matter(..., metal=.5)` with a lighter tone is the way out.
 - Roughness tells matter more than colour does: edges that hands touch are polished, hollows are dull.
 - One story for each thing, not five: it has been rained on, OR it has been through a fire. `spot`, `thread`, `climb` and `settle` are for that.
 - Still laid on from the sheet: a face ([modelling.md](modelling.md#a-realistic-face)), a tattoo, an emblem, embroidery. What is unique, and only that.
@@ -113,6 +118,7 @@ In this order, and each before the next: sizes (`$F measure`), outline and relie
 - **Dense above, light below**, same views, same light, in one picture. It shows most faults by itself.
 - **Front, side, back, three quarters and the camera of the game, always**, before any number is believed. A cape that stood off like a tent was filmed only from three quarters behind, and passed.
 - **Every number printed has its limit, taken from real life and written before measuring.** A figure without a limit is not a check: one of ours said "the hem stands 35 centimetres behind the hips" for two rounds and nobody called it a fault. A limit is never moved so that the thing passes.
+- `facets --thing` counts folds of both kinds, those of the picture and those that are real shape: a better model is not punished for having its folds in the mesh. Being round is no fold.
 - That all the checks pass does not mean that it is beautiful. Put it beside the sheet, or beside a photograph of the real thing, and write the three worst faults. If you cannot find three, look nearer.
 - Is the way you used to make it better? Keep the last one that was liked, and show both without saying which is which.
 

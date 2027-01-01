@@ -90,9 +90,11 @@ class Finish:
     def _bend(self):
         """Hollows and edges, 0 to 1, from how the relief opens and closes: fine ones (2 mm) and broad ones (a centimetre)."""
         self.hollow, self.edge = np.zeros_like(self.rough), np.zeros_like(self.rough); mm = np.median(self.dot[self.on]) * 1000 if self.on.any() else 1.
+        self.creases, self.rims = np.zeros_like(self.rough), np.zeros_like(self.rough)
         for wide, part in ((2., .6), (10., .7)):
             r = max(1, wide / mm / 2); x, y = soft(np.where(self.on, self.lean[..., 0], 0), r), soft(np.where(self.on, self.lean[..., 1], 0), r); open_ = (np.gradient(x, axis=1) + np.gradient(y, axis=0)) * r * 2.2
             self.edge += np.clip(open_, 0, 1) * part; self.hollow += np.clip(-open_, 0, 1) * part
+            if wide < 5: self.rims, self.creases = np.clip(open_, 0, 1) * self.on, np.clip(-open_, 0, 1) * self.on
         self.hollow = np.clip(self.hollow + (1 - self.shade) * .8, 0, 1) * self.on; self.edge = np.clip(self.edge, 0, 1) * self.on
 
     def of(self, pieces=None):
@@ -106,14 +108,15 @@ class Finish:
         """Lays a tone over what is there, as much as k says (0 to 1, one for each dot of m)."""
         self.colour[m] += (tone(t) - self.colour[m]) * np.clip(k, 0, 1)[:, None]
 
-    def matter(self, pieces, kind, tones, seed=0, age=1., grain=1., thread=.0012):
-        """tones: itself, its hollows, its edges. age: 0 new, 1 used, 2 very worn. thread: how wide one is, in metres."""
-        m, k = self.of(pieces), MATTERS[kind]; p = self.place[m] + seed * .37; hollow, edge, dot_ = self.hollow[m], self.edge[m], float(np.median(self.dot[m])); base, deep, bare = map(tone, tones)
+    def matter(self, pieces, kind, tones, seed=0, age=1., grain=1., thread=.0012, metal=None):
+        """tones: itself, its hollows, its edges. age: 0 new, 1 used, 2 very worn. thread: how wide one is, in metres.
+        tones: those to PAINT (forge tones ... --light), not those read from the sheet. metal: another share of it than the matter has: .5 where the game gives metal nothing to mirror."""
+        m, k = self.of(pieces), dict(MATTERS[kind]); k['metal'] = k['metal'] if metal is None else metal; p = self.place[m] + seed * .37; hollow, edge, dot_ = self.hollow[m], self.edge[m], float(np.median(self.dot[m])); base, deep, bare = map(tone, tones)
         broad, mid, fine = clouds(p, .14), clouds(p, .03), clouds(p, .006, 3); seen = lambda size_: float(np.clip(size_ / dot_ / 2 - .5, 0, 1))      # what is finer than two dots is not drawn: it would only be dirt
         self.colour[m] = base * (1 + k['wander'] * (broad + .6 * mid + .5 * fine))[:, None]; self.metal[m] = k['metal']; flat, low, bright = k['dull']
         h = np.zeros(len(p), F); rough = flat + .07 * mid + .05 * fine; touched = np.clip(edge * (.55 + .8 * np.clip(mid + .5, 0, 1)) * age, 0, 1)
         if kind in ('leather', 'oilcloth'):
-            crack = np.clip(1 - np.abs(clouds(p, .011, 3)) * 8, 0, 1) * step(-.05, .4, clouds(p + 3, .06, 3) + edge * .8) * min(1.5, age) * seen(.0016)
+            crack = np.clip(1 - np.abs(clouds(p, .011, 3)) * 8, 0, 1) * step(.0, .25, clouds(p + 9, .0075, 2)) * step(-.05, .4, clouds(p + 3, .06, 3) + edge * .8) * min(1.5, age) * seen(.0016)      # broken into short ones: whole, they close into cells and are read as veins
             pores = np.clip(1 - np.abs(noise(p, .0022)) * 3.5, 0, 1) * seen(.0022) if kind == 'leather' else 0.
             h += -.00028 * crack - .00006 * pores * grain + .00012 * fine; self.mix(m, bare if kind == 'oilcloth' else deep, crack * .35); rough = rough + .12 * crack; self.mix(m, bare, .30 * step(.15, .6, clouds(p + 7, .035, 3)) * age)
         elif kind in ('cloth', 'wool'):
@@ -121,7 +124,7 @@ class Finish:
             shake = .25 * mid + .15 * fine; a, b = np.sin((u / thread + shake) * np.pi), np.sin((v / thread + shake) * np.pi); weave = np.maximum(np.abs(a) * (.5 + .5 * np.sign(a * b)), np.abs(b) * (.5 - .5 * np.sign(a * b))) * seen(thread)
             fuzz = clouds(p, .0035, 3) * seen(.0016); h += .00022 * grain * weave + (.00022 if kind == 'wool' else .00008) * fuzz; self.mix(m, deep, (.30 * (1 - weave) * seen(thread) + .12 * np.clip(fuzz, 0, 1)) * grain)
         elif kind in ('iron', 'brass'):
-            pits = step(.25, .7, clouds(p, .004, 3)) * seen(.002); h += .00010 * mid - .00012 * pits; rust = step(.0, 1.1, hollow * 1.1 + .55 * mid + .45 * fine + .25 * broad) * min(1.2, age) * (.6 + .4 * step(-.4, .4, clouds(p, .0025, 2))); self.metal[m] = 1 - .85 * rust if kind == 'iron' else 1 - .5 * rust
+            pits = step(.25, .7, clouds(p, .004, 3)) * seen(.002); h += .00010 * mid - .00012 * pits; rust = step(.0, 1.1, hollow * 1.1 + .55 * mid + .45 * fine + .25 * broad) * min(1.2, age) * (.6 + .4 * step(-.4, .4, clouds(p, .0025, 2))); self.metal[m] = k['metal'] - .85 * rust * k['metal'] if kind == 'iron' else k['metal'] - .5 * rust * k['metal']
             self.mix(m, deep, rust * .8); self.mix(m, deep * 1.7, rust * .5 * step(-.1, .6, fine)); rough = rough + .3 * rust + .1 * pits; hollow = hollow * .6
         elif kind in ('wood', 'bone'):
             long_ = np.ptp(self.place[m], axis=0); axis = int(np.argmax(long_)); q = self.place[m] * np.where(np.arange(3) == axis, .07, 1.).astype(F); veins = clouds(q + seed, .0045, 3); line = np.clip(1 - np.abs(veins) * 4, 0, 1)
@@ -129,6 +132,13 @@ class Finish:
         elif kind == 'stone': h += .0006 * mid * grain + .0003 * fine
         self.mix(m, deep, np.clip(hollow * (.75 + .5 * np.clip(broad, 0, 1)) * (.6 + .4 * age), 0, 1) * k['hollow']); self.mix(m, bare, touched * k['edge'])
         self.rough[m] = np.clip(rough + (low - flat) * hollow + (bright - flat) * touched, .12, 1); self.high[m] += h
+        return self
+
+    def worn(self, t, pieces=None, much=.6, rims=1., creases=1., seed=0):
+        """What shows where a thing has been bent and rubbed: raw leather, rust, bare thread. It lies where the relief has creases and edges and nowhere else, short and broken. rims, creases: how much
+        of each. A net of lines that the relief knows nothing of is read as veins."""
+        m = self.of(pieces); p = self.place[m] + seed * .29; k = np.maximum(step(.08, .35, self.rims[m]) * rims, step(.08, .35, self.creases[m]) * creases)
+        k = k * step(-.25, .30, clouds(p, .012, 3)) * step(-.45, .25, clouds(p + 5, .07, 3)) * much; self.mix(m, t, k); self.rough[m] += .1 * k
         return self
 
     def climb(self, t, high, pieces=None, ragged=.4, much=.8):
