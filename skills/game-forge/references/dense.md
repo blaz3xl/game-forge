@@ -59,7 +59,7 @@ Between 200,000 and 2,000,000 triangles; nobody will ever download it. Everythin
 
 ## 4. The light one
 
-1. Smooth the small relief away (it will be baked), then thin, keeping faces where the outline bends and where joints bend.
+1. Smooth the small relief away (it will be baked), then thin. `keep` is for joints that have to bend, **not for edges**: a flap whose rim was protected came out with a jagged rim (25 % of its outline in straight pieces), the same number of faces without any weight with 2 %.
 2. Take away what nobody can see, and push in what lies hidden under another layer; lift the layer above by a millimetre: fewer faces cut corners, and the one below comes through.
 3. Long thin triangles leave dark marks where the light should run smoothly, and the relief does not always hide them: thin again with fewer of them, or turn the edge across.
 4. How many: by the picture, never by a number out of the air. **The near level goes by the closest picture in which the thing is seen alone** (the inventory, the creator: `$F facets near.glb --px N`, N = the dots it is high there); **the second level by a whole person** (`$F facets far.glb --px 900 --tall 1.78`). Each has to keep every outline under a tenth of straight pieces. A sack of 28 cm needed some 5,000 triangles for 420 dots and 1,800 for the second level. The faces go where the outline is: the bottom, straps, edges, hooks, cords.
