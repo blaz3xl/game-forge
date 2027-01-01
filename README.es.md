@@ -1,6 +1,6 @@
 # Game Forge, una skill 3D para Claude Code
 
-**Cuenta tu juego. Di que sí dos veces. Ten su arte: láminas de diseño, modelos 3D, huesos, movimientos, efectos y sonidos, todo en un mismo estilo.**
+**Cuenta tu juego. Mira cada paso y di que sí. Ten su arte: láminas de diseño, modelos 3D, huesos, movimientos, efectos y sonidos, todo en un mismo estilo.**
 
 Lo que hace que un juego parezca de aficionado casi nunca es un modelo malo. Son veinte buenos que no pegan entre sí. Game Forge escribe primero el estilo, saca de él cada encargo, juzga con él cada pieza y se acuerda de lo que rechazaste.
 
@@ -34,11 +34,13 @@ Solo la skill, sin el plugin: copia `skills/game-forge` en `.claude/skills/` de 
 ## Cómo va
 
 1. **Mira antes de preguntar.** Lee de tu proyecto el motor, la escala, la cámara, los colores, los modelos y las notas. Te llega un solo mensaje con las pocas preguntas que quedan, cada una con su respuesta ya propuesta.
-2. **Página uno: la idea general.** La paleta, una lámina de cada clase, la lista de todo lo que se hará, los huesos, el peso de los archivos y cuánto trabajo es. Pulsas *Sí* u *Otra vez*, y dices qué.
-3. **Página dos: la prueba.** Una o dos piezas terminadas de verdad, girando en 3D con sus huesos reales, con la luz de tu juego y al tamaño al que se jugarán.
-4. **Y sigue por su cuenta**, por tandas, criticando su propio trabajo y con una sola galería al día. Solo para si algo costara dinero o si una pieza no llega a su lámina.
+2. **Primero ves sus láminas**: los dibujos, por todos los lados. No se modela nada antes de tu sí.
+3. **Después el modelo en gris, ya moviéndose** con huesos reales, para girarlo en 3D con el ratón. Lo que está mal se ve aquí, cuando arreglarlo cuesta poco.
+4. **Y después lo mismo, pintado**, con la luz de tu juego y al tamaño al que se jugará.
 
-Cada cosa se hace en el orden de un taller de escultor: la lámina, el barro, el barro **moviéndose con huesos reales**, y solo entonces el color. Lo que está mal se ve cuando todavía es barro.
+Cada una de las tres llega en una ventana con tres botones: **Aceptar**, **Otra vez** (escribes qué cambiarías) y **Hablarlo en el chat**.
+
+**Un juego entero desde cero** empieza además con dos páginas: la idea general (la paleta, una lámina de cada clase, la lista de todo lo que se hará, los huesos, el peso y el trabajo) y una prueba con una o dos piezas terminadas de verdad. Con tu sí a las dos sigue por su cuenta, por tandas, criticando su propio trabajo. Solo para si algo costara dinero o si una pieza no llega a su lámina.
 
 Un *Otra vez* no se pierde: tus palabras se convierten en una regla en `forge/memory.md`, y esa regla va dentro de todos los encargos siguientes. Vuelve otro día y sigue desde ahí: `/game-forge:resume`.
 

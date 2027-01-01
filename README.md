@@ -1,6 +1,6 @@
 # Game Forge, a 3D skill for Claude Code
 
-**Describe your game. Say yes twice. Get its art: design sheets, 3D models, bones, movements, effects and sounds, all in one style.**
+**Describe your game. See every step and say yes. Get its art: design sheets, 3D models, bones, movements, effects and sounds, all in one style.**
 
 Most of what makes a game look amateur is not one bad model. It is twenty good ones that do not belong together. Game Forge writes the style down first, makes every order from it, judges every piece against it, and remembers what you refused.
 
@@ -34,11 +34,13 @@ Only the skill, without the plugin: copy `skills/game-forge` into `.claude/skill
 ## How it goes
 
 1. **It looks before it asks.** Engine, scale, camera, colours, models and notes are read from your project. You get one message with the few questions that are left, each with an answer already proposed.
-2. **Page one: the general idea.** Palette, one sheet of each kind, the list of everything that will be made, the bones, the weight of the files and the amount of work. You press *Yes* or *Again*, and say what.
-3. **Page two: the trial.** One or two pieces finished for real, turning in 3D on their real bones, in your game's light and at the size they will be played.
-4. **Then it goes on alone**, in batches, criticising its own work, with one gallery kept up to date. It stops only if something would cost money or a piece does not reach its sheet.
+2. **First you see its sheets**: the drawings, from every side. Nothing is modelled before your yes.
+3. **Then the model in grey, already moving** on real bones, to be turned in 3D with the mouse. What is wrong is found here, while it costs little to mend.
+4. **Then the same, painted**, in your game's light and at the size it will be played.
 
-Each thing is made in the order of a sculptor's workshop: the sheet, the clay, the clay **moving on real bones**, and only then the colour. What is wrong is found while it is still clay.
+Each of the three comes in one window with three buttons: **Accept**, **Again** (you write what you would change) and **Talk in the chat**.
+
+**A whole game from nothing** begins with two pages more: the general idea (palette, one sheet of each kind, the list of everything that will be made, the bones, the weight and the work) and a trial with one or two pieces finished for real. With your yes to both it goes on alone, in batches, criticising its own work. It stops only if something would cost money or a piece does not reach its sheet.
 
 *Again* is never lost: your words become a rule in `forge/memory.md`, and that rule goes inside every later order. Come back another day and it goes on from there: `/game-forge:resume`.
 
