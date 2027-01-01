@@ -20,6 +20,13 @@ The proportion between them is the weight: a great blow has a long charge, a ver
 
 A skill's file may also use `bone('name')` (a bone of the character), `await shape('file.glb')` (a modelled thing for a swarm) and, in the scene, `"camera": {"at": [x, y, z]}` to look at where the skill lands and not at who casts it.
 
+## Two rounds: first in time, then in character
+
+1. **Plain.** One flat tone, no objects: the trail that follows the weapon, the mark on the ground, the burst, and a light while it is held. Watch the clip first and say aloud what each second asks for ("he stays loaded for half a second: there the light climbs"). Show the film. What is judged here is only WHEN and WHERE.
+2. **Its own.** With the times already right, give the same beats to the character's world: its tones, its matter, its creatures. A raven knight leaves feathers and not sparks; a toll keeper, coins. The times are not touched again.
+
+Done in one round, a beautiful effect hides that it arrives late, and a late one is thrown away for its colour.
+
 ## From the card to the code
 
 Every skill has its card ([plan.md](plan.md#4-the-skills-each-with-its-card)). Translate field by field; nothing in the effect that is not in the card.

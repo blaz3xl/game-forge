@@ -22,6 +22,8 @@ A clip that is almost right can be cut (`rig.piece(clip, a, b, name)`), reversed
 - **A second bank with other names but the same rest pose**: `rig.borrow(bank, clip, name)` pairs the bones by place and copies their turns in the world. Look at its film before trusting it, as with every clip.
 - **One-handed run with a two-handed weapon**: `rig.grasp(clip, spec, at, arm, fist=(clip, second))` bends the free arm so that its hand holds the haft in every pose, and returns the worst gap.
 
+**For every movement that is seen much, bring two or three recordings and let the user choose**: standing, walking, running, the gesture that makes the character who it is, each blow of a combo. All on the character itself and not on a dummy, side by side, begun at the same time, in the same light, with a slow speed and a view from the side; say which one you would take and why. Words like "walks tired" mean something else to each person; three films do not.
+
 ### The way this one stands
 
 The `Idle` of a bank is nearly always a fighter's: legs apart, one foot ahead, an open hand out to the side. On an old man, a clerk or a child it is wrong, and it is the clip that is seen most. First say in one line how THIS one waits (weight, shoulders, what the free hand does); then look for a clip that is nearer; if there is none, bend the one you have:
