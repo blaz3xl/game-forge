@@ -84,20 +84,18 @@ def find(project='.'):
     return out
 
 
-def agree(forge, way, service='', mode='', words='', tool=''):
+def agree(forge, way, service='', words='', tool=''):
     """
     Writes down who paints and what the user said about it. For the browser the user's own words are needed, after they have been told what
-    the terms say. mode: 'together' = Claude writes the order in the box, the user presses send and saves the picture; 'alone' = Claude also
-    sends and saves, which those terms do not allow on their face: only the user can decide that.
+    the terms say. It is done together: Claude writes the order in the box, the user presses send and saves the picture. Claude never sends nor
+    saves by itself, for the terms of both services speak against it.
     """
     if way not in WAYS: raise SystemExit('the ways are: ' + ', '.join(WAYS))
     row = {'way': way, 'when': time.strftime('%Y-%m-%d'), 'words': ' '.join(words.split())}
     if way == 'browser':
         if service not in SERVICES: raise SystemExit('say with which: --service ' + ' or '.join(SERVICES))
-        mode = mode or 'together'
-        if mode not in ('together', 'alone'): raise SystemExit('--mode is together or alone')
         if not row['words']: raise SystemExit(f"this uses the user's own account and browser: ask them first, tell them what the terms say, and write their answer down with --words\n  {TERMS[service]['says']}\n  " + '\n  '.join(TERMS[service]['where']))
-        row |= {'service': service, 'mode': mode, 'address': SERVICES[service], 'terms_read': TERMS['read']}
+        row |= {'service': service, 'mode': 'together', 'address': SERVICES[service], 'terms_read': TERMS['read']}
     if way == 'tool':
         if not tool: raise SystemExit('say which tool: --tool NAME')
         row['tool'] = tool

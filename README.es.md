@@ -46,7 +46,7 @@ Quien tengas, en este orden:
 |---|---|
 | **Codex CLI** | con la sesión de tu plan de ChatGPT |
 | **Una herramienta de imágenes conectada a Claude Code** | Higgsfield o cualquier otra; si gasta créditos, pregunta antes |
-| **ChatGPT o Gemini en tu propio Chrome o Brave** | solo si dices que sí. Las condiciones de los dos hablan en contra de automatizar, así que te enseña lo que dicen y te propone que el botón de enviar lo pulses *tú* |
+| **ChatGPT o Gemini en tu propio Chrome o Brave** | solo si dices que sí. Las condiciones de los dos hablan en contra de automatizar, así que te enseña lo que dicen, escribe el encargo en el chat, y *tú* pulsas enviar y guardas la imagen |
 | **Tú** | una página con cada encargo y un botón para copiarlo; dejas las imágenes en una carpeta |
 
 Nunca escribe una contraseña, no toca un captcha, no compra nada y no se salta un límite.

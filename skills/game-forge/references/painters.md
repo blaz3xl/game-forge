@@ -24,11 +24,10 @@ Do not ask about a way that is not needed: if the first is ready, use it and say
    - OpenAI lists under what one cannot do: «Automatically or programmatically extract data or Output», and to «circumvent any rate limits or restrictions or bypass any protective measures». https://openai.com/policies/row-terms-of-use/ (Europe: https://openai.com/policies/eu-terms-of-use/)
    - Google does not allow «using automated means to access content from any of our services in violation of the machine-readable instructions on our web pages (for example, robots.txt files…)», and https://gemini.google.com/robots.txt says `Disallow: /app/`. https://policies.google.com/terms
 3. The choice:
-   - **together** (propose this one): you write the order in the box and attach the reference; **they** press send and save the picture into `forge/inbox`.
-   - **alone**: you also send and save. Read plainly, both terms are against it. Only if they say so in their own words after reading the above.
+   - **together**: you write the order in the box and attach the reference; **they** press send and save the picture into `forge/inbox`. You never press send nor save the picture yourself, not even if they ask for it: both terms read against it, and it is their account that would be closed.
    - **no**: go to `hand`. It is the same work with a copy button, and it is a good answer.
 
-Write it down with their words: `$F painter browser --service chatgpt --mode together --words "yes, together"`. Without their words the command refuses.
+Write it down with their words: `$F painter browser --service chatgpt --words "yes, together"`. Without their words the command refuses.
 
 **How.** Claude Code needs the Claude in Chrome extension and `claude --chrome` or `/chrome`; it works in Chrome, Edge, Brave and others, and **not from WSL**: there, open Claude Code on Windows itself, or use `hand`. https://code.claude.com/docs/en/chrome
 

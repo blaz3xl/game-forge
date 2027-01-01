@@ -12,7 +12,7 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
   brief ID STEP                         everything a helper agent has to know for one step of one thing
 
   painters                              who can paint here, in order, and what the terms of the services say
-  painter WAY [--service chatgpt|gemini] [--mode together|alone] [--tool NAME] [--words "..."]   write down what was agreed (codex tool browser hand)
+  painter WAY [--service chatgpt|gemini] [--tool NAME] [--words "..."]   write down what was agreed (codex tool browser hand)
   bone-ways                             where the bones can come from, for this plan and this computer
 
   show idea|trial [--open] [--hours N] [--check]   show one of the two pages and wait for the answer
@@ -105,8 +105,8 @@ def main():
             done(); show(painters.told(painters.find()))
         elif cmd == 'painter':
             from forge import painters
-            add('way', choices=painters.WAYS); add('--service', default=''); add('--mode', default=''); add('--tool', default=''); add('--words', default=''); a = done()
-            print(json.dumps(painters.agree(plan.Forge(a.forge), a.way, a.service, a.mode, a.words, a.tool), ensure_ascii=False))
+            add('way', choices=painters.WAYS); add('--service', default=''); add('--tool', default=''); add('--words', default=''); a = done()
+            print(json.dumps(painters.agree(plan.Forge(a.forge), a.way, a.service, a.words, a.tool), ensure_ascii=False))
         elif cmd == 'bone-ways':
             from forge import start, ways
             f, has = plan.Forge(done().forge), ways.machine()

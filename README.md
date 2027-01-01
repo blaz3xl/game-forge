@@ -46,7 +46,7 @@ Whoever you have, in this order:
 |---|---|
 | **Codex CLI** | signed in with your ChatGPT plan |
 | **An image tool connected to Claude Code** | Higgsfield or any other; if it spends credits, it asks first |
-| **ChatGPT or Gemini in your own Chrome or Brave** | only if you say yes. The terms of both speak against automation, so it shows you what they say, and proposes that *you* press send |
+| **ChatGPT or Gemini in your own Chrome or Brave** | only if you say yes. The terms of both speak against automation, so it shows you what they say, writes the order in the box, and *you* press send and save the picture |
 | **You** | a page with every order and a button to copy it; drop the pictures in a folder |
 
 It never types a password, never touches a captcha, never buys anything, never gets round a limit.
