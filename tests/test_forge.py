@@ -3,6 +3,7 @@ import contextlib
 import http.client
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -147,6 +148,49 @@ class Painters(Folder):
         for n in ('keeper.turnaround.png', 'nobody.turnaround.png'): Image.new('RGB', (64, 64), (200, 200, 200)).save(box / n)
         placed, lost = painters.empty_inbox(f)
         self.assertTrue(f.sheet_of(ONE).exists()); self.assertEqual(len(placed), 1); self.assertEqual([str(x) for x in lost], ['nobody.turnaround.png'])
+
+
+class Sheets(Folder):
+    def test_ordering_again_loses_nothing(self):
+        try: from PIL import Image
+        except ImportError: self.skipTest('no Pillow')
+        if os.name == 'nt': self.skipTest('the pretended Codex is a shell script')
+        f = self.forge([ONE]); painters.agree(f, 'codex'); home = self.at / 'codex'; (home / 'bin').mkdir(parents=True); made = home / 'generated_images' / 'ab-1'; made.mkdir(parents=True)
+        (home / 'bin' / 'codex').write_text(f'#!/bin/sh\ncat > /dev/null\necho "session id: ab-1"\n[ -e "{home}/next.png" ] && cp "{home}/next.png" "{made}/one.png"\n'); (home / 'bin' / 'codex').chmod(0o755)
+        env = {**os.environ, 'PATH': f"{home / 'bin'}:{os.environ['PATH']}", 'CODEX_HOME': str(home)}; at = f.at / 'things' / 'keeper' / 'sheets'
+        go = lambda: subprocess.run([sys.executable, str(CLI), 'paint', 'keeper', 'turnaround'], cwd=self.at, capture_output=True, text=True, env=env)
+        for n, rule in enumerate(('red', 'green', 'blue')):
+            f.memory.learn('keeper', f'the coat is {rule}'); Image.new('RGB', (64, 64), rule).save(home / 'next.png'); r = go(); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for name, rule in (('turnaround.before-1', 'red'), ('turnaround.before-2', 'green'), ('turnaround', 'blue')):
+            self.assertEqual(Image.open(at / f'{name}.png').getpixel((9, 9)), Image.new('RGB', (1, 1), rule).getpixel((0, 0))); self.assertIn(f'coat is {rule}', (at / f'{name}.order.txt').read_text('utf-8'))
+        (home / 'next.png').unlink(); (made / 'one.png').unlink(); self.assertNotEqual(go().returncode, 0)
+        self.assertEqual(len(list(at.glob('*.png'))), 3, 'an order that failed moved the sheet'); self.assertIn('blue', (at / 'turnaround.order.txt').read_text('utf-8'))
+
+    def test_what_the_sheets_ask_for(self):
+        f = self.forge([ONE]); (f.at / 'things' / 'keeper' / 'thing.json').write_text(json.dumps({'name': 'The keeper', 'brief': 'a person', 'extra': {'hands': 'both hands, back and palm'}}), 'utf-8')
+        say = lambda s, fine=True: run('order', 'keeper', s, cwd=self.at, fine=fine).stdout
+        self.assertIn('three times', say('turnaround')); self.assertNotIn('four', say('turnaround').split('STYLE')[0].lower() + say('turnaround').split('Show')[1])
+        head = say('head'); self.assertIn('bare down to the collar bones', head); self.assertIn('no shadow painted', head); self.assertNotIn('same The', head)
+        self.assertIn('loose locks', say('locks')); self.assertIn('back and palm', say('hands'))
+        r = run('order', 'keeper', 'feet', cwd=self.at, fine=False); self.assertNotEqual(r.returncode, 0); self.assertIn('"extra"', r.stdout + r.stderr); self.assertIn('hands', r.stdout + r.stderr)
+
+    def test_a_rule_for_one_sheet_of_one_thing(self):
+        m = Memory(self.at); m.learn('keeper.head, pilot', 'no scarf'); m.learn('keeper', 'a grey beard')
+        self.assertEqual(m.rules('keeper', 'person', 'head'), ['no scarf', 'a grey beard']); self.assertEqual(m.rules('keeper', 'person', 'turnaround'), ['a grey beard'])
+        self.assertEqual(m.rules('other', 'person', 'head'), []); self.assertEqual(m.rules('pilot', 'person', 'faces'), ['no scarf'])
+
+    def test_the_head_goes_on_the_page(self):
+        f = self.forge([ONE, TWO], {'family': 'realistic', 'assumed': []}); painters.agree(f, 'hand'); self.assertEqual(plan.to_paint(f), [('keeper', 'turnaround')])
+        self.sheet(f, 'keeper', 'turnaround'); self.assertEqual(f.next()[0], 'sheets'); self.assertIn('head', f.next()[1]); self.assertEqual(plan.to_paint(f), [('keeper', 'head')])
+        self.sheet(f, 'keeper', 'head'); self.assertEqual(f.next()[0], 'idea'); page = pages.idea(f)
+        self.assertIn('sheets/turnaround.png', page); self.assertIn('sheets/head.png', page)
+        f.answer('idea', 'yes'); self.assertEqual({e['step'] for e in f.log() if 'step' in e}, {'turnaround', 'head'})
+        f.style['family'] = 'toon'; self.assertEqual(f.first_sheets(ONE), ('turnaround', 'crowd'))
+
+    def test_one_piece_is_not_a_whole_game(self):
+        for lang, whole in (('en', 'whole game'), ('es', 'juego entero')):
+            f = self.forge([ONE]); f.style['language'] = lang; self.sheet(f, 'keeper', 'turnaround'); f.plan['things'] = [ONE]; self.assertNotIn(whole, pages.idea(f))
+            f.plan['things'] = [ONE, TWO, {'id': 'x', 'kind': 'object'}]; self.assertIn(whole, pages.idea(f)); self.assertNotIn('{', re.sub(r'(?s)<script.*?</script>|<style.*?</style>', '', pages.idea(f)))
 
 
 class Bones(unittest.TestCase):

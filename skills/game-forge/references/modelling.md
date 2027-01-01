@@ -9,12 +9,10 @@ Contents: [Two ways](#two-ways) · [Measures](#1-measures-from-the-sheet) · [To
 
 **A. Everything from code.** For cel, toon, low-poly, chunky painted styles; and in ANY style for armour, weapons, props, buildings, constructs, skeletons, masks, helmets, hoods, creatures of shell or stone.
 
-**B. A free body, dressed here.** For realistic and detailed dark fantasy people with bare faces. Take one base body per sex with a clean licence (CC0 or CC BY; ask before downloading, look at the uploader's page: many "free" models are ripped from games), already on the bones
+**B. A free body, dressed here.** For many different people with bare realistic faces, or when the face of way A does not hold. Take one base body per sex with a clean licence (CC0 or CC BY; ask before downloading, look at the uploader's page: many "free" models are ripped from games), already on the bones
 of the bank or fitted to them. Keep its face; build here hair, garments (`wrap` from the body itself, so that they follow it), armour, wounds and paint, from the sheet. One body for all people: then everything fits everybody.
 
-Way A also reaches realistic faces when the paint is baked from a large head sheet ([below](#a-realistic-face)): it was tried in dark fantasy and held at 600 pixels of head.
-
-Choose before beginning and say which and why. When in doubt make the head in clay by way A and look at it at the size it is played: if you have to defend it, take way B.
+**Which one for a realistic bare face?** Way A first, with the paint baked from a large head sheet ([below](#a-realistic-face)): it was tried in dark fantasy and held at 600 pixels of head. Judge it after the paint, never by the clay, at the size it is played. If you still have to defend it, or there are dozens of faces to make, take way B. Say which and why before beginning.
 
 ## 1. Measures from the sheet
 
@@ -88,8 +86,8 @@ Leave the lit part of the work to the game: if its renderer has real lights, use
 1. Order the `head` sheet large: front, true profile, back, one figure 700 pixels high or more. Read the landmarks on it with a grid, front for x and y, profile for y and z, and pass them to `body.head(lm)`.
 2. **Bake**, do not project: `forge.bake.Brush` paints a texture of the head from front and profile, each point from the view that sees it best, with `sheet.Warp(pairs)` pulling the drawn eyes, nose and mouth onto the modelled ones. A mouth that is one centimetre off the lips of the clay is what makes a face
    look like a mask. `Fitted` does the same for arms and garments, which never lie exactly as drawn.
-3. Hair from its own sheet of loose locks (`locks`): ribbons with cut-out edges (`ribbon`, `Part.cut`), three layers, over a cap painted like the hair.
-4. Extra sheets pay for themselves: without the cape, upper and lower half close, four hands back and palm. What the painter never drew, the model cannot have.
+3. Hair from its own sheet of loose locks (`$F paint ID locks`): ribbons with cut-out edges (`ribbon`, `Part.cut`), three layers, over a cap painted like the hair.
+4. Extra sheets pay for themselves, each with its name in `"extra"` of thing.json ([sheets.md](sheets.md#the-sheets)): without the cape, upper and lower half close, four hands back and palm. What the painter never drew, the model cannot have.
 
 ### The light version
 

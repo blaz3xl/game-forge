@@ -43,7 +43,7 @@ Python 3 and Pillow are enough. If something is missing, say so and ask; install
 8. **All the rest, without stopping**, in batches, cheap things first. Keep turning against your own work, keep `$F gallery` up to date, and stop only if something
    would cost money, or a piece cannot be brought up to its sheet after three rounds.
 
-**Again** is never an argument. Write the rule that comes out of their words (`$F learn WHERE "rule"`), make it again, show it again. Until the rule is written nothing more is painted.
+**Again** is never an argument. Write the rule that comes out of their words (`$F learn WHERE "rule"`), make it again, show it again. What you refuse yourself becomes a rule in the same way. Until the rule is written nothing more is painted.
 An answer in the chat is worth the same: `$F answer idea yes`, `$F answer trial again "their words"`. Never write a yes that they did not give.
 
 **For one single piece** ("make me a hammer") do not make a ceremony of it: the style in three lines, its sheet, and the piece; both pages are for when there is a whole to agree on.
@@ -120,7 +120,7 @@ Read only the ones you need.
 Modelling with code from a sheet gives excellent results in **cel, toon, low-poly, chunky painted styles, armour, weapons, props, buildings, constructs,
 masks, hooded and helmeted figures**. A bare **realistic human face** convinces only one way: the head built through landmarks read on a LARGE head sheet, and
 the sheet itself baked on it as paint ([modelling.md](references/modelling.md#a-realistic-face)). In clay it still looks poor: do not promise by the clay, and do not
-stop there. If after the paint one still has to defend it, offer the second way: a free base body with a clean licence, on which hair, clothes, armour, wounds and
+stop there. If after the paint one still has to defend it, or there are dozens of faces to make, offer the second way: a free base body with a clean licence, on which hair, clothes, armour, wounds and
 paint are built here from the sheet. Everything else in this skill stays the same. [modelling.md](references/modelling.md#two-ways)
 
 ## Showing one thing by itself

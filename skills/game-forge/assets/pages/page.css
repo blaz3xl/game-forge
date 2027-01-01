@@ -32,6 +32,7 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .samples figcaption { max-width: 44em; margin-top: 12px; }
 .samples p { color: var(--dim); }
 .samples img { width: 100%; height: auto; }
+.samples .strip + .strip { margin-top: 16px; }
 
 .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 34px clamp(20px, 2.6vw, 44px); margin-top: 26px; align-items: start; }
 .list li { padding: 11px 0 12px; border-top: 1px solid var(--line); }
@@ -103,7 +104,7 @@ audio { width: min(420px, 100%); display: block; }
 @media (max-width: 760px) {
   body { font-size: 17px; }
   .samples figure { grid-column: 1 / -1; }
-  /* a sheet has four figures in a row: on a phone it is read by moving it sideways, not by shrinking it */
+  /* a sheet has three or four figures in a row: on a phone it is read by moving it sideways, not by shrinking it */
   .samples .strip, .piece .strip { overflow-x: auto; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); scrollbar-width: thin; }
   .samples .strip img, .piece .strip img { width: auto; max-width: none; height: 290px; }
   .tones { flex-wrap: wrap; }

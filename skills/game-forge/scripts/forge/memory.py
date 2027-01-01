@@ -1,7 +1,8 @@
 """
 What this game has taught, in forge/memory.md: a file that people read and mend by hand, and that goes inside every order.
 
-Each line is "- [where it holds] what". Where: all, a kind (person, creature, object, place, hud, skill, music), a sheet (head, faces...) or one thing by its id.
+Each line is "- [where it holds] what". Where: all, a kind (person, creature, object, place, hud, skill, music), a sheet (head, faces...), one thing by its id, or one sheet
+of one thing (keeper.head). Several with commas. A rule for a thing goes into ALL its sheets: what is about its clothes belongs to keeper.turnaround.
 What the user sends back waits under "Still to learn", in their own words, until the rule that comes out of it is written: an order made
 before that would repeat the fault.
 """
@@ -71,6 +72,7 @@ class Memory:
     def rules(self, *where):
         """The rules that hold for all and for any of these places (a kind, a sheet, an id)."""
         want = {'all', *(w.lower() for w in where if w)}
+        if len(where) > 1: want.add(f'{where[0]}.{where[-1]}'.lower())                # the first is the thing, the last the sheet
         return [what for w, what in self.rows['rules'] if {x.strip().lower() for x in w.split(',')} & want]
 
     def order(self, *where):

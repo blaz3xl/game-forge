@@ -13,6 +13,7 @@ A sheet is a technical drawing with the soul of an illustration. It must be beau
   "left_right": "the smoker's strap goes from her left shoulder to her right hip; bracer only on her left arm",
   "arms": 45,
   "faces": ["shouting in attack", "startled", "hurt"],
+  "extra": {"hands": "both hands, back and palm, the gloves on"},
   "pieces": ["the hood, outside", "the hood, inside", "the coat", "the belt with its pouches", "the glove with its bracer", "one boot", "the end of one hanging strip, large"]
 }
 ```
@@ -32,8 +33,9 @@ Nothing is cut out of somebody else's model, not even to measure it.
 
 | Sheet | Order | For |
 |---|---|---|
-| `turnaround` | first, always, for people | outline, proportions, colours, paint |
-| `head` | when the head is seen close | large, bare neck, mouth closed and quiet, no painted shadow: forehead, nose, jaw in profile |
+| `turnaround` | first, always, for people | front, left profile and back, each as large as it can be: outline, proportions, colours, paint |
+| `head` | when the head is seen close | large, bare neck, mouth closed and quiet, no painted shadow: forehead, nose, jaw in profile. In a realistic game page 1 shows it too, because there it decides |
+| `locks` | hair made of ribbons (realistic, painted) | loose locks, each apart, to be cut out |
 | `faces` | if it has expressions | only eyes, brows and mouth change: they become shapes of one face |
 | `pieces` | for every hero | each garment without the body |
 | `object` | weapons, items, props | front, side, back |
@@ -42,6 +44,8 @@ Nothing is cut out of somebody else's model, not even to measure it.
 | `place`, `kit` | scenery | colour and mood; then its building pieces |
 | `hud`, `hudkit`, `icons` | interface | the whole, then its pieces on green |
 | `effect` | skills | the stages of an effect, as a reference for the code |
+
+**Any other view** has a name of your own in `"extra"` of thing.json, and is ordered by it: `$F paint keeper hands`. Without the cape, the legs, four hands, a three-quarter view (the turnaround has none: nothing is measured on it): what the painter never drew, the model cannot have. To have it counted in the plan, give the thing its whole list there: `"sheets": ["turnaround", "head", "hands"]`.
 
 `turnaround` and `place`, `hud` are approved first; the others are painted FROM them (the picture is attached), never from words alone, or they will be somebody else's clothes.
 
@@ -52,7 +56,7 @@ Apart from the body, or armpits, waist and hands cannot be modelled. If the bank
 
 ## What comes back
 
-`$F sheet FILE --want 4` counts the figures, compares their heights and looks at the ground. Then look yourself:
+`$F sheet FILE --want 3` counts the figures, compares their heights and looks at the ground. Then look yourself:
 
 - Do the views agree? Count buckles, look at which side things hang. Trust the front when they contradict each other.
 - Is the profile a real profile? A nose that points a little towards the viewer makes a crooked face.
@@ -60,7 +64,16 @@ Apart from the body, or armpits, waist and hands cannot be modelled. If the bank
 - Is light painted in from one side? It will fight the game's. Ask for flat, even light, or take it out before laying the sheet on.
 - Does it belong to this game? Put it beside an approved sheet.
 
-Order again with ONE thing changed and the old picture attached ("the same character; only the coat reaches the calves"). Changing the whole text gives a different person.
+What you refuse yourself also becomes a rule: `$F learn WHERE "rule"` is how an order changes, not only what the user sends back. Where:
+
+- a sheet of one thing, `keeper.head`: nearly always the right one. A rule for `keeper` goes into ALL its sheets, and then the order of the head talks about the coat.
+- a kind or a sheet of everybody, `person`, `turnaround`; or `all`. Several with commas: `keeper.turnaround, keeper.pieces`.
+
+Then order it again. The sheet that was there stays beside the new one as `.before-1.png`, with its order.
+
+- **The shape is wrong** (a coat too short, a strap on the other side): ONE thing changed and the old picture attached with `--ref`: "the same character; only the coat reaches the calves". Changing the whole text gives a different person.
+- **The matter is wrong** (skin like wax, cloth like felt, an etched or over-sharpened look): write the words again and paint WITHOUT the old picture. Attached, it hands its matter on, and corrections on corrections get worse: in the realistic person where this was tried, the third and the fifth on top of another looked etched, and the one painted anew from better words was the best.
+
 After two bad tries, the order is at fault: shorten it, remove contradictions, say the most important thing first.
 
 ## Expressions

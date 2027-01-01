@@ -126,10 +126,10 @@ def idea(forge, key=''):
     tones = ''.join(f'<li class="tone{i}"><b>{esc(k)}</b>{esc(v)}</li>' for i, (k, v) in enumerate(s['palette'].items()))
     shown = []
     for t in forge.samples():
-        f = forge.sheet_of(t)
-        if not f: continue
+        files = forge.sheets_shown(t)
+        if not files: continue
         wide = ' class="wide"' if t['kind'] in ('person', 'place', 'outfit', 'hud') else ''
-        shown.append(f'<figure{wide}>{_img("files/" + f.relative_to(forge.at).as_posix(), _name(t), t["kind"] != "place")}<figcaption><h3>{esc(_name(t))}</h3><p>{esc(t.get("why", ""))}</p></figcaption></figure>')
+        shown.append(f'<figure{wide}>{"".join(_img("files/" + f.relative_to(forge.at).as_posix(), _name(t), t["kind"] != "place") for f in files)}<figcaption><h3>{esc(_name(t))}</h3><p>{esc(t.get("why", ""))}</p></figcaption></figure>')
     groups = []
     for kind in ('person', 'outfit', 'creature', 'object', 'place', 'skill', 'hud', 'music'):
         rows = [t for t in plan['things'] if t['kind'] == kind] + ([{'id': c['id'], 'name': c.get('name'), 'why': c.get('idea', ''), 'kind': 'skill'} for c in plan['skills'] if not forge.row(c['id'])] if kind == 'skill' else [])
@@ -137,11 +137,12 @@ def idea(forge, key=''):
     c, b, bank = cost(forge), {'person': '?', 'creature': '?', 'weapon': '?', 'picture': '?', 'kilobytes': '?', **(s.get('budget') or {})}, plan['bank']
     rows = [(say['painter'], _painter(forge, say)),
             (say['bones'], f"{bank['from']} ({say['licence']}: {bank['licence']}). {bank.get('why', '')}" if bank.get('from') else say['bones_none']),
-            (say['weight'], say['weight_of'].format(**{k: _n(v) for k, v in b.items()})), (say['work'], say['work_of'].format(**c)),
+            (say['weight'], say['weight_of'].format(**{k: _n(v) for k, v in b.items()})), (say['work'], ' '.join(x for x in (say['work_of'].format(**c), say['work_more'].format(**c) if c['reserve'] else '') if x)),
             (say['helpers'], say['helpers_some'].format(n=c['helpers']) if c['helpers'] else say['helpers_none']), (say['money'], say['money_some'].format(cost=told['money']) if told.get('money') else say['money_none'])]
     spec = ''.join(f'<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>' for k, v in rows)
+    few = len(plan['things']) + len(plan['skills']) <= 2                            # a single piece is not a whole game
     body = f'''<ul class="tones">{tones}</ul>{_learned(forge, 'idea', say)}
-<section><h2>{esc(say["samples"])}</h2><div class="samples">{"".join(shown)}</div></section>
+<section><h2>{esc(say["samples_few" if few else "samples"])}</h2><div class="samples">{"".join(shown)}</div></section>
 <section><h2>{esc(say["all"])}</h2><div class="list">{"".join(groups)}</div></section>
 <section><h2>{esc(say["how"])}</h2><dl class="spec">{spec}</dl></section>
 <section class="two">{_list(say["never"], s.get("never", []))}{_list(say["doubts"], told.get("doubts", []))}</section>'''
@@ -182,7 +183,8 @@ def _safe(data): return json.dumps(data, ensure_ascii=False).replace('<', '\\u00
 
 def _page(forge, page, say, look, body, key, three=False):
     said = {k: say[k] for k in ('what', 'what_yes', 'send_yes', 'send_again', 'say_what', 'done_yes', 'done_again', 'failed')}
-    lead = '' if look == say[f'lead_{page}'] else f'<p class="lead">{esc(say[f"lead_{page}"])}</p>'
+    first = f'lead_{page}' + ('_few' if page == 'idea' and len(forge.plan['things']) + len(forge.plan['skills']) <= 2 else '')
+    lead = '' if look == say[first] else f'<p class="lead">{esc(say[first])}</p>'
     scripts = '<script type="importmap" nonce="{nonce}">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script><script type="module" src="look/trial.js"></script>' if three else ''
     title = forge.style['game'] if page == 'idea' else say['page_trial']
     return f'''<!doctype html><html lang="{esc(forge.language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{esc(forge.style["game"])}: {esc(say[f"page_{page}"])}</title>
@@ -280,7 +282,7 @@ def _css(forge=None, up=''):
     return (LOOKS / 'page.css').read_text(encoding='utf-8').replace('../vendor/archivo/archivo-latin.woff2', font) + (colours(forge.style) if forge else '')
 
 
-SHEETS_FIRST, SOUNDS = ('turnaround', 'creature', 'object', 'place', 'hud', 'head', 'faces', 'pieces'), ('.wav', '.mp3', '.ogg')
+SHEETS_FIRST, SOUNDS = ('turnaround', 'creature', 'object', 'place', 'hud', 'head', 'faces', 'locks', 'pieces'), ('.wav', '.mp3', '.ogg')
 
 
 def _shots(folder, base):

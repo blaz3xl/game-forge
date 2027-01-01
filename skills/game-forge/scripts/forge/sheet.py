@@ -19,7 +19,7 @@ from PIL import Image, ImageFilter, PngImagePlugin
 from .shape import cross, size, sub, unit
 
 GROUND = 'a perfectly flat, even {ground} background with no gradient, no floor, no cast shadow, no frame and no text, letters, numbers, arrows or signatures anywhere'
-SAME = 'Use the attached image as the only truth: the same {what}, the same proportions, colours, materials and details. Invent nothing that contradicts it.'
+SAME = 'The attached image shows "{what}" and is the only truth: the same shape, proportions, colours, materials and details. Invent nothing that contradicts it.'
 END = 'Make the picture with one call of the image tool and end there: do not copy it, open it, check it or change it, and run no commands. Answer with one word.'
 BARE = 'The character wears ONLY plain, close, modest linen underwear and is barefoot: no clothes, no armour, no jewels, no bag, no weapon. Those are separate things of the game, drawn on other sheets and put over this body.'
 DRESSED = 'The person underneath is the one in the attached image: same body, same height, same pose. Draw these clothes ON that person, complete, and leave head and hands as they are.'
@@ -28,8 +28,8 @@ DRESSED = 'The person underneath is the one in the attached image: same body, sa
 SHEETS = {
     'turnaround': dict(wide=True, text=(
         'Character model sheet for a {genre} video game: {brief}\n\n{style}\n\n'
-        'Show the SAME character four times in one row at exactly the same scale, feet on one common invisible line and heads at one common height: '
-        '1) full front, 2) exact left profile, 3) full back, 4) three-quarter front. Full body, nothing cut off, wide empty space between figures.\n'
+        'Show the SAME character three times in one row at exactly the same scale, feet on one common invisible line and heads at one common height: '
+        '1) full front, 2) exact left profile, 3) full back. Three figures and no more, in a picture of proportion 3:2, each nearly as tall as the picture. Full body, nothing cut off, empty space between figures.\n'
         'Pose in every view: standing straight and symmetrical, looking ahead, legs slightly apart, arms straight and held {arms} degrees away from the body so that armpits, waist and hands are clearly seen, fingers relaxed and slightly open, hands empty, no weapon. '
         'Orthographic, as a technical drawing: no perspective, no foreshortening, camera at chest height.\n'
         'Even, neutral light, so that colours can be copied. Every seam, buckle, strip and layer readable. {worn} {asym}')),
@@ -38,10 +38,14 @@ SHEETS = {
         'Expressions from left to right: {faces}.\nBetween one head and the next ONLY the eyes, eyebrows, mouth and the folds they pull may change: the skull, the hair and the outline stay identical, because they become shapes of one face.\n\n{style}')),
     'head': dict(source='turnaround', wide=True, text=(
         '{same}\n\nDraw ONLY the head and neck, three times in one row at the same large size, each as tall as the picture allows: exact front, exact left profile, exact back. Calm face, mouth closed, eyes open, looking ahead. '
+        'In one thing it differs from the attached image: the neck is bare down to the collar bones, without scarf, collar, cloak, jewels or any clothing. What is worn on the head stays. Flat, even light: no shadow painted under brow, nose or chin. '
         'Orthographic, no perspective. The planes of forehead, cheek, nose, lips, jaw and chin and each main lock of hair must be clear enough to measure.\n\n{style}')),
     'pieces': dict(source='turnaround', wide=True, text=(
         '{same}\n\nDraw each piece of the outfit on its own, WITHOUT the body, laid out in a tidy grid with wide margins, each one complete and seen straight from the front, so that it can be modelled in 3D: {pieces}.\n'
         'Things with two faces (capes, coats) twice: outside and inside. Things that come in pairs once. Keep the same colours, wear and stitching as on the character.\n\n{style}')),
+    'locks': dict(source='turnaround', wide=True, text=(
+        '{same}\n\nDraw ONLY the hair and beard of this character, taken apart: twelve to sixteen loose locks, each lying flat and straight down on its own, root on top and tip below, none touching another: long, middle and short ones, thick and thin, straight and curled, as they grow on this head. '
+        'Single hairs seen at the tips. No head, no skin, no cap of hair.\n\n{style}')),
     'object': dict(wide=True, text=(
         'Design sheet of one object for a {genre} video game: {brief}\n\n{style}\n\n'
         'Show the SAME object in one row at exactly the same scale: 1) exact front, 2) exact side, 3) exact back, 4) three-quarter view, upright, with its working end on top, nobody holding it. {scale}\n'
@@ -73,6 +77,15 @@ SHEETS = {
 }
 
 
+# Any other view that a thing needs, by a name of its own: thing.json, "extra": {"hands": "both hands, back and palm, fingers apart"}.
+EXTRA = dict(source='turnaround', wide=True, text='{same}\n\nDraw ONLY this, large, each part complete and apart from the others: {extra}.\nOrthographic, as a technical drawing, no perspective. Flat, even light, so that colours can be copied.\n\n{style}')
+
+
+def known(kind, thing):
+    """How a sheet is ordered: one of those above, or an extra one of this thing. None if there is no such sheet."""
+    return SHEETS.get(kind) or (EXTRA if kind in (thing.get('extra') or {}) else None)
+
+
 def style_text(style):
     """The style, as one paragraph that is the same in every order: that is what makes all the sheets look like one game."""
     s = style
@@ -91,11 +104,12 @@ def order(kind, style, thing, learned='', end=True):
     The whole text of an order. learned = what this game has taught (Memory.order); end = the last line, which only a painter that is an
     agent needs.
     """
-    if kind not in SHEETS: raise SystemExit(f'no sheet {kind!r}; there are: ' + ', '.join(SHEETS))
-    how = SHEETS[kind]
+    how = known(kind, thing)
+    if not how: raise SystemExit(f'no sheet {kind!r}; there are: ' + ', '.join([*SHEETS, *(thing.get('extra') or {})]) + f'. For any other view write it in thing.json: "extra": {{"{kind}": "what has to be seen"}}')
     lists = {k: '; '.join(f'{i}) {x}' for i, x in enumerate(v, 1)) for k, v in thing.items() if isinstance(v, list)}
     fill = {'arms': 45, 'asym': '', 'worn': BARE if thing.get('body_only') else DRESSED if thing.get('worn_by') else '', 'scale': '', 'camera': style.get('camera', 'from above at three quarters'), 'screen': '16:9', 'people': 'Six people', 'grid': '4 by 3', **thing, **lists,
             'genre': style.get('genre', ''), 'style': style_text(style), 'same': SAME.format(what=thing.get('name', 'design'))}
+    if how is EXTRA: fill['extra'] = thing['extra'][kind].rstrip('. ')
     fill.setdefault('count', len(thing.get('faces' if kind == 'faces' else 'pieces', [])) or 3)
     if thing.get('height'): fill['scale'] = fill['scale'] or f"Its real height is {thing['height']} m" + (f" (a person of this game is {style['person']} m)." if style.get('person') else '.')
     if thing.get('left_right'): fill['asym'] = 'It is NOT symmetrical: ' + thing['left_right'] + '. Keep each thing on its own side in every view.'
@@ -108,14 +122,25 @@ def order(kind, style, thing, learned='', end=True):
 
 
 # How many figures each sheet has to have, when that is fixed.
-FIGURES = {'turnaround': 4, 'head': 3, 'object': 4, 'creature': 4, 'crowd': 6, 'effect': 6}
+FIGURES = {'turnaround': 3, 'head': 3, 'object': 4, 'creature': 4, 'crowd': 6, 'effect': 6}
 
 
 def references(forge, id_, kind):
     """The pictures that have to go with an order: the sheet it is painted from, or the body that wears these clothes."""
-    need, thing = SHEETS[kind].get('source'), forge.thing(id_)
+    thing = forge.thing(id_); need = (known(kind, thing) or {}).get('source')
+    if need == 'turnaround' and forge.kind(id_) in ('place', 'hud'): need = forge.kind(id_)
     if need: return [forge.at / 'things' / id_ / 'sheets' / f'{"creature" if need == "turnaround" and forge.kind(id_) == "creature" else "object" if need == "turnaround" and forge.kind(id_) == "object" else need}.png']
     return [forge.at / 'things' / thing['worn_by'] / 'sheets' / 'turnaround.png'] if kind == 'turnaround' and thing.get('worn_by') else []
+
+
+def put_aside(out):
+    """The sheet that was there, and its order, stay beside the new one as <sheet>.before-N: nothing that was painted is lost by ordering again."""
+    out, n = Path(out), 1
+    if not out.exists(): return None
+    while (old := out.with_name(f'{out.stem}.before-{n}{out.suffix}')).exists(): n += 1
+    out.rename(old); said = out.with_suffix('.order.txt')
+    if said.exists(): said.replace(old.with_suffix('.order.txt'))
+    return old
 
 
 def paint(text, out, refs=(), model=None):
@@ -127,7 +152,6 @@ def paint(text, out, refs=(), model=None):
     if not codex: return 'codex is not installed: see who else can paint (forge.py painters)'
     out = Path(out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.with_suffix('.order.txt').write_text(text, encoding='utf-8')
     home, begun = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex') / 'generated_images', time.time()
     with tempfile.TemporaryDirectory() as d:
         cmd = [codex, 'exec', '--ignore-user-config', '--skip-git-repo-check', '-C', d, '-s', 'read-only']
@@ -142,8 +166,8 @@ def paint(text, out, refs=(), model=None):
     where = home / sid[1] if sid and (home / sid[1]).is_dir() else home
     made = sorted((p for p in where.rglob('*.png') if p.stat().st_mtime >= begun), key=lambda p: p.stat().st_mtime)
     if not made: return 'no picture came back: ' + told.strip()[-400:]
-    shutil.copy(made[-1], out)
-    return f'painted: {out}'
+    old = put_aside(out); shutil.copy(made[-1], out); out.with_suffix('.order.txt').write_text(text, encoding='utf-8')
+    return f'painted: {out}' + (f' (the one before: {old.name})' if old else '')
 
 
 def mask(im, ground=None, slack=26):

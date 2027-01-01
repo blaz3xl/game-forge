@@ -86,7 +86,7 @@ class Forge:
 
     def _seen(self, page):
         """A yes also closes the steps that were on that page, so that nobody makes them twice: the sheets, and later the pieces of the trial."""
-        if page == 'idea': rows = [(t['id'], self.sheet_of(t).stem) for t in self.samples() if t['kind'] in FIRST_SHEET and self.sheet_of(t)]
+        if page == 'idea': rows = [(t['id'], f.stem) for t in self.samples() for f in self.sheets_shown(t)]
         else:
             p = self.at / 'pages' / 'trial.json'
             ids = [x.get('thing') for x in (_json(p) if p.exists() else {}).get('pieces', ())]
@@ -132,6 +132,17 @@ class Forge:
         here = self.at / 'things' / t['id'] / 'sheets'
         return next((here / f'{s}{x}' for s in FIRST_SHEET.get(t['kind'], ()) for x in ('.png', '.jpg', '.webp') if (here / f'{s}{x}').exists()), None)
 
+    def first_sheets(self, t):
+        """What page 1 needs of a sample: its first sheet, and for a realistic person the head too, because there the face decides."""
+        face = t['kind'] == 'person' and self.style.get('family') == 'realistic' and 'head' in sheets_for(t)
+        return FIRST_SHEET.get(t['kind'], ()) + (('head',) if face else ())
+
+    def sheets_shown(self, t):
+        """The sheets of a sample that go on page 1: the first one, and the head whenever it is painted."""
+        here = self.at / 'things' / t['id'] / 'sheets'; first = self.sheet_of(t) if t['kind'] in FIRST_SHEET else None
+        head = next((here / f'head{x}' for x in ('.png', '.jpg', '.webp') if (here / f'head{x}').exists()), None)
+        return [f for f in (first, head) if f]
+
     def next(self):
         """The one thing to do now: (a short code, a sentence). This is how a session that begins another day knows where it is."""
         if self.memory.rows['open']: return 'learn', 'the user sent something back: write the rule that comes out of it (forge.py learn), make it again, show it again'
@@ -145,6 +156,8 @@ class Forge:
             if not (self.at / 'painter.json').exists(): return 'painter', 'see who can paint (forge.py painters) and write down what was agreed (forge.py painter)'
             todo = [t['id'] for t in self.samples() if t['kind'] in FIRST_SHEET and not self.sheet_of(t)]
             if todo: return 'sheets', 'paint the first sheet of: ' + ', '.join(todo)
+            todo = [t['id'] for t in self.samples() if 'head' in self.first_sheets(t) and not any(f.stem == 'head' for f in self.sheets_shown(t))]
+            if todo: return 'sheets', 'in a realistic game the face decides: paint the head sheet of: ' + ', '.join(todo)
             return 'idea', 'show the general idea and wait for the answer: forge.py show idea'
         said = self.last('idea').get('style')
         if said and said != self.mark() and not self.approved('trial'): return 'changed', 'style.json has changed since the general idea was approved: put it back, or show that page again'
@@ -237,8 +250,8 @@ def cost(forge, batch=6):
 
 
 def to_paint(forge, ids=()):
-    """The sheets still to be painted that may be painted now: before the first yes, only the first sheet of each sample."""
-    may = lambda i, s: forge.approved('idea') or forge.row(i).get('sample') and s in FIRST_SHEET.get(forge.kind(i), ())
+    """The sheets still to be painted that may be painted now: before the first yes, only the first sheets of each sample."""
+    may = lambda i, s: forge.approved('idea') or forge.row(i).get('sample') and s in forge.first_sheets(forge.row(i)) and (s != 'head' or forge.sheet_of(forge.row(i)))   # a head is painted from a body already looked at
     return [(i, s) for i, s in cost(forge)['todo'] if (i in ids if ids else may(i, s))]
 
 

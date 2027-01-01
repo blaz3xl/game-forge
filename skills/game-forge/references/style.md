@@ -36,7 +36,7 @@ If they answer "whatever you think", decide, say it in one line and go on.
 | **painted** (hand-painted fantasy) | brush seen, light painted in | chunky, large bevels, exaggerated plates | the sheet laid on with `Wall` + `shade` | painted-looking, torn edges, thick smoke | rich, weighty |
 | **dark fantasy** | worn matter, cold light, one warm accent, dirt | heavy silhouettes, asymmetry, layers, rags and iron | the sheet laid on; dark joints, worn edges; nothing plastic | burnt ground, embers, matter thrown, light only at the core | low, dry, organic; silence before the blow |
 | **low-poly** | flat facets | few faces on purpose, `crease = 0` look (split faces) | one tone per face | polygons as particles | clean, small |
-| **realistic** | photographic matter | a free base model (see modelling.md, second way) | real textures | physically plausible | recorded, not made |
+| **realistic** | photographic matter | the head by landmarks with its sheet baked on it; a free base body if that does not hold, or for many faces ([two ways](modelling.md#two-ways)) | real textures | physically plausible | recorded, not made |
 | **pixel / 2D** | sprites with a fixed palette and cell | none: the sheet is cut into frames | palette | animated sprites on the same grid | chip or short |
 
 Mixed styles exist (cel faces on painted armour): write the mix down in `look`, one sentence a painter would understand.
