@@ -47,6 +47,10 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   carry MINE.glb hold.json CLIP...      does the weapon follow the hands, when may it change place
   strip FOLDER [--out NAME] [--slow 2]  the pictures taken by stage.mjs --film, on one sheet and in motion
 
+  sprites FILE.glb [--clips Idle@8,Jog,Jump_Land@12/0-0.6] [--views side|4|8|NAMES] [--turn DEG] [--pitch 0|30] [--cell 256 | --ppm N] [--frames N | --fps 12] [--line PX] [--clay] [--pixel N,COLOURS] [--only NAMES] [--mirror|--real] [--out DIR]
+                                        the finished model drawn as 2D frames: one sheet with a hole per clip, and one .json with cells, feet point, fps and ground speed (Phaser, PixiJS); --clay: in grey, to be shown before the paint; a file with no bones: one picture per view
+  layers DIR [--from PICTURE] [--paint [NAME...]]   the painted background of a 2D game in layers of different speeds, each ordered from the accepted picture on magenta or green and cut
+
   skills [FILE.json]                    are the skills different from one another
   place level.json [--blocks OUT.glb]   can the map be played; its grey blocks
 
@@ -217,6 +221,21 @@ def main():
                 for i, s in jobs:
                     got = sheet.paint(*(lambda t, r: (t, at(i, s), r))(*make(i, s, True)), a.model); print(got, flush=True)
                     if not got.startswith('painted'): sys.exit(1)
+    elif cmd == 'sprites':
+        from forge import sprites
+        add('file'); add('--clips', default=''); add('--views', default='side'); add('--pitch', type=float, default=0.); add('--cell', type=int, default=256); add('--ppm', type=float); add('--frames', type=int); add('--fps', type=float, default=12.)
+        add('--line', type=float); add('--clay', action='store_true'); add('--pixel', default=''); add('--only', default=''); add('--mirror', action='store_true'); add('--real', action='store_true'); add('--turn', type=float); add('--out'); a = done()
+        show(sprites.make(a.file, a.out or str(Path(a.file).with_suffix('')) + '_sprites', clips=[c for c in a.clips.split(',') if c], views=a.views, pitch=a.pitch, cell=a.cell, ppm=a.ppm, frames=a.frames, fps=a.fps, line=a.line, clay=a.clay,
+                          pixel=tuple(int(x) for x in a.pixel.split(',')) if a.pixel else None, only=tuple(x for x in a.only.split(',') if x), mirror=True if a.mirror else False if a.real else None, turn=a.turn))
+    elif cmd == 'layers':
+        from forge import layers, painters, plan
+        add('folder'); add('--from', dest='from_'); add('--paint', nargs='*'); add('--forge', default='forge'); a = done()
+        if a.from_: return print(layers.draft(a.folder, a.from_))
+        if not (Path(a.folder) / 'layers.json').exists(): raise SystemExit(f'{a.folder} has no layers.json yet: layers {a.folder} --from THE_ACCEPTED_PICTURE')
+        if a.paint is not None:
+            how = painters.agreed(plan.Forge(a.forge)) if (Path(a.forge) / 'style.json').exists() else None
+            show(layers.paint(a.folder, a.paint, painter=(how or {}).get('way') == 'codex'))
+        show(layers.build(a.folder))
     elif cmd == 'sheet':
         from forge import sheet
         add('file'); add('--want', type=int); a = done()
