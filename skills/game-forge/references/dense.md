@@ -71,6 +71,7 @@ f.climb('#3a3026', .06).settle('#8a8272', .25)                                # 
 pictures = f.save('out/sack')                                                 # colour, direction, and hollows + roughness + metal
 ```
 
+- **A tone read from the sheet is not the one to paint**: it is colour times the painter's light, and the game lights it again and bends it. Leathers and cloths came out dark, brown and flat until they were made to throw back 1.3 to 2.5 times as much light, the darker the more. Write the light of the game once into `"light"` of `forge/style.json` (`forge/daylight.py` says how), and `$F tones SHEET.png patch:cloth=X,Y,W,H hook:iron=...` gives both: as read, and the three to paint. Metal is only roughly right: look at it in the game.
 - Sizes are true: a thread is a millimetre, a pore half of one. What would be finer than two dots of the picture is left out by itself.
 - **Pictures by matter, not by person**: cloth, skin, metal and hair apart, each at the size its detail asks. One picture for everything is too coarse for the cloth and too large for the rest.
 - **Calm colours.** What makes cloth rich is its relief and how dull it is; a loud colour or a strong grain reads as plastic. The sheet's tones are colour with light on it: in the game they are lit once more and come out darker. Try them on a flat patch in the game's light before painting the whole.

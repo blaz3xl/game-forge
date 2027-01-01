@@ -485,6 +485,31 @@ class Tones(unittest.TestCase):
         red = lambda c: int(c[1:3], 16); self.assertTrue(abs(red(it) - 100) < 4 and 20 < red(low) < 60 and 130 < red(high) < 200, (it, low, high))
 
 
+class Daylight(Folder):
+    """A tone of the sheet, and the one that is painted so that the game shows it."""
+    GAME = {'suns': [['#fff0dc', 3, [-4, 5, 6]], ['#9fb4e0', 2, [5, 4, -5]]], 'sky': '#c6d0e6', 'ground': '#5c5048', 'much': 1.1, 'room': '#4a4d52', 'mapping': 'aces', 'exposure': 1.1}
+
+    def near(self, a, b, most): self.assertLessEqual(max(abs(int(a[i:i + 2], 16) - int(b[i:i + 2], 16)) for i in (1, 3, 5)), most, (a, b))
+
+    def test_it_says_what_a_render_says(self):
+        from forge import daylight                         # means of a ball rendered in this light and bent by the formula of three.js
+        for c, kind, render in (('#564b41', 'dull', '#403024'), ('#808080', 'dull', '#736e68'), ('#6a635d', 'dull', '#594c41'), ('#564b41', 'shine', '#4c4038'), ('#464240', 'shine', '#3e3936')): self.near(daylight.seen(c, self.GAME, kind), render, 5)
+
+    def test_what_is_painted_is_seen_as_the_sheet(self):
+        from forge import daylight
+        for how in ('aces', 'reinhard', 'none'):
+            for kind in ('dull', 'shine', 'metal'):
+                t, ok = daylight.paint('#564b41', {**self.GAME, 'mapping': how}, kind); self.assertTrue(ok, (how, kind)); self.near(daylight.seen(t, {**self.GAME, 'mapping': how}, kind), '#564b41', 6)
+        self.assertGreater(daylight.factor('#332d2a', self.GAME), 1.5); self.assertFalse(daylight.paint('#f0f0f0', {**self.GAME, 'suns': [], 'much': .1})[1])
+
+    def test_the_command_says_both(self):
+        try: from PIL import Image
+        except ImportError: self.skipTest('no Pillow')
+        Image.new('RGB', (40, 40), '#564b41').save(self.at / 's.png'); (self.at / 'light.json').write_text(json.dumps(self.GAME), 'utf-8')
+        out = run('tones', 's.png', 'patch:cloth=0,0,1,1', '--light', 'light.json', cwd=self.at).stdout; self.assertIn('#564b41', out); self.assertIn('paint', out); self.assertNotIn('LOOK', out)
+        self.assertIn('not written down', run('tones', 's.png', 'patch=0,0,1,1', cwd=self.at).stdout); self.assertNotIn('paint', run('tones', 's.png', 'patch=0,0,1,1', '--light', 'no', cwd=self.at).stdout)
+
+
 class Stone(unittest.TestCase):
     def volume(self, part): return sum(shape.dot(part.v[a], shape.cross(part.v[b], part.v[c])) for a, b, c in part.f) / 6
 
