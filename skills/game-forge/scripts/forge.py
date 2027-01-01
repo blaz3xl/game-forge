@@ -17,7 +17,9 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   bone-ways                             where the bones can come from, for this plan and this computer
 
   show idea|trial [--open] [--hours N] [--check]   show one of the two pages and wait for the answer
+  show sheets|clay|done ID [FILE[=LABEL]...] [--choose] [--say ".."]   one window: its pictures, the grey model moving, or the finished one; Accept, Again or Talk in the chat
   answer idea|trial yes|again ["WORDS"] the same answer, given in the chat
+  answer sheets|clay|done ID yes|again ["WORDS"]   the same of one thing
   orders [ID...]                        every order still to be painted, on a page to copy from
   take [FILE ID SHEET]                  put a picture in its place; without more, all that is in forge/inbox
 
@@ -32,6 +34,9 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   look FILE.glb [--clay] [--views front,side,back,three] [--px N] [--pitch DEG] [--head] [--out PNG] [--relief | --cel]   relief: with its pictures of relief and shine, and a shadow; cel: in two tones with its dark line, as a drawn game lights it
   lights FILE.glb [--head] [--clip CLIP --at S] [--views front,back] [--out PNG]   the same thing at noon, against the sun, in the shade and by a fire
   instead OLD.glb NEW.glb [--game FOLDER]   can the new one take the place of the old in the game: height, feet, names of bones and clips, weight (with the folder: what its code asks for)
+  propose ["what went wrong" --was .. --should ..] | --send N | --never   a correction of the PLUGIN, offered to its maker: words only, sent only by their own hand
+  ignore [--sheets]                      only if they want: forge/ (or just its sheets and builds) in .gitignore
+  join FILE.glb [--out F] [--keep "mouth*,hat"] [--fixed]   for the game: pieces of one material that do not move apart become one draw (FILE.joined.glb); --fixed: a look that never changes, skin under the clothes taken out
   versus BEFORE.glb AFTER.glb [--out PNG] [--head] [--clay] [--sheet FILE]
   bend FILE.glb CLIP [--feet .5] [--stand .7] [--shoulders 6] [--arms 8] [--rest l] [--weight l] ...   the clip as this body would do it, before and after, and the line for build.py
   gesture MINE.glb CLIP --for light|call|threaten|point|show|give [--hand l] [--at S] [--weapon FILE.glb --hold hold.json]   is it high enough, away from the body, and read as a shadow
@@ -90,7 +95,8 @@ def main():
             print(f'{to / "style.json"}: a draft. Only assumed, so ask or decide, then empty the list "assumed": ' + ', '.join(style['assumed']))
         if (to / 'plan.json').exists(): print(f'{to / "plan.json"} was there already: left as it is')
         else: shutil.copyfile(HERE / 'assets' / 'plan.json', to / 'plan.json'); print(f'{to / "plan.json"}: write in it everything that will be made')
-        if not (to / '.gitignore').exists(): (to / '.gitignore').write_text('inbox/\norders/\nbrowser-notes.jsonl\nbrowser-pause.json\n__pycache__/\n', encoding='utf-8')
+        if not (to / '.gitignore').exists(): (to / '.gitignore').write_text('inbox/\norders/\nbrowser-notes.jsonl\nbrowser-pause.json\nproposals/\n__pycache__/\n', encoding='utf-8')
+        if (to.resolve().parent / '.git').exists(): print('its sheets weigh megabytes: only if they want them out of git, forge.py ignore (all of forge/) or forge.py ignore --sheets')
         return
     if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'browser', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'clay', 'beside', 'skills'):
         from forge import plan
@@ -139,6 +145,12 @@ def main():
             f, has = plan.Forge(done().forge), ways.machine()
             own = [m for m in start.scan(f.at.resolve().parent)['models'] if m.get('bones')]
             show(ways.told(ways.choose(f.plan['things'], f.style, has, own), has) + [f"   bones in the game: {m['file']} ({m['bones']} bones, {len(m['clips'])} clips)" for m in own[:5]])
+        elif cmd == 'show' and args[:1] and args[0] in plan.SHOWN:
+            from forge import window
+            add('what', choices=tuple(plan.SHOWN)); add('id'); add('files', nargs='*'); add('--choose', action='store_true'); add('--say', default=''); add('--hours', type=float, default=12); add('--no-open', action='store_true'); a = done()
+            f = plan.Forge(a.forge)
+            opener = (lambda url: print(url, flush=True)) if a.no_open else None
+            show(window.show(f, a.id, a.what, a.files, a.choose, a.say, a.hours, opener))
         elif cmd == 'show':
             from forge import pages
             add('page', choices=plan.PAGES); add('--open', action='store_true'); add('--hours', type=float, default=12); add('--port', type=int, default=0); add('--check', action='store_true'); a = done()
@@ -151,6 +163,9 @@ def main():
             if not got: print('NOBODY ANSWERED'); sys.exit(3)
             print(f"ANSWER {got['verdict']}: {got['note'] or '(no words)'}")
             if got['verdict'] == 'again': print('Write the rule that comes out of it (forge.py learn), make it again, show it again.')
+        elif cmd == 'answer' and args[:1] and args[0] in plan.SHOWN:
+            add('what', choices=tuple(plan.SHOWN)); add('id'); add('verdict', choices=('yes', 'again')); add('words', nargs='*'); a = done()
+            f = plan.Forge(a.forge); f.shown(a.id, a.what, a.verdict, ' '.join(a.words), 'chat'); print('NEXT [{}] {}'.format(*f.next()))
         elif cmd == 'answer':
             add('page', choices=plan.PAGES); add('verdict', choices=('yes', 'again')); add('words', nargs='*'); a = done()
             f = plan.Forge(a.forge); f.answer(a.page, a.verdict, ' '.join(a.words), 'chat'); print('NEXT [{}] {}'.format(*f.next()))
@@ -299,10 +314,35 @@ def main():
         add('mine'); add('clip'); add('--for', dest='purpose', default='light', choices=tuple(judge.GESTURES)); add('--hand', default='r', choices=('l', 'r')); add('--at', type=float); add('--out'); add('--weapon'); add('--hold'); a = done()
         out = a.out or f'{a.clip}_gesture.png'
         lines, fine = judge.gesture(a.mine, a.clip, a.purpose, a.hand, a.at, out, weapon=a.weapon, spec=json.loads(Path(a.hold).read_text(encoding='utf-8')) if a.hold else None); show(lines); print(f'  {out}')
+    elif cmd == 'join':
+        from forge import join
+        add('file'); add('--out'); add('--keep', default='', help='names or patterns that the game shows, hides or moves: mouth*,eye_*'); add('--fixed', action='store_true', help='one look for ever: the skin that the clothes hide is taken out'); add('--skin', default='', help='names of the pieces of skin, if not the usual'); add('--margin', type=float, default=.025); a = done()
+        names = lambda t: [x.strip() for x in t.split(',') if x.strip()]
+        out, before, after = join.join(a.file, a.out, names(a.keep), a.fixed, names(a.skin) or join.SKIN, a.margin)
+        print(f'{out}\n  triangles {join.triangles(a.file)} -> {join.triangles(out)}   draws {before} -> {after}   kilobytes {Path(a.file).stat().st_size // 1024} -> {out.stat().st_size // 1024}\n  for the game only: correct and build from {a.file}')
+    elif cmd == 'propose':
+        from forge import propose, window
+        add('what', nargs='?'); add('--was', default=''); add('--should', default=''); add('--send', type=int); add('--never', action='store_true'); add('--forge', default='forge'); a = done(); at = Path(a.forge)
+        if a.never: propose.never(True); print('never again: no proposal will be written nor offered on this computer')
+        elif a.send is not None:
+            url = propose.address(at, a.send)
+            print(url if window.desktop() and __import__('webbrowser').open(url) else f'open this address and press the button yourself:\n{url}')
+        elif a.what:
+            p_ = propose.add(at, a.what, a.was, a.should)
+            print(f'{p_} written; say nothing now, offer it at the end with: forge.py propose' if p_ else 'they said never: nothing written')
+        else: show(propose.offer(at) or ['nothing to offer'])
+    elif cmd == 'ignore':
+        add('--sheets', action='store_true'); a = done()
+        want = ['forge/things/*/sheets/', 'forge/things/*/out/'] if a.sheets else ['forge/']
+        g = Path('.gitignore'); had = g.read_text(encoding='utf-8') if g.exists() else ''
+        new = [x for x in want if x not in had.split()]
+        if new: g.write_text(had + ('' if not had or had.endswith('\n') else '\n') + '\n'.join(new) + '\n', encoding='utf-8')
+        print(f'.gitignore: {", ".join(new) + " added" if new else "had it already"}')
     elif cmd == 'film':
         from forge import judge
         add('mine'); add('bank'); add('clip'); add('--out'); add('--frames', type=int, default=10); add('--px', type=int, default=300); add('--yaw', type=float, default=28); add('--weapon'); add('--hold'); a = done()
-        print(judge.film(a.mine, a.bank, a.clip, a.out or f'{a.clip}_film', a.frames, a.px, a.yaw, a.weapon, json.loads(Path(a.hold).read_text(encoding='utf-8')) if a.hold else None))
+        out = a.out or (f'forge/films/{a.clip}_film' if Path('forge').is_dir() else f'{a.clip}_film'); Path(out).parent.mkdir(parents=True, exist_ok=True)
+        print(judge.film(a.mine, a.bank, a.clip, out, a.frames, a.px, a.yaw, a.weapon, json.loads(Path(a.hold).read_text(encoding='utf-8')) if a.hold else None))
     elif cmd == 'aim':
         from forge import judge
         add('mine'); add('hold'); add('clip'); add('--face', default='x', choices=('x', '-x', 'z', '-z')); add('--ground'); add('--write', action='store_true'); a = done()

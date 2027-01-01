@@ -63,7 +63,7 @@ def compare(old, new, root=None, scan=None):
     """Can `new` take the place of `old`? (lines, yes). With the folder of the game, only what its code asks for by name must be there; without it, everything that the old one had."""
     a, b = _of(old), _of(new); said, bad = [], []; asks = (scan or {}).get('asks') if scan else None
     size = lambda x: [hi - lo for lo, hi in x['box']]; A, B = size(a), size(b); tall = max(A[1], 1e-6)
-    said.append(f'  height     {A[1]:.2f} -> {B[1]:.2f}'); said.append(f"  lowest     {a['box'][1][0]:+.2f} -> {b['box'][1][0]:+.2f}"); said.append(f"  faces      {a['faces']} -> {b['faces']}"); said.append(f"  pieces     {a['pieces']} -> {b['pieces']} (each is drawn apart)"); said.append(f"  kilobytes  {a['kb']} -> {b['kb']}")
+    said.append(f'  height     {A[1]:.2f} -> {B[1]:.2f}'); said.append(f"  lowest     {a['box'][1][0]:+.2f} -> {b['box'][1][0]:+.2f}"); said.append(f"  faces      {a['faces']} -> {b['faces']}"); said.append(f"  pieces     {a['pieces']} -> {b['pieces']} (each is drawn apart: forge.py join)"); said.append(f"  kilobytes  {a['kb']} -> {b['kb']}")
     if abs(B[1] / tall - 1) > .12: bad.append(f'its height changes by {100 * (B[1] / tall - 1):+.0f} %: collisions, camera and doors were made for the other')
     if abs(a['box'][1][0] - b['box'][1][0]) > .04 * tall: bad.append('its feet are not at the same height: it will sink or float')
     for i, n in ((0, 'sideways'), (2, 'forwards')):

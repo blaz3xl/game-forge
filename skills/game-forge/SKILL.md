@@ -42,6 +42,12 @@ Look at it, and SEE it → tell in one message what stays, and what spoils the w
 
 "Make me a hammer", "an old woman who sells herbs", "a rain of ash": **the pictures it needs, shown → the model in grey, moving with real clips that exist already, shown in 3D to be turned with the mouse → its paint, shown → mend only what they say.** Bodies and what they wear are made apart, each with the weight it has. The fine work (relief, judges, levels of detail) is for what was liked, never the price of seeing it for the first time. [quick.md](references/quick.md)
 
+**Everything that is shown goes in one window**: `$F show sheets|clay|done ID`. Three answers: Accept, Again (with what to change), Talk in the chat. [quick.md](references/quick.md#5-show-it-one-window-each-time)
+
+## When they correct the plugin
+
+Not the taste of their game but the plugin itself (a command that fails, a guide that says something wrong): mend it here, then `$F propose "what went wrong" --was "what it did" --should "what it should do"`, in plain words with nothing of their game. Say nothing then. **Once, at the end**, `$F propose` shows every proposal whole and asks: it would be public, under their GitHub name. Only after their yes to each: `$F propose --send N`, and THEY press the button. Never again if they say never: `$F propose --never`.
+
 ## A whole game: two pages and no more
 
 `$F status` always says at its end which of these comes next.
