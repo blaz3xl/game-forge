@@ -87,6 +87,13 @@ class Cloth:
         return p
 
     # --- what is drawn on it
+    def border(self, name, wide=.004, tone=INK):
+        """The dark line along the edge of a thin stiff piece (a lapel, a flap), as one clean strip in its own plane: round a hard point the usual line tears. Draw it instead of that one: part.line = [0] * len(part.v)."""
+        n = len(self.v); e = self.edges(); d = _unit(self.v[e[:, 1]] - self.v[e[:, 0]]); way = np.cross(d, self.n[e[:, 0]]); side = np.zeros((n, 3)); many = np.zeros(n)
+        for k in (0, 1): np.add.at(side, e[:, k], way); np.add.at(many, e[:, k], 1)
+        ids = np.unique(e); new = np.zeros(n, int); new[ids] = np.arange(len(ids)); u = _unit(side[ids]); part_ = np.linalg.norm(side[ids], axis=1) / np.maximum(many[ids], 1); reach = wide / np.maximum(part_, .45); m = len(ids); a, b = new[e].T
+        v = np.r_[self.v[ids] - u * .0006, self.v[ids] + u * reach[:, None]]; return Cloth(v, np.r_[np.stack([b, a, a + m], 1), np.stack([b, a + m, b + m], 1)], np.r_[self.n[ids], self.n[ids]], np.r_[self.w[ids], self.w[ids]], self.rig).part(name, tone).set(unlit=True, double=True)
+
     def place(self, q):
         """A place on it: (x, y, z) goes to the nearest; ('front' | 'back' | 'left' | 'right', across, y) to the one seen from there. Gives place, direction, shares."""
         if not hasattr(self, 'tree'): m = self.inner[0] if self.inner else len(self.f); self.tree = rays.Tree(self.v, self.f[:m])
@@ -165,7 +172,7 @@ class Body:
         a, b, c = self.j['thigh' + n], self.j['shin' + n], self.j['foot' + n]; g, k = self.m['legs'], (self.j['thighl'][1] - self.j['footl'][1]) / .81; s = 1 if n == 'l' else -1; r = lambda x, t: x * k * g * (shape(t) if shape else 1.) + loose
         rows = [(-.10, .004, -.014, .052, .070, .088), (.03, .004, -.008, .080, .084, .096), (.16, .002, .002, .078, .083, .086), (.32, -.002, .010, .067, .073, .074), (.44, -.004, .016, .054, .060, .060), (.505, -.004, .020, .0485, .054, .053), (.57, -.003, .012, .049, .050, .058), (.67, .001, .002, .055, .048, .066), (.72, .001, .000, .052, .046, .062), (.77, .001, .000, .047, .043, .056), (.90, 0, .002, .034, .036, .040), (1.0, 0, .004, .032, .036, .038)]
         line = a + (c - a) * np.array([t for t, *_ in rows])[:, None]; out = []
-        for (t, x, y, w, f, e), q in zip(rows, line): W = r(w, t); gap = .005 + .020 * float(_ease(t / .22)); out.append((t, max(x * k, W + gap - abs(q[0])) * s, y * k, W, r(f, t), r(e, t)))          # what is wider goes outwards: the legs never melt into a skirt
+        for (t, x, y, w, f, e), q in zip(rows, line): W = r(w, t); gap = .007 + .016 * float(_ease((t + .02) / .12)); out.append((t, max(x * k, W + gap - abs(q[0])) * s, y * k, W, r(f, t), r(e, t)))          # what is wider goes outwards: the legs never melt into a skirt
         return [stack(a, c, out)]
 
     def grow(self, fields, low, high, faces, melt=.045, soft=.012, wide=.14, only=None, cell=None):
@@ -200,8 +207,8 @@ class Body:
 
     def legs(self, loose=.004, faces=2600, shape=None, seat=1.):
         """Waist to ankles in one skin. shape(t): how much wider than the leg, t 0 at the hip, 1 at the ankle."""
-        k = self.k; z = self.neck[2] * .55; seat_ = [dense.ball((s * .066 * k, self.y(-.02), z - .048 * k), .070 * k * seat * self.m['hips'] + loose) for s in (1, -1)]; up = self.y(.55); hip = dense.cut(dense.melt(.05, *self._trunk(loose, low=-.05), *seat_), lambda p: up - p[:, 1])
-        return self.grow([dense.union(*(dense.melt(.030, hip, *self._leg(n, loose, shape)) for n in 'lr'))], (-.32, self.j['footl'][1] - .09, -.32), (.32, up + .05, .32), faces, wide=.16, only=('spine', 'pelvis', 'hip', 'thigh', 'leg', 'calf', 'shin'))
+        k = self.k; z = self.neck[2] * .55; seat_ = [dense.ball((s * .066 * k, self.y(.02), z - .050 * k), .068 * k * seat * self.m['hips'] + loose) for s in (1, -1)]; up = self.y(.55); hip = dense.cut(dense.melt(.05, *self._trunk(loose, low=.02), *seat_), lambda p: up - p[:, 1])
+        return self.grow([dense.union(*(dense.melt(.022, hip, *self._leg(n, loose, shape)) for n in 'lr'))], (-.32, self.j['footl'][1] - .09, -.32), (.32, up + .05, .32), faces, wide=.16, only=('spine', 'pelvis', 'hip', 'thigh', 'leg', 'calf', 'shin'))
 
     def arm(self, n, loose=0., faces=420):
         """One bare arm from the shoulder to the wrist."""
