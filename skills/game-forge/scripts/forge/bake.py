@@ -23,7 +23,8 @@ class Brush:
       without   views where something hides this piece
       weigh     {view: factor}: which view is believed more (a face: {'side': .5})
       sharp     how quickly one view gives way to the next: 3 melts, 12 cuts
-      fix       a function (place, facing, view) -> place: where to look instead, for what a lock of hair or a belt covers on the sheet;
+      fix       a function (place, facing, view) -> place: where to look instead, for what a lock of hair or a belt covers on the sheet
+                (behind(part, [beard, hand]) makes one out of the pieces themselves);
                 or -> (place, another place, share of the other), to melt from one into the other
       flat      (x0, y0, x1, y1): a patch of plain material on the sheet, for what no view of it sees squarely
       both      the profile paints both sides of the body (when the sheet has only one)
@@ -81,6 +82,69 @@ class Brush:
             r, g, b = self.at(x0 + _fold(s * per, x1 - x0), y0 + _fold(t * per, y1 - y0))
             R += (r - R) * up; G += (g - G) * up; B += (b - B) * up
         return R, G, B
+
+
+def behind(part, over, views=('front', 'side', 'back'), cell=.004, margin=.006):
+    """
+    For Brush(fix=): keeps off a piece what lies over it on the sheet. A beard painted on the collar, a hand on the coat, a belt: where one of
+    the pieces 'over' stands before it, seen from that side, the paint is taken from the other half of the body if that is free there, or
+    else from just beside, mirrored at the edge, so that the cloth goes on without a seam. The model itself says where: all of them have to
+    be in the pose of the sheet (or carry .look, their places as they were in it). 'over' is a little smaller than what is painted: margin.
+    """
+    place = lambda p: [q[:3] for q in (getattr(p, 'look', None) or p.v)]
+    flat = {'front': lambda q: (q[0], q[1], q[2]), 'back': lambda q: (-q[0], q[1], -q[2]), 'side': lambda q: (-q[2], q[1], abs(q[0])), 'other': lambda q: (q[2], q[1], abs(q[0]))}
+    turned = {'front': lambda x, y, q: (x, y, q[2]), 'back': lambda x, y, q: (-x, y, q[2]), 'side': lambda x, y, q: (q[0], y, -x), 'other': lambda x, y, q: (q[0], y, x)}
+
+    def cover(parts, v, wide):
+        """How near to the eye these pieces come, cell by cell."""
+        deep, r = {}, math.ceil(wide / cell)
+        for p in parts:
+            V = [flat[v](q) for q in place(p)]
+            for t in p.f:
+                a, b, c = (V[i] for i in t); area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+                if abs(area) < 1e-12: continue
+                for i in range(math.floor(min(a[0], b[0], c[0]) / cell), math.ceil(max(a[0], b[0], c[0]) / cell) + 1):
+                    for j in range(math.floor(min(a[1], b[1], c[1]) / cell), math.ceil(max(a[1], b[1], c[1]) / cell) + 1):
+                        x, y = i * cell, j * cell
+                        s, u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / area, ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / area
+                        if min(s, u, 1 - s - u) < -.05: continue
+                        z = a[2] + (b[2] - a[2]) * s + (c[2] - a[2]) * u
+                        if z > deep.get((i, j), -1e9): deep[i, j] = z
+        if not r: return deep
+        out = dict(deep)
+        for (i, j), z in deep.items():
+            for a in range(-r, r + 1):
+                for b in range(-r, r + 1):
+                    if a * a + b * b <= r * r and z > out.get((i + a, j + b), -1e9): out[i + a, j + b] = z
+        return out
+    above, own, known = {v: cover(over, v, margin) for v in views}, {v: cover([part], v, 0.) for v in views}, {}
+    at = lambda x, y: (round(x / cell), round(y / cell))
+
+    def hidden(v, x, y, z): return above[v].get(at(x, y), -1e9) > z + .002
+
+    def free(v, x, y):
+        z = own[v].get(at(x, y))
+        return z is not None and not hidden(v, x, y, z)
+
+    def fix(p, n, v):
+        if v not in above: return p
+        x, y, z = flat[v](p)
+        if not hidden(v, x, y, z): return p
+        if v in ('front', 'back') and free(v, -x, y): return turned[v](-x, y, p)
+        k = at(x, y)
+        if k not in known.setdefault(v, {}):
+            best = None
+            for w in range(16):                              # the nearest way out of what covers it
+                a = math.tau * w / 16; u = (math.cos(a), math.sin(a)); d = 0.
+                while d < .4 and not free(v, x + u[0] * d, y + u[1] * d): d += cell
+                if d < .4 and (best is None or d < best[0]): best = (d, u)
+            known[v][k] = best
+        if not known[v][k]: return p
+        d, u = known[v][k]
+        for far in (2 * d + cell, 1.5 * d + cell, d + 2 * cell, d + cell, d):
+            if free(v, x + u[0] * far, y + u[1] * far): return turned[v](x + u[0] * far, y + u[1] * far, p)
+        return p
+    return fix
 
 
 class Fitted(Brush):

@@ -29,8 +29,10 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
   bones BANK.glb [--all]                bones and clips of a motion file
   look FILE.glb [--clay] [--views front,side,back,three] [--px N] [--pitch DEG] [--head] [--out PNG]
   versus BEFORE.glb AFTER.glb [--out PNG] [--head] [--clay] [--sheet FILE]
-  joints MINE.glb BANK.glb CLIP...      does it move as the original, do the joints hold
-  film MINE.glb BANK.glb CLIP [--out NAME] [--frames N] [--weapon FILE.glb --hold hold.json]
+  bend FILE.glb CLIP [--feet .5] [--stand .7] [--shoulders 6] [--arms 8] [--rest l] ...   the clip as this body would do it, before and after, and the line for build.py
+  gesture MINE.glb CLIP --for light|call|threaten|point|show|give [--hand l] [--at S] [--weapon FILE.glb --hold hold.json]   is it high enough, away from the body, and read as a shadow
+  joints MINE.glb BANK.glb CLIP... [--meant BONE,BONE]   does it move as the original, do the joints hold (meant: turned on purpose)
+  film MINE.glb BANK.glb CLIP [--out NAME] [--frames N] [--weapon FILE.glb --hold hold.json]   a bank beside itself is drawn as sticks
   aim MINE.glb hold.json CLIP [--face=-x] [--ground WEAPON.glb] [--write]   how the weapon must lie in the hand; the second of the strike
   carry MINE.glb hold.json CLIP...      does the weapon follow the hands, when may it change place
   strip FOLDER [--out NAME] [--slow 2]  the pictures taken by stage.mjs --film, on one sheet and in motion
@@ -220,9 +222,23 @@ def main():
         show(judge.versus(a.before, a.after, a.out, near=('face', 'head', 'skull') if a.head else None, sheet=a.sheet, clay=a.clay))
     elif cmd == 'joints':
         from forge import judge
-        add('mine'); add('bank'); add('clips', nargs='+'); a = done()
+        add('mine'); add('bank'); add('clips', nargs='+'); add('--meant', default=''); a = done()
         for c in a.clips:
-            lines, ok = judge.joints(a.mine, a.bank, c); show(lines); fine &= ok
+            lines, ok = judge.joints(a.mine, a.bank, c, meant=[x.strip() for x in a.meant.split(',') if x.strip()]); show(lines); fine &= ok
+    elif cmd == 'bend':
+        from forge import judge
+        add('file'); add('clip'); add('--out'); add('--yaw', type=float, default=0.); add('--frames', type=int, default=4); add('--rest', default='', choices=('', 'l', 'r', 'lr'))
+        how = {'feet': 1., 'stagger': 1., 'toes': 0., 'stand': 0., 'shoulders': 0., 'arms': 0., 'elbows': 0., 'lean': 0., 'head': 0., 'swing': .35, 'apart': 0.}
+        for k, x in how.items(): add(f'--{k}', type=float, default=x)
+        a = done(); said = {k: getattr(a, k) for k, x in how.items() if getattr(a, k) != x} | ({'rest': a.rest} if a.rest else {})
+        if not said: raise SystemExit('bend: say at least one number, such as --feet .5 --stand .7 --shoulders 6 --arms 8 --rest l')
+        print(judge.bent(a.file, a.clip, said, a.out or f'{a.clip}_bent.png', a.frames, a.yaw))
+        print(f"for build.py:  rig.bend({a.clip!r}, {', '.join(f'{k}={x!r}' for k, x in said.items())})")
+    elif cmd == 'gesture':
+        from forge import judge
+        add('mine'); add('clip'); add('--for', dest='purpose', default='light', choices=tuple(judge.GESTURES)); add('--hand', default='r', choices=('l', 'r')); add('--at', type=float); add('--out'); add('--weapon'); add('--hold'); a = done()
+        out = a.out or f'{a.clip}_gesture.png'
+        lines, fine = judge.gesture(a.mine, a.clip, a.purpose, a.hand, a.at, out, weapon=a.weapon, spec=json.loads(Path(a.hold).read_text(encoding='utf-8')) if a.hold else None); show(lines); print(f'  {out}')
     elif cmd == 'film':
         from forge import judge
         add('mine'); add('bank'); add('clip'); add('--out'); add('--frames', type=int, default=10); add('--px', type=int, default=300); add('--yaw', type=float, default=28); add('--weapon'); add('--hold'); a = done()

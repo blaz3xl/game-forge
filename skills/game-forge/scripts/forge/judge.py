@@ -10,6 +10,7 @@ from .mat import apply, chain, euler, inverse, qmul, split, times, trs, turnv
 from .rig import Rig, plain
 from .shape import add, clamp, cross, dot, mix, mul, size, sub, unit
 
+FINGERS = ('thumb', 'index', 'middle', 'ring', 'pinky', 'little', 'finger')
 JOINTS = {'shoulders': ('upperarm', 'leftarm', 'rightarm'), 'elbows': ('forearm', 'lowerarm'), 'wrists': ('hand', 'wrist'), 'hips': ('thigh', 'upleg', 'upperleg'), 'knees': ('shin', 'calf', 'lowerleg', 'leftleg', 'rightleg'), 'ankles': ('foot',)}
 
 
@@ -19,10 +20,19 @@ def _is(name, keys):
     return any(p.endswith(k) for k in keys)
 
 
-def joints(mine, bank, clip, frames=16):
-    """Compares a finished file with the original, clip by clip. Returns lines to read and whether all is well."""
+def _finger(name):
+    p = plain(name)
+    return any(k in p for k in FINGERS)
+
+
+def joints(mine, bank, clip, frames=16, meant=()):
+    """
+    Compares a finished file with the original, clip by clip. Returns lines to read and whether all is well. meant = names, or parts of
+    names, of bones that were turned on purpose (rig.bend, rig.reach): they are told, and not counted as a fault.
+    """
     a, b = Rig(mine), Rig(bank)
     skin = [s for s in look.load(mine) if s.skin and not s.hull]
+    if not skin: raise SystemExit(f'{mine} has bones and no body: there are no joints to look at. For its clips: film')
     if clip not in a.clips: raise SystemExit(f'{mine} has no clip {clip!r}: ' + ', '.join(a.clips))
     source = clip if clip in b.clips else None
     end = a.length(clip)
@@ -41,7 +51,7 @@ def joints(mine, bank, clip, frames=16):
             where.setdefault(group, []).append((n, j, [e for e in edges if e[3] > .002]))
     names = {plain(x): i for i, x in enumerate(b.names)}
     bad = {g: [1., 1., 0.] for g in where}
-    lean, low, floor_ = 0., 0., min(p[1] for s in skin for p in s.p)
+    lean, low, floor_ = {}, 0., min(p[1] for s in skin for p in s.p)
     for t in stamps:
         wa, wb = a.world(clip, t), b.world(source, t) if source else None
         pal = a.palette(w=wa)
@@ -50,7 +60,9 @@ def joints(mine, bank, clip, frames=16):
                 q = names.get(plain(a.names[i]))
                 if p < 0 or q is None or i not in a.joints or p not in a.joints: continue
                 u, v = sub(wa[i][12:15], wa[p][12:15]), sub(wb[q][12:15], wb[b.parent[q]][12:15])
-                if size(u) > .02 and size(v) > .02: lean = max(lean, math.degrees(math.acos(clamp(dot(unit(u), unit(v)), -1, 1))))
+                if size(u) > .012 and size(v) > .012:
+                    d = math.degrees(math.acos(clamp(dot(unit(u), unit(v)), -1, 1)))
+                    if d > lean.get(a.names[p], (-1, 0))[0]: lean[a.names[p]] = (d, t)          # what points elsewhere is the bone that begins there
         low = min(low, min(apply(pal[max(ws, key=lambda x: x[1])[0]], p)[1] for s in skin for p, ws in zip(s.p[::7], s.skin[::7])) - floor_)
         for g, sides in where.items():
             for n, j, edges in sides:
@@ -68,8 +80,17 @@ def joints(mine, bank, clip, frames=16):
                 bad[g][1] = min(bad[g][1], lo)
     lines, fine = [f'{clip}: {end:.2f} s, {frames} moments looked at'], True
     if source:
-        ok = lean < 3; fine &= ok
-        lines.append(f'  {"ok  " if ok else "LOOK"} the bones point where the original\'s do (worst difference {lean:.1f} degrees)')
+        on_purpose = lambda n: any(plain(m) in plain(n) for m in meant)
+        say = lambda some: ', '.join(f'{n} {d:.0f} at {t:.2f} s' for n, (d, t) in sorted(some.items(), key=lambda x: -x[1][0])[:5]) + (f' and {len(some) - 5} more' if len(some) > 5 else '')
+        off = {n: x for n, x in lean.items() if x[0] >= 3}
+        body_ = {n: x for n, x in off.items() if not _finger(n) and not on_purpose(n)}
+        hand_, known = {n: x for n, x in off.items() if _finger(n) and not on_purpose(n)}, {n: x for n, x in off.items() if on_purpose(n)}
+        rest = max((x[0] for n, x in lean.items() if n not in off), default=0.)
+        fine &= not body_ and not hand_
+        if body_: lines.append(f'  LOOK these bones do not point where the original\'s do, in degrees: {say(body_)}. If you turned them yourself: --meant')
+        else: lines.append(f'  ok   the bones of the body point where the original\'s do{"" if known else f" (worst difference {rest:.1f} degrees)"}')
+        if hand_: lines.append(f'  LOOK fingers that are not as in the original, in degrees: {say(hand_)}. Right if you opened or closed that hand: --meant')
+        if known: lines.append(f'  --   turned on purpose, in degrees: {say(known)}')
     ok = low > -.04; fine &= ok
     lines.append(f'  {"ok  " if ok else "LOOK"} lowest point {low * 100:+.1f} cm from the ground')
     for g, (hi, lo, t) in bad.items():
@@ -126,6 +147,7 @@ def ground(mine, spec, clip, weapon, strike, after=.12, most=14):
     Gives 'turn' and what is left between them, in metres. More than 'most' degrees is another clip, not a correction.
     """
     rig, h = Rig(mine), None
+    if not any(s.skin for s in look.load(mine)): raise SystemExit(f'{mine} has bones and no body: there is no ground to measure from')
     hand, points = rig.find(spec['hand']), [p for s in look.load(weapon) for p in s.p[::5]]
     floor_ = min(p[1] for s in look.load(mine) if s.skin for p in s.p[::7])
     poses = [rig.world(clip, strike + after * k / 6)[hand] for k in range(7)]
@@ -185,9 +207,15 @@ def carry(mine, spec, clip, frames=24):
 
 
 def film(mine, bank, clip, out, frames=10, px=300, yaw=28, weapon=None, spec=None, seconds=None):
-    """The original on top, ours below, at the same moments: a sheet (.png) and the same in motion (.webp)."""
+    """
+    The original on top, ours below, at the same moments: a sheet (.png) and the same in motion (.webp). A file that has bones and no body,
+    as a bank of motions, is drawn as a figure of sticks; a file beside itself is drawn once.
+    """
+    if bank and Path(bank).resolve() == Path(mine).resolve(): bank = None
     a, b = Rig(mine), Rig(bank) if bank else None
+    if clip not in a.clips: raise SystemExit(f'{mine} has no clip {clip!r}: ' + ', '.join(a.clips))
     ours, theirs = look.load(mine), [s for s in look.load(bank) if s.skin] if bank else []
+    bare = not any(s.skin for s in ours)
     held_ = look.load(weapon) if weapon else []
     end = seconds or a.length(clip)
     n = frames
@@ -196,11 +224,11 @@ def film(mine, bank, clip, out, frames=10, px=300, yaw=28, weapon=None, spec=Non
     poses = []
     for t in stamps:
         wa = a.world(clip, t)
-        s = [x.posed(a.palette(w=wa)) for x in ours]
+        s = [x.posed(a.palette(w=wa)) for x in ours] + (look.sticks(a, wa) if bare else [])
         if held_:
             m = times(wa[a.find(spec['hand'])], held(a, spec))
-            for x in held_: s.append(look.Surface(x.name, [apply(m, p) for p in x.p], [unit(turnv(m, q)) for q in x.n], x.c, x.t, x.uv, x.image, x.unlit, x.hull, x.glow))
-        o = [x.posed(b.palette(clip, t)) for x in theirs] if b and clip in b.clips else []
+            s += [x.moved(m) for x in held_]
+        o = [] if not b or clip not in b.clips else [x.posed(b.palette(clip, t)) for x in theirs] if theirs else look.sticks(b, b.world(clip, t))
         poses.append((s, o))
 
     def frame(which):
@@ -211,7 +239,7 @@ def film(mine, bank, clip, out, frames=10, px=300, yaw=28, weapon=None, spec=Non
     fa, fb = frame(0), frame(1)
     wide = max(round(px * (f[2] - f[0]) / (f[3] - f[1])) for f in (fa, fb) if f)
     for (s, o), t in zip(poses, stamps):
-        mine_ = look.label(look.draw(s, yaw, 6, px, fa, fine=1, wide=wide), f'ours {t:.2f} s', 22)
+        mine_ = look.label(look.draw(s, yaw, 6, px, fa, fine=1, wide=wide), f'{"ours" if b else clip} {t:.2f} s', 22)
         both = [mine_]
         if o:
             orig = look.label(look.draw(o, yaw, 6, px, fb, fine=1, wide=wide), f'original {t:.2f} s', 22)
@@ -223,23 +251,166 @@ def film(mine, bank, clip, out, frames=10, px=300, yaw=28, weapon=None, spec=Non
     return out.with_suffix('.png')
 
 
+# What a gesture is for, and so where the hand has to be at least, and how far from the body's middle (shares of the arm's length).
+GESTURES = {'light': ('eyes', .30), 'call': ('crown', .25), 'threaten': ('crown', .25), 'point': ('shoulder', .55), 'show': ('chest', .40), 'give': ('chest', .45)}
+
+
+def gesture(mine, clip, purpose='light', hand='r', at=None, out=None, px=420, weapon=None, spec=None, frames=24, views=('front', 'three', 'side')):
+    """
+    Whether a gesture can be read: at its height, is the hand where its purpose asks, away from the body, and does it stand out of the body's
+    outline? A black figure tells at once what colours hide. Gives lines, whether it is well, and writes the picture.
+    """
+    from .pose import landmarks
+    rig = Rig(mine)
+    if clip not in rig.clips: raise SystemExit(f'{mine} has no clip {clip!r}: ' + ', '.join(rig.clips))
+    a, e, h = (rig.role(k, hand) for k in ('arm', 'fore', 'hand')); end = rig.length(clip)
+    level, free = GESTURES[purpose]
+    arm_ = size(sub(rig.bind[e][12:15], rig.bind[a][12:15])) + size(sub(rig.bind[h][12:15], rig.bind[e][12:15]))
+
+    def value(t):
+        w = rig.world(clip, t); m, p = landmarks(rig, w), w[h][12:15]
+        aside = math.hypot(p[0] - m['shoulder'][0], p[2] - m['shoulder'][2])
+        return p[1] - m[level][1], aside, w
+    stamps = [end * k / (frames - 1) for k in range(frames)]
+    t = at if at is not None else max(stamps, key=lambda t: (lambda v: v[0] + .5 * v[1])(value(t)))
+    up, aside, w = value(t)
+
+    def under(j, top):
+        while j >= 0:
+            if j == top: return True
+            j = rig.parent[j]
+        return False
+    of_hand, of_arm = {n for n, j in enumerate(rig.joints) if under(j, h)}, {n for n, j in enumerate(rig.joints) if under(j, a)}
+    surfaces = [x for x in look.load(mine) if not x.hull]; bare = not any(x.skin for x in surfaces); body_, shown = [], []
+    for s in ([] if bare else surfaces):
+        q = s.posed(rig.palette(w=w))
+        main = [max(ws, key=lambda x: x[1])[0] for ws in s.skin] if s.skin else None
+        for f in s.t:
+            who = [main[i] for i in f] if main else [-1]
+            tri = [q.p[i] for i in f]
+            if all(x in of_hand for x in who): shown.append(tri)
+            elif not any(x in of_arm for x in who): body_.append(tri)
+    for s in look.sticks(rig, w) if bare else []:
+        j = rig.names.index(s.name); dst = shown if under(rig.parent[j], h) else None if under(rig.parent[j], a) else body_
+        if dst is not None: dst += [[s.p[i] for i in f] for f in s.t]
+    if weapon:
+        m = times(w[rig.find(spec['hand'])], held(rig, spec)); shown += [[apply(m, x.p[i]) for i in f] for x in look.load(weapon) for f in x.t]
+    every = [p for f in body_ + shown for p in f]; lo, hi = min(p[1] for p in every) - .05, max(p[1] for p in every) + .05
+    k, ims, seen = px / (hi - lo), [], {}
+    wide = max(max(abs(p[0]), abs(p[2])) for p in every) * 1.15
+    for v in views:
+        right = look._camera(look.VIEWS[v] * (1 if hand == 'l' or v != 'three' else -1), 0)[0]; W = int(2 * wide * k)
+        flat = lambda f: [(W / 2 + (p[0] * right[0] + p[2] * right[2]) * k, (hi - p[1]) * k) for p in f]
+        masks = []
+        for some in (body_, shown):
+            im = look.Image.new('L', (W, px)); d = look.ImageDraw.Draw(im)
+            for f in some: d.polygon(flat(f), fill=255)
+            masks.append(im)
+        from PIL import ImageChops
+        all_, out_ = masks[1].histogram()[255], ImageChops.subtract(masks[1], masks[0]).histogram()[255]
+        seen[v] = out_ / all_ if all_ else 0.
+        im = look.Image.new('RGB', (W, px), (226, 222, 214)); im.paste((20, 18, 22), (0, 0), masks[0]); d = look.ImageDraw.Draw(im)
+        for s in (surfaces if not bare else look.sticks(rig, w)):                      # the arm itself, as black as the body
+            q = s.posed(rig.palette(w=w)) if s.skin else s
+            for f in s.t: d.polygon(flat([q.p[i] for i in f]), fill=(20, 18, 22))
+        im.paste((176, 58, 40), (0, 0), masks[1]); y = (hi - landmarks(rig, w)[level][1]) * k; d.line((0, y, W, y), fill=(70, 120, 150))
+        ims.append(look.label(im, f'{v}: {seen[v] * 100:.0f} % free'))
+    if out: look.row(ims).save(out)
+    high, away, read = up > -.02, aside >= free * arm_, sum(x >= .6 for x in seen.values()) >= min(2, len(seen))
+    word = {'crown': 'the top of the head', 'eyes': 'the eyes', 'shoulder': 'the shoulders', 'chest': 'the middle of the chest'}[level]
+    lines = [f'{clip}: the gesture at its height, {t:.2f} s, for: {purpose}',
+             f'  {"ok  " if high else "LOOK"} the hand is {abs(up) * 100:.0f} cm {"above" if up >= 0 else "below"} {word}' + ('' if high else ': too low for what it is for'),
+             f'  {"ok  " if away else "LOOK"} it is {aside * 100:.0f} cm away from the middle of the body' + ('' if away else f'; at least {free * arm_ * 100:.0f} are needed to see past oneself'),
+             f'  {"ok  " if read else "LOOK"} outside the outline of the body: ' + ', '.join(f'{v} {x * 100:.0f} %' for v, x in seen.items()) + ('' if read else ': as a shadow nobody would know what the hand does')]
+    return lines, high and away and read
+
+
+def _named(surfaces):
+    """Each piece by its name; a piece made of several materials has several parts, and none of them may hide behind another."""
+    out = {}
+    for s in surfaces:
+        n, k = s.name, 2
+        while n in out: n = f'{s.name}#{k}'; k += 1
+        out[n] = s
+    return out
+
+
+def _paint_changed(a, b):
+    """How much of a piece (0 to 1) has another colour than before, and by how much at most (0 to 255). Asked point by point on its faces."""
+    def at(s, t, u, v, w):
+        x, y, z = t
+        c = [s.c[x][k] * u + s.c[y][k] * v + s.c[z][k] * w for k in range(3)]
+        if s.image and s.uv:
+            (p, q), (r, o), (m, n) = s.uv[x], s.uv[y], s.uv[z]; W, H = s.image.size
+            d = s.px[int(clamp(p * u + r * v + m * w, 0, .999999) * W), int(clamp(q * u + o * v + n * w, 0, .999999) * H)]
+            c = [e * f / 255 for e, f in zip(c, d)] + [d[3] / 255 if s.cut else 1.]
+        return c
+    for s in (a, b):
+        s.px = s.image.load() if s.image else None
+    # Large faces are asked at more places than small ones: a blot in the middle of a wall counts as well.
+    area = lambda s, t: size(cross(sub(s.p[t[1]], s.p[t[0]]), sub(s.p[t[2]], s.p[t[0]])))
+    every = [area(a, t) for t in a.t]; mean = sum(every) / max(1, len(every)) or 1.
+    seen = off = 0; worst = 0.
+    for t, q, big in zip(a.t, b.t, every):
+        n = int(clamp(math.sqrt(big / mean) * 3, 2, 14)); hits = 0
+        for i in range(n):
+            for j in range(n - i):
+                u, v = (i + 1 / 3) / n, (j + 1 / 3) / n
+                d = max(abs(x - y) for x, y in zip(at(a, t, u, v, 1 - u - v), at(b, q, u, v, 1 - u - v)))
+                worst = max(worst, d); hits += d > .05
+        share = big / (n * (n + 1) / 2); seen += big; off += hits * share
+    return off / seen if seen else 0., worst * 255
+
+
+def _clips_changed(before, after):
+    """Clips that are new, gone, or move otherwise. Nothing if the files have none."""
+    A, B = (Rig(f).clips if look.Glb(f).doc.get('animations') else {} for f in (before, after))
+    def same(a, b):
+        if len(a) != len(b): return False
+        return all(i == j and way == w and len(t) == len(s) and all(abs(x - y) < 1e-4 for x, y in zip(t, s)) and all(abs(x - y) < 2e-4 for p, q in zip(v, u) for x, y in zip(p, q)) for (i, way, t, v, _), (j, w, s, u, _) in zip(a, b))
+    return [f'  new      clip {n}' for n in B if n not in A] + [f'  gone     clip {n}' for n in A if n not in B] + [f'  moves otherwise: clip {n}' for n in A if n in B and not same(A[n], B[n])]
+
+
+def bent(file, clip, how, out, frames=4, yaw=0., px=380):
+    """A clip as it is and as rig.bend makes it, from the front and from the side, one above the other."""
+    rig, new = Rig(file), Rig(file); new.bend(clip, **how)
+    surfaces = look.load(file); bare = not any(s.skin for s in surfaces); rows = []
+    for name, r in (('as it is', rig), ('bent', new)):
+        ims = []
+        for view in (yaw, yaw + 90):
+            for k in range(frames):
+                t = r.length(clip) * k / frames; w = r.world(clip, t)
+                s = look.sticks(r, w) if bare else [x.posed(r.palette(w=w)) for x in surfaces]
+                ims.append((s, view, t))
+        rows.append((name, ims))
+    b = [look.bounds(s, v) for _, ims in rows for s, v, _ in ims]; half = max(max(-x[0], x[2]) for x in b) * 1.05; f = (-half, min(x[1] for x in b) - .04, half, max(x[3] for x in b) + .04)
+    look.column([look.row([look.label(look.draw(s, v, 0, px, f, fine=1), f'{name} {t:.2f} s', 22) for s, v, t in ims]) for name, ims in rows]).save(out)
+    return out
+
+
 def versus(before, after, out=None, px=520, views=('front', 'side'), near=None, sheet=None, clay=False):
-    """Before and after, same views and same scale; says which pieces changed, so that a correction is seen to touch only its own."""
+    """
+    Before and after, same views and same scale; says which pieces changed, so that a correction is seen to touch only its own: their
+    places, their paint (of the picture too), what they are made of, and the clips.
+    """
     A, B = look.load(before), look.load(after)
-    names = lambda S: {s.name: s for s in S}
-    a, b, said = names(A), names(B), []
+    a, b, said, other = _named(A), _named(B), [], set()
     for n in sorted(set(a) | set(b)):
-        if n not in b: said.append(f'  gone     {n}')
-        elif n not in a: said.append(f'  new      {n}')
+        if n not in b: said.append(f'  gone     {n}'); continue
+        if n not in a: said.append(f'  new      {n}'); continue
+        now = []
+        p, q = a[n].p, b[n].p
+        if len(p) != len(q) or a[n].t != b[n].t: now.append(f'  remade   {n} ({len(a[n].t)} -> {len(b[n].t)} faces)')
         else:
-            p, q = a[n].p, b[n].p
-            if len(p) != len(q): said.append(f'  remade   {n} ({len(p)} -> {len(q)} corners)')
-            else:
-                d = max((size(sub(x, y)) for x, y in zip(p, q)), default=0)
-                c = max((max(abs(u - v) for u, v in zip(x, y)) for x, y in zip(a[n].c, b[n].c)), default=0)
-                if d > 5e-4: said.append(f'  moved    {n} (up to {d * 100:.1f} cm)')
-                elif c > .01: said.append(f'  repainted {n}')
-    said = [f'{len(set(a) & set(b)) - sum(x.strip().split()[0] in ("moved", "repainted", "remade") for x in said)} pieces untouched'] + (said or ['  nothing changed'])
+            d = max((size(sub(x, y)) for x, y in zip(p, q)), default=0)
+            if d > 5e-4: now.append(f'  moved    {n} (up to {d * 100:.1f} cm)')
+            share, much = _paint_changed(a[n], b[n])
+            if share > .002: now.append(f'  repainted {n} ({max(1, round(share * 100))} % of it, by up to {much:.0f} of 255)')
+        what = [k for k in a[n].matter if a[n].matter[k] != b[n].matter.get(k)]
+        if what: now.append(f'  other matter {n} ({", ".join(what)})')
+        if now: other.add(n); said += now
+    said += _clips_changed(before, after)
+    said = [f'{len(set(a) & set(b)) - len(other)} pieces untouched'] + (said or ['  nothing changed'])
     if out:
         frame = look.head(B, near) if near else None
         rows = [look.turnaround(A, views, px, clay, frame, 'before'), look.turnaround(B, views, px, clay, frame, 'after')]

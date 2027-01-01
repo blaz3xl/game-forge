@@ -13,6 +13,8 @@ GIRTH = [('finger', .012), ('thumb', .014), ('index', .012), ('middle', .012), (
          ('forearm', .045), ('lowerarm', .045), ('upperarm', .055), ('arm', .055), ('shoulder', .055), ('clavicle', .055), ('thigh', .085), ('upleg', .085), ('upperleg', .085), ('shin', .06), ('calf', .06),
          ('lowerleg', .06), ('leg', .06), ('neck', .06), ('head', .1), ('hip', .15), ('pelvis', .15), ('spine', .15), ('chest', .16)]
 
+ROLES = {'hips': ('hips', 'pelvis'), 'neck': ('neck',), 'head': ('head',), 'arm': ('upperarm', 'arm'), 'fore': ('forearm', 'lowerarm'), 'hand': ('hand', 'wrist'), 'thigh': ('thigh', 'upperleg', 'upleg'), 'shin': ('shin', 'calf', 'lowerleg', 'leg'), 'foot': ('foot',), 'toe': ('toe', 'toes', 'ball', 'toebase')}
+
 
 def plain(name): return ''.join(c for c in name.lower() if c.isalnum())
 
@@ -67,6 +69,18 @@ class Rig:
         hits = [i for i in range(len(self.names)) if plain(self.names[i]).endswith(want)] or [i for i in range(len(self.names)) if want in plain(self.names[i])]
         if not hits: raise KeyError(f'no bone like {name!r}; there are: ' + ', '.join(self.names))
         return min(hits, key=lambda i: len(self.names[i]))
+
+    def role(self, role, side='l'):
+        """A bone by what it is, whatever the bank calls it: role('fore', 'r'). The roles are the keys of ROLES."""
+        x = 1 if side == 'l' else -1
+        for want in ROLES[role]:
+            for i, n in enumerate(self.names):
+                p, q = self.bind[i][12:15], plain(n)
+                for cut in ('def', 'mixamorig', 'left', 'right', 'bip', 'cc'): q = q.replace(cut, '', 1) if q.startswith(cut) else q
+                q = q.rstrip('0123456789')
+                if len(q) > 1 and q[-1] in 'lr' and q[:-1] == want: q = q[:-1]
+                if q == want and (abs(p[0]) < .01 or p[0] * x > 0): return i
+        raise KeyError(f'the bank has no {role}')
 
     def at(self, name):
         """Where a joint is in the pose one models in."""
@@ -236,6 +250,16 @@ class Rig:
 
     def _line(self, i): return [i] + (self._line(self.parent[i]) if self.parent[i] >= 0 else [])
 
+    def bend(self, clip, name=None, **how):
+        """The clip as this body does it: feet closer, shoulders down, an arm at rest... See pose.bend; `forge.py bend` shows it first."""
+        from .pose import bend
+        return bend(self, clip, name, **how)
+
+    def reach(self, clip, hand='r', at=(.15, .14, .27), of='eyes', when=None, **how):
+        """Brings a hand to a place of the body, for a gesture that has to be read: see pose.reach. Gives what the arm lacks, in metres."""
+        from .pose import reach
+        return reach(self, clip, hand, at, of, when, **how)
+
     def grasp(self, clip, spec, at, arm=('upper_arm.L', 'forearm.L', 'hand.L'), fist=None, when=None, fps=30):
         """
         Puts the second hand on the haft where the clip left it in the air, and writes it into the clip. spec is hold.json; at = how far from the
@@ -393,19 +417,31 @@ class Rig:
         self.told = {}
         return self
 
-    def sway(self, clip, stiff=.12, drag=.06, weight=9.8, wind=(0, 0, 0), keep_out=(), fps=30, loop=None):
+    def sway(self, clip, stiff=.12, drag=.06, weight=9.8, wind=(0, 0, 0), keep_out=(), fps=30, loop=None, closed=None, settle=1.5, only=None):
         """
         Lets the hanging chains swing with a clip and writes it into the clip. wind blows on them: a run on the spot needs the air that
         comes against it, about (0, 0, -6). keep_out: (bone, bone, radius) capsules of the body they must not enter.
+          stiff   how much a chain holds the pose it was modelled in: cloth .1, a stiff coat .3; 0 for what only hangs (a lantern on its ring, a
+                  key, a pendant): with more than that it would stay lying as the hand lay when it was modelled
+          closed  beginning of the names of the strips of ONE garment that goes round the legs (a coat, a skirt), hung in their order round the
+                  body. Those do not swing one by one, or two of them would part and let the knee out between them: see _round
+          settle  seconds it hangs in the first pose before the clip begins, so that it does not fall in its first moments
+          only    beginning of the names of the chains to do now, when they want different numbers
         """
-        if not self.chains: return self
+        chains = [c for c in self.chains if not only or c['name'].startswith(only)]
+        if not chains: return self
         end = self.length(clip) or 1 / fps
         loop = plain(clip).endswith('loop') if loop is None else loop
         n = max(2, round(end * fps))
         dt, sub_ = end / n, 4
-        frames = [self.world(clip, k * dt) for k in range(n + 1)]
         caps = [(self.find(a), self.find(b), r) for a, b, r in keep_out]
-        for ch in self.chains:
+        if closed:
+            ring = [c for c in chains if c['name'].startswith(closed)]
+            if len(ring) < 3: raise SystemExit(f'sway: closed={closed!r} needs three strips or more; there are ' + (', '.join(c['name'] for c in chains) or 'none'))
+            self._round(clip, ring, caps, n, end, loop)
+            chains = [c for c in chains if c not in ring]
+        frames = [self.world(clip, k * dt) for k in range(n + 1)]
+        for ch in chains:
             ids, home = ch['ids'], self.parent[ch['ids'][0]]
             inv = inverse(self.bind[home])
             rest = [apply(inv, q) for q in ch['points']]
@@ -413,50 +449,140 @@ class Rig:
             now = goal(frames[0]); old = list(now)
             long_ = [size(sub(b, a)) for a, b in zip(ch['points'], ch['points'][1:])]
             turns, rounds = [], 4 if loop else 1
+
+            def step(w0, w1, g0, g1, times_):
+                """From one moment of the clip to the next, in small steps."""
+                nonlocal now, old
+                for s in range(times_):
+                    f, h = (s + 1) / times_, dt / sub_
+                    want = [mix(a, b, f) for a, b in zip(g0, g1)]
+                    nxt = []
+                    for i, p in enumerate(now):
+                        v = mul(sub(p, old[i]), 1 - drag)
+                        q = add(add(p, v), mul((wind[0], wind[1] - weight, wind[2]), h * h))
+                        nxt.append(mix(q, want[i], stiff / sub_ * (1.6 if i < 2 else 1)))
+                    old, now = now, nxt
+                    for _ in range(3):
+                        now[0] = want[0]
+                        for i, L in enumerate(long_):
+                            d = sub(now[i + 1], now[i]); m = size(d) or 1e-9
+                            now[i + 1] = add(now[i], mul(d, L / m))
+                        for a, b, rad in caps:
+                            pa, pb = w1[a][12:15], w1[b][12:15]
+                            ab = sub(pb, pa)
+                            for i in range(1, len(now)):
+                                c = add(pa, mul(ab, clamp(dot(sub(now[i], pa), ab) / max(1e-9, dot(ab, ab)))))
+                                d = sub(now[i], c); m = size(d)
+                                if 1e-9 < m < rad: now[i] = add(c, mul(d, rad / m))
+            g = goal(frames[0]); step(frames[0], frames[0], g, g, round(settle / dt * sub_))
+            old = list(now)
             for r in range(rounds):
                 turns = []
                 for k in range(n + 1):
                     w0, w1 = frames[max(0, k - 1)], frames[k]
-                    g0, g1 = goal(w0), goal(w1)
-                    for s in range(sub_ if k or r else 0):
-                        f, h = (s + 1) / sub_, dt / sub_
-                        want = [mix(a, b, f) for a, b in zip(g0, g1)]
-                        nxt = []
-                        for i, p in enumerate(now):
-                            v = mul(sub(p, old[i]), 1 - drag)
-                            q = add(add(p, v), mul((wind[0], wind[1] - weight, wind[2]), h * h))
-                            nxt.append(mix(q, want[i], stiff / sub_ * (1.6 if i < 2 else 1)))
-                        old, now = now, nxt
-                        for _ in range(3):
-                            now[0] = want[0]
-                            for i, L in enumerate(long_):
-                                d = sub(now[i + 1], now[i]); m = size(d) or 1e-9
-                                now[i + 1] = add(now[i], mul(d, L / m))
-                            for a, b, rad in caps:
-                                pa, pb = w1[a][12:15], w1[b][12:15]
-                                ab = sub(pb, pa)
-                                for i in range(1, len(now)):
-                                    c = add(pa, mul(ab, clamp(dot(sub(now[i], pa), ab) / max(1e-9, dot(ab, ab)))))
-                                    d = sub(now[i], c); m = size(d)
-                                    if 1e-9 < m < rad: now[i] = add(c, mul(d, rad / m))
-                    up, qs = split(w1[home])[1], []
-                    for i, j in enumerate(ids):
-                        hung = split(w1[home])[1] if i == 0 else up
-                        rest_dir = unit(turnv(inverse(self.bind[self.parent[j]])[:12] + (0., 0., 0., 1.), sub(ch['points'][i + 1], ch['points'][i])))
-                        see = turnv(trs(q=hung), rest_dir)
-                        turn = between(unit(see), unit(sub(now[i + 1], now[i])))
-                        whole = qmul(turn, hung)
-                        qs.append(qmul((-hung[0], -hung[1], -hung[2], hung[3]), whole))
-                        up = whole
-                    turns.append(qs)
+                    if k or r: step(w0, w1, goal(w0), goal(w1), sub_)
+                    turns.append(self._aim(ch, w1, now))
             if loop:
                 blend = max(2, n // 6)
                 for k in range(blend + 1):
                     f = k / blend
                     turns[n - blend + k] = [slerp(a, b, f) for a, b in zip(turns[n - blend + k], turns[0])]
-            stamp = [k * dt for k in range(n + 1)]
-            self.clips[clip] = [t for t in self.clips[clip] if t[0] not in ids] + [(j, 'rotation', stamp, [q[i] for q in turns], 'LINEAR') for i, j in enumerate(ids)]
+            self._hung(clip, ids, [k * dt for k in range(n + 1)], turns)
         return self
+
+    def _aim(self, ch, w, points):
+        """The turns that lay a chain along these places."""
+        up, qs = split(w[self.parent[ch['ids'][0]]])[1], []
+        for i, j in enumerate(ch['ids']):
+            rest_dir = unit(turnv(inverse(self.bind[self.parent[j]])[:12] + (0., 0., 0., 1.), sub(ch['points'][i + 1], ch['points'][i])))
+            whole = qmul(between(unit(turnv(trs(q=up), rest_dir)), unit(sub(points[i + 1], points[i]))), up)
+            qs.append(qmul((-up[0], -up[1], -up[2], up[3]), whole)); up = whole
+        return qs
+
+    def _hung(self, clip, ids, stamp, turns):
+        out = []
+        for i, j in enumerate(ids):
+            row = [q[i] for q in turns]
+            for k in range(1, len(row)):
+                if sum(x * y for x, y in zip(row[k - 1], row[k])) < 0: row[k] = tuple(-x for x in row[k])
+            out.append((j, 'rotation', stamp, row, 'LINEAR'))
+        self.clips[clip] = [t for t in self.clips[clip] if t[0] not in ids] + out
+
+    def _round(self, clip, ring, caps, n, end, loop, along=.62):
+        """
+        A garment closed round the legs. The strips only go outwards, each along its own way from the body's middle, as far as a leg asks for
+        at the strip OR anywhere on the cloth between it and its neighbours; the neighbours go along with it, and it all comes late and softly.
+        """
+        if not caps: raise SystemExit('sway: a closed garment needs keep_out: the legs, as (bone, bone, radius) of thigh and shin with the cloth\'s own clearance')
+        home = self.parent[ring[0]['ids'][0]]; inv = inverse(self.bind[home]); m, levels = len(ring), min(len(c['points']) for c in ring)
+        rest = [[apply(inv, p) for p in c['points']] for c in ring]
+        mid = mul(tuple(sum(c['points'][0][a] for c in ring) for a in range(3)), 1 / m)
+        outs = []
+        for c in ring:
+            d = sub(c['points'][1], mid); outs.append(turnv(inv, unit((d[0], 0., d[2]))))
+        # Is it a whole ring (a skirt) or open in front (a coat)? It is open where the gap between the last strip and the first is wide.
+        gap = lambda a, b: size(sub(ring[a]['points'][0], ring[b]['points'][0]))
+        whole = m > 3 and gap(-1, 0) < 1.8 * sum(gap(i, i + 1) for i in range(m - 1)) / (m - 1)
+        beside = lambda i: [x % m for x in (i - 1, i + 1) if whole or 0 <= x < m]
+        frames = [self.world(clip, end * k / n) for k in range(n + 1)]
+        def near(p, a, b):
+            ab = sub(b, a); return size(sub(p, add(a, mul(ab, clamp(dot(sub(p, a), ab) / max(1e-9, dot(ab, ab)))))))
+        push = []
+        for w in frames:
+            legs = [(w[a][12:15], w[b][12:15], r) for a, b, r in caps]; rows = []
+            for i in range(m):
+                u = turnv(w[home], outs[i]); u = unit((u[0], 0., u[2])); row = [0.]
+                for l in range(1, levels):
+                    far = 0.
+                    for x, f in [(i, 0.)] + [(x, f) for x in beside(i) for f in (.25, .5)]:
+                        for g in (0., .5):                                       # at this height, and half way to the one above
+                            p = mix(mix(rest[i][l], rest[i][l - 1], g), mix(rest[x][l], rest[x][l - 1], g), f); p = apply(w[home], p); d = .36
+                            while d > far and all(near(add(p, mul(u, d)), a, b) > r for a, b, r in legs): d -= .01
+                            far = max(far, d)
+                    row.append(max(far, .55 * row[-1]))
+                rows.append(row)
+            for _ in range(2): rows = [[max([r[l]] + [along * rows[x][l] for x in beside(i)]) for l in range(levels)] for i, r in enumerate(rows)]
+            push.append(rows)
+        at = (lambda k: k % n) if loop else (lambda k: max(0, min(n, k)))
+        soft = (1, 3, 5, 6, 5, 3, 1)
+        long_ = [[size(sub(b, a)) for a, b in zip(c['points'], c['points'][1:])] for c in ring]
+
+        def laid():
+            """Where every strip is at every moment, its length kept."""
+            out = []
+            for i in range(m):
+                wide = [[max(push[at(k + d)][i][min(l, levels - 1)] for d in (-3, -2, -1, 0, 1, 2, 3)) for k in range(n + 1)] for l in range(len(rest[i]))]
+                rows = []
+                for k, w in enumerate(frames):
+                    u = turnv(w[home], outs[i]); u = unit((u[0], 0., u[2])); pts = [apply(w[home], rest[i][0])]
+                    for l in range(1, len(rest[i])):
+                        late = [apply(frames[at(k - d)][home], rest[i][l]) for d in range(1 + 2 * l)]
+                        lag = sub(mul(tuple(sum(q[a] for q in late) for a in range(3)), 1 / len(late)), late[0]); lag = sub(lag, mul(u, min(0., dot(lag, u))))
+                        p = add(add(late[0], lag), mul(u, sum(s * wide[l][at(k + d - 3)] for d, s in enumerate(soft)) / sum(soft)))      # late, and never towards the leg
+                        pts.append(add(pts[-1], mul(unit(sub(p, pts[-1])), long_[i][l - 1])))
+                    rows.append(pts)
+                out.append(rows)
+            return out
+        for _ in range(4):
+            # A strip pushed out also comes up, for its length stays: so it is asked again where it really lies.
+            lie, short = laid(), 0.
+            for k, w in enumerate(frames):
+                legs = [(w[a][12:15], w[b][12:15], r) for a, b, r in caps]
+                for i in range(m):
+                    for x in beside(i):
+                        if x != (i + 1) % m: continue
+                        for l in range(1, levels):
+                            for f in (0., .25, .5, .75):
+                                p = mix(lie[i][k][l], lie[x][k][l], f); lack = max(r - near(p, a, b) for a, b, r in legs)
+                                if lack > .004:
+                                    short = max(short, lack)
+                                    for y in (i, x): push[k][y][l] = max(push[k][y][l], min(.6, push[k][y][l] + lack * .8))
+            if short < .01: break
+        lie = laid()
+        for i, ch in enumerate(ring):
+            turns = [self._aim(ch, w, pts) for w, pts in zip(frames, lie[i])]
+            if loop: turns[-1] = turns[0]
+            self._hung(clip, ch['ids'], [end * k / n for k in range(n + 1)], turns)
 
     # --- flesh ---------------------------------------------------------------------------------------------------------
     def bones(self):

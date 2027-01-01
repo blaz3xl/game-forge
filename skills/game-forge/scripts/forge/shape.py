@@ -59,7 +59,9 @@ class Part:
         self.bones = None                   # names (or beginnings of names) of the bones that may move it; one = rigid
         self.crease = 50                    # degrees from which an edge is seen as an edge
         self.rough, self.metal, self.glow, self.unlit, self.hull = .85, 0., 0., False, False
-        self.cut = False                    # its picture has holes: what is clear in it is not drawn, and both faces are seen
+        self.glow_tone = None               # the colour it shines with; None = its own. glow above 1 is a flame: brighter than any paper
+        self.clear = 0.                     # glass, water, a ghost: how much is seen through it, from 0 to 1
+        self.cut = False                    # its picture has holes: what is clear in it is not drawn, and both faces are seen (a number: from which share on it counts as solid)
         self.normal = self.worn = None      # beside its picture, a normal map, and one of hollows (red), roughness (green) and metal (blue)
         self.double = False                 # thin cloth: both faces are seen
         self.dye = None                     # a colour (light, not sRGB) its picture is multiplied by: grey hair that is dyed
@@ -67,7 +69,7 @@ class Part:
     def __len__(self): return len(self.f)
 
     def like(self, other):
-        for k in ('image', 'bones', 'crease', 'rough', 'metal', 'glow', 'unlit', 'hull', 'cut', 'normal', 'worn', 'double', 'dye'):
+        for k in ('image', 'bones', 'crease', 'rough', 'metal', 'glow', 'glow_tone', 'clear', 'unlit', 'hull', 'cut', 'normal', 'worn', 'double', 'dye'):
             setattr(self, k, getattr(other, k))
         return self
 

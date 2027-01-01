@@ -2,25 +2,28 @@
 Pictures of what has been made, drawn here in plain Python: front, profile, back, in clay or in colour, beside the sheet, before and
 after. Good enough to judge shape, proportion and colour borders; the last word is always the game's own picture.
 """
+import copy
 import io
 import math
+import zlib
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .glb import Glb
+from .glb import Glb, emission
 from .mat import apply, chain, turnv, world
-from .shape import cross, expand, sub, unit
+from .shape import Part, add, cross, expand, mul, size, sub, unit
 
 VIEWS = {'front': 0, 'three': 35, 'side': 90, 'back': 180, 'other': -90}
 
 
 class Surface:
     """What is drawn: places, normals, colours or a picture, triangles; and the bones that move it, if it has them."""
-    def __init__(self, name, p, n, c, t, uv=None, image=None, unlit=False, hull=False, glow=0., skin=None, cut=False):
-        self.cut = cut
+    def __init__(self, name, p, n, c, t, uv=None, image=None, unlit=False, hull=False, glow=None, skin=None, cut=0., clear=0., double=False, matter=None):
+        self.cut, self.clear, self.double = cut, clear, double       # from which share of its picture on it is solid; how much is seen through; both faces
+        self.matter = matter or {}                                   # what it is made of, to be compared
         self.name, self.p, self.n, self.c, self.t, self.uv, self.image = name, p, n, c, t, uv, image
-        self.unlit, self.hull, self.glow, self.skin = unlit, hull, glow, skin
+        self.unlit, self.hull, self.glow, self.skin = unlit, hull, glow, skin      # glow = the colour it gives, or None
 
     def posed(self, palette):
         """palette: bone number -> matrix from the resting place to where the bone is now."""
@@ -34,7 +37,15 @@ class Surface:
                 q, r = apply(m, p), turnv(m, n)
                 x += q[0] * w; y += q[1] * w; z += q[2] * w; a += r[0] * w; b += r[1] * w; c += r[2] * w
             P.append((x, y, z)); N.append(unit((a, b, c)))
-        s = Surface(self.name, P, N, self.c, self.t, self.uv, self.image, self.unlit, self.hull, self.glow, None, self.cut)
+        return self._at(P, N)
+
+    def moved(self, m):
+        """The whole thing where a matrix puts it: a weapon in the hand."""
+        return self._at([apply(m, p) for p in self.p], [unit(turnv(m, q)) for q in self.n])
+
+    def _at(self, p, n):
+        s = copy.copy(self)
+        s.p, s.n, s.skin = p, n, None
         return s
 
 
@@ -44,8 +55,21 @@ def of(parts):
     for p in parts:
         e = expand(p)
         if p.image and p.image not in open_: open_[p.image] = Image.open(p.image).convert('RGBA')
-        out.append(Surface(p.name, e['p'], e['n'], e['c'], e['t'], e['uv'], open_.get(p.image), p.unlit, p.hull, p.glow, None, p.cut))
+        out.append(Surface(p.name, e['p'], e['n'], e['c'], e['t'], e['uv'], open_.get(p.image), p.unlit, p.hull, _shine(*(emission(p) or ((0, 0, 0), 1))), None, .5 if p.cut is True else float(p.cut), p.clear, p.double))
     return out
+
+
+def _shine(c, strength=1.):
+    """The colour a thing gives by itself, as the eye sees it."""
+    return tuple(_srgb(x * strength) for x in c) if max(c) > 0 else None
+
+
+def _source(doc, i):
+    """The picture of a texture. A .webp (and others) say it inside an extension, and there is no plain one beside it."""
+    t = doc['textures'][i]
+    for x in ('EXT_texture_webp', 'EXT_texture_avif'):
+        if x in t.get('extensions', {}): return t['extensions'][x].get('source')
+    return t.get('source')
 
 
 def load(path, only=None):
@@ -53,6 +77,15 @@ def load(path, only=None):
     g = Glb(path)
     doc, out, pics = g.doc, [], {}
     places = world(doc['nodes'])
+
+    def picture(i):
+        src = _source(doc, i)
+        if src not in pics:
+            raw, pics[src] = g.picture(src) if src is not None else None, None
+            try: pics[src] = Image.open(io.BytesIO(raw)).convert('RGBA') if raw else None
+            except Exception: pass
+            if not pics[src]: print(f'{path}: one of its pictures cannot be opened here: what wears it is shown in its plain colour')
+        return pics[src]
     for i, node in enumerate(doc['nodes']):
         if 'mesh' not in node or only and not only(node.get('name', '')): continue
         for pr in doc['meshes'][node['mesh']]['primitives']:
@@ -75,22 +108,51 @@ def load(path, only=None):
             c = [tuple(_srgb(x * b) for x, b in zip(q[:3], base)) for q in c]
             pic, uv = None, None
             if 'baseColorTexture' in pbr and 'TEXCOORD_0' in at:
-                src = doc['textures'][pbr['baseColorTexture']['index']].get('source')
-                if src is not None and src not in pics:
-                    raw = g.picture(src)
-                    pics[src] = Image.open(io.BytesIO(raw)).convert('RGBA') if raw else None
-                pic, uv = pics.get(src), g.read(at['TEXCOORD_0'])
+                pic, uv = picture(pbr['baseColorTexture']['index']), g.read(at['TEXCOORD_0'])
             skin = None
             if 'skin' in node and 'JOINTS_0' in at:
                 skin = [tuple(zip(j, w)) for j, w in zip(g.read(at['JOINTS_0']), g.read(at['WEIGHTS_0']))]
             elif places[i] != chain(): p, n = [apply(places[i], q) for q in p], [unit(turnv(places[i], q)) for q in n]
-            out.append(Surface(node.get('name', f'node{i}'), p, n, c, t, uv, pic if uv else None, 'KHR_materials_unlit' in mat.get('extensions', {}), mat.get('name') == 'line', max(mat.get('emissiveFactor', [0])), skin, mat.get('alphaMode') == 'MASK'))
+            out.append(Surface(node.get('name', f'node{i}'), p, n, c, t, uv, pic if uv else None, 'KHR_materials_unlit' in mat.get('extensions', {}), mat.get('name') == 'line',
+                               _shine(mat.get('emissiveFactor', [0, 0, 0]), mat.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.)), skin,
+                               mat.get('alphaCutoff', .5) if mat.get('alphaMode') == 'MASK' else 0., 1. - base[3] if mat.get('alphaMode') == 'BLEND' else 0., mat.get('doubleSided', False), _matter(g, mat)))
+    return out
+
+
+def _matter(g, mat):
+    """What a thing is made of, apart from its colour: numbers, and a mark of each further picture."""
+    pbr, out = mat.get('pbrMetallicRoughness', {}), {}
+    out['roughness'], out['metal'] = round(pbr.get('roughnessFactor', 1.), 3), round(pbr.get('metallicFactor', 1.), 3)
+    out['glow'] = (*(round(x, 3) for x in mat.get('emissiveFactor', [0, 0, 0])), mat.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.))
+    out['transparency'] = (mat.get('alphaMode', 'OPAQUE'), round(pbr.get('baseColorFactor', [1, 1, 1, 1])[3], 3), mat.get('alphaCutoff', .5))
+    for name, t in (('relief', mat.get('normalTexture')), ('map of roughness and metal', pbr.get('metallicRoughnessTexture'))):
+        src = _source(g.doc, t['index']) if t else None
+        out[name] = zlib.crc32(g.picture(src) or b'') if src is not None else None
     return out
 
 
 def _srgb(x):
     x = max(0., min(1., x))
     return x * 12.92 if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055
+
+
+def sticks(rig, w, tone='#c9b48a', marks='#7d8ea6'):
+    """A skeleton that has no body yet, as a figure of thin bones: a bank of motions is nothing else, and its clips have to be seen too."""
+    out = []
+    for j in rig.joints:
+        p = rig.parent[j]
+        if p not in rig.joints: continue
+        a, b = w[p][12:15], w[j][12:15]
+        d = sub(b, a); far = size(d)
+        # The way from the floor to the hips is no bone, nor is a mark on the spot.
+        if far < .004 or size(a) < 1e-3 and far > .3: continue
+        t = unit(d); x = unit(cross(t, (0, 0, 1) if abs(t[2]) < .9 else (1, 0, 0))); y = cross(t, x)
+        r, mid = min(.032, .11 * far + .002), add(a, mul(d, .22))
+        v = [a, *(add(mid, mul(q, r * s)) for q, s in ((x, 1), (y, 1), (x, -1), (y, -1))), b]
+        f = [(0, 1 + (k + 1) % 4, 1 + k) for k in range(4)] + [(5, 1 + k, 1 + (k + 1) % 4) for k in range(4)]
+        e = expand(Part(rig.names[j], v, f, marks if rig.names[j].lower().rstrip('0123456789').endswith(('r', 'right')) else tone).set(crease=20))
+        out.append(Surface(rig.names[j], e['p'], e['n'], e['c'], e['t'], double=True))
+    return out
 
 
 def bounds(surfaces, yaw=0., pitch=0.):
@@ -128,8 +190,9 @@ def draw(surfaces, yaw=0., pitch=0., px=640, frame=None, clay=False, back=(58, 5
     out, deep = im.load(), [-1e9] * (W * H)
     key, rim = unit((right[0] * -.55 + up[0] * .6 + eye[0] * .6, right[1] * -.55 + up[1] * .6 + eye[1] * .6, right[2] * -.55 + up[2] * .6 + eye[2] * .6)), right
     cx = (frame[0] + frame[2]) / 2
-    for s in surfaces:
+    for s in sorted(surfaces, key=lambda s: s.clear > 0 and not clay):          # glass last: what is behind it is there already
         if clay and s.hull: continue
+        thick, give = 1. if clay else 1. - s.clear, None if clay else s.glow
         pic = None if clay or not s.image else s.image.load()
         tex, (tw, th) = (s.image.load(), s.image.size) if s.image else (None, (0, 0))
         X = [(W / 2 + (p[0] * right[0] + p[1] * right[1] + p[2] * right[2] - cx) * k, H - (p[0] * up[0] + p[1] * up[1] + p[2] * up[2] - frame[1]) * k, p[0] * eye[0] + p[1] * eye[1] + p[2] * eye[2]) for p in s.p]
@@ -139,12 +202,12 @@ def draw(surfaces, yaw=0., pitch=0., px=640, frame=None, clay=False, back=(58, 5
             e = max(0., n[0] * rim[0] + n[1] * rim[1] + n[2] * rim[2])
             if clay: L.append(max(.12, .2 + .8 * max(0., d)) + .12 * e)
             elif s.unlit: L.append(1.)
-            else: L.append(min(1.25, .5 + .62 * max(0., .5 + .5 * d) + s.glow))
+            else: L.append(.5 + .62 * max(0., .5 + .5 * d))
         for a, b, c in s.t:
             x0, y0, z0 = X[a]; x1, y1, z1 = X[b]; x2, y2, z2 = X[c]
             area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
             if area >= -1e-9:
-                if not s.cut or area < 1e-9: continue
+                if not (s.cut or s.double) or area < 1e-9: continue
                 (b, c), (x1, y1, z1), (x2, y2, z2) = (c, b), (x2, y2, z2), (x1, y1, z1)      # the other face of something thin
                 area = -area
             lo, hi = max(0, math.ceil(min(y0, y1, y2) - .5)), min(H - 1, math.floor(max(y0, y1, y2) - .5))
@@ -174,15 +237,25 @@ def draw(surfaces, yaw=0., pitch=0., px=640, frame=None, clay=False, back=(58, 5
                         i0, i1, j0, j1 = min(tw - 1, max(0, ix)), min(tw - 1, max(0, ix + 1)), min(th - 1, max(0, iy)), min(th - 1, max(0, iy + 1))
                         t0, t1, t2, t3 = tex[i0, j0], tex[i1, j0], tex[i0, j1], tex[i1, j1]
                         m0, m1, m2, m3 = (1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy
-                        if s.cut and t0[3] * m0 + t1[3] * m1 + t2[3] * m2 + t3[3] * m3 < 128: continue
-                    deep[row + x] = z
+                        if s.cut and t0[3] * m0 + t1[3] * m1 + t2[3] * m2 + t3[3] * m3 < 255 * s.cut: continue
+                    if thick >= 1: deep[row + x] = z
                     l = (u * la + v * lb + w * lc) * 255
                     r_, g_, b_ = u * ca[0] + v * cb[0] + w * cc[0], u * ca[1] + v * cb[1] + w * cc[1], u * ca[2] + v * cb[2] + w * cc[2]
+                    if give: gr, gg, gb = give
                     if pic:
                         r_ *= (t0[0] * m0 + t1[0] * m1 + t2[0] * m2 + t3[0] * m3) / 255
                         g_ *= (t0[1] * m0 + t1[1] * m1 + t2[1] * m2 + t3[1] * m3) / 255
                         b_ *= (t0[2] * m0 + t1[2] * m1 + t2[2] * m2 + t3[2] * m3) / 255
-                    out[x, y] = (min(255, int(r_ * l)), min(255, int(g_ * l)), min(255, int(b_ * l)))
+                    r_, g_, b_ = r_ * l, g_ * l, b_ * l
+                    if give:
+                        if pic: gr, gg, gb = gr * (t0[0] * m0 + t1[0] * m1 + t2[0] * m2 + t3[0] * m3) / 255, gg * (t0[1] * m0 + t1[1] * m1 + t2[1] * m2 + t3[1] * m3) / 255, gb * (t0[2] * m0 + t1[2] * m1 + t2[2] * m2 + t3[2] * m3) / 255
+                        r_, g_, b_ = r_ + gr * 255, g_ + gg * 255, b_ + gb * 255
+                        most = max(r_, g_, b_) / 255
+                        if most > 1:                                    # too bright for the picture: a little whiter, and still of its colour
+                            pale = .4 * (1 - 1 / most); r_, g_, b_ = (q / most + (255 - q / most) * pale for q in (r_, g_, b_))
+                    if thick < 1:
+                        o = out[x, y]; r_, g_, b_ = o[0] + (r_ - o[0]) * thick, o[1] + (g_ - o[1]) * thick, o[2] + (b_ - o[2]) * thick
+                    out[x, y] = (min(255, int(r_)), min(255, int(g_)), min(255, int(b_)))
     return im.resize((max(1, W // fine), px), Image.LANCZOS) if fine > 1 else im
 
 

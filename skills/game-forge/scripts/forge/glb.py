@@ -4,13 +4,25 @@ import math
 import struct
 from pathlib import Path
 
-from .shape import expand
+from .shape import expand, rgb
 
 KIND = {5120: 'b', 5121: 'B', 5122: 'h', 5123: 'H', 5125: 'I', 5126: 'f'}
 MANY = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
 
 def linear(x): return x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4
+
+
+def emission(part):
+    """(colour in linear light, strength) of what shines by itself: its own colour, or glow_tone. With a picture, the picture shines."""
+    if not part.glow: return None
+    if part.glow_tone: c = rgb(part.glow_tone)
+    elif part.image: c = (1., 1., 1.)
+    else:
+        every = [rgb(t) for t in part.tones] or [(1., 1., 1.)]
+        c = tuple(sum(x[i] for x in every) / len(every) for i in range(3))
+    k = min(1., part.glow)
+    return tuple(round(linear(x) * k, 5) for x in c), round(max(1., part.glow), 3)
 
 
 class Glb:
@@ -84,7 +96,8 @@ class Writer:
 
     def material(self, part, images):
         more = {k: getattr(part, k) for k in ('normal', 'worn', 'double', 'dye')}          # a normal map, one map of hollows (red), roughness (green) and metal (blue), and cloth seen from both sides
-        key = (part.image, part.unlit, part.rough, part.metal, part.glow, part.hull, part.cut, *more.values())
+        shine = emission(part)
+        key = (part.image, part.unlit, part.rough, part.metal, shine, part.clear, part.hull, part.cut, *more.values())
         if key in images: return images[key]
         m = {'name': Path(part.image).stem if part.image else 'line' if part.hull else 'paint', 'pbrMetallicRoughness': {'metallicFactor': part.metal, 'roughnessFactor': part.rough}}
         if part.image: m['pbrMetallicRoughness']['baseColorTexture'] = {'index': self.texture(part.image, images)}
@@ -93,11 +106,17 @@ class Writer:
         if more['double']: m['doubleSided'] = True
         if more['dye']: m['pbrMetallicRoughness']['baseColorFactor'] = [*map(float, more['dye']), 1.]
         if part.cut: m |= {'alphaMode': 'MASK', 'alphaCutoff': .5 if part.cut is True else part.cut, 'doubleSided': True}
-        if part.glow:
-            m['emissiveFactor'] = [min(1., part.glow)] * 3
+        if part.clear:
+            base = m['pbrMetallicRoughness']; base['baseColorFactor'] = [*base.get('baseColorFactor', [1., 1., 1., 1.])[:3], round(1. - part.clear, 4)]
+            m['alphaMode'] = 'BLEND'; m.pop('alphaCutoff', None)
+        if shine:
+            m['emissiveFactor'] = list(shine[0])
             if part.image: m['emissiveTexture'] = dict(m['pbrMetallicRoughness']['baseColorTexture'])
+            if shine[1] > 1:
+                m.setdefault('extensions', {})['KHR_materials_emissive_strength'] = {'emissiveStrength': shine[1]}
+                self.doc['extensionsUsed'] = sorted({*self.doc.get('extensionsUsed', []), 'KHR_materials_emissive_strength'})
         if part.unlit:
-            m['extensions'] = {'KHR_materials_unlit': {}}
+            m.setdefault('extensions', {})['KHR_materials_unlit'] = {}
             self.doc['extensionsUsed'] = sorted({*self.doc.get('extensionsUsed', []), 'KHR_materials_unlit'})
         images[key] = len(self.doc['materials'])
         self.doc['materials'].append(m)

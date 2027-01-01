@@ -50,6 +50,11 @@ class Forge:
         """The way of a thing: that of its kind, or its own if the plan says so."""
         return (self.row(id_) or {}).get('steps') or STEPS[self.kind(id_)]
 
+    def more_sheets(self, id_):
+        """Sheets painted for this thing beyond those of its way: an extra one of thing.json, its locks, its pieces. They are judged as the others."""
+        p = self.at / 'things' / id_; told = _json(p / 'thing.json') if (p / 'thing.json').exists() else {}
+        return [n for n in dict.fromkeys([*(told.get('extra') or {}), *(f.stem for f in sorted((p / 'sheets').glob('*.png')) if '.before-' not in f.name)]) if n not in self.steps(id_)]
+
     def thing(self, id_):
         p = self.at / 'things' / id_ / 'thing.json'
         if not p.exists(): raise SystemExit(f'{p} is not there: write what the thing is before drawing it')
@@ -67,7 +72,8 @@ class Forge:
     def gate(self, id_, step, verdict, who, note=''):
         kind = self.kind(id_)
         if not kind: raise SystemExit(f'{id_} is not in plan.json')
-        if step not in self.steps(id_): raise SystemExit(f'{id_} has no step {step!r}: ' + ', '.join(self.steps(id_)))
+        more = self.more_sheets(id_)
+        if step not in self.steps(id_) and step not in more: raise SystemExit(f'{id_} has no step {step!r}: ' + ', '.join([*self.steps(id_), *more]))
         if verdict == 'skip' and not note: raise SystemExit('a step that is left out needs its reason')
         self.note(id=id_, step=step, verdict=verdict, who=who, note=note)
         if who == 'user' and verdict == 'pass': self.memory.approve(id_, f'{step}: {note or "yes"}')
