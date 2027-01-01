@@ -53,6 +53,8 @@ An answer in the chat is worth the same: `$F answer idea yes`, `$F answer trial 
 
 ## The loop of each thing
 
+**From a coat to a stone, always the same way: its sheet in 2D, the 3D model straight from that sheet, and then weight and mending.** Nothing is modelled out of one's head.
+
 1. **Say what it is** in `forge/things/<id>/thing.json`: idea, measures, pieces, what makes it unmistakable.
 2. **Have it drawn**: a design sheet with the views needed to build it. Measure the sheet.
 3. **Build it**, in named pieces, at true size, by a program you write. Where matter is seen: a DENSE model with every fold, seam and dent, a light one from it, the relief baked, and the paint out of that relief ([dense.md](references/dense.md)). Flat styles: light straight away ([modelling.md](references/modelling.md)). In both: clay, then the clay moving on its real bones (hard poses, standing, walking), then hair and cloth, then paint.

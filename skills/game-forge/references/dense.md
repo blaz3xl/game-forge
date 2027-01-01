@@ -11,15 +11,14 @@ It needs Blender (`$F workshop FAMILY`; free, no window, `$F blend build.py`). F
 
 Contents: [Before](#1-before-the-first-shape) · [Dense](#2-the-dense-one) · [Cloth](#3-cloth-that-falls) · [Light](#4-the-light-one) · [Relief](#5-the-relief) · [Paint](#6-paint-out-of-the-relief) · [Onto the bones](#7-onto-the-bones-and-moving-in-clay) · [Judge](#8-the-judge) · [Anything worn](#9-anything-worn)
 
-**Not everything in this style needs Blender.** Sheets tell the shape of a thing very well, and nothing of how its weight falls:
+**One flow for everything, from a coat to a stone:**
 
-| What | Made with |
-|---|---|
-| head, face, beard; iron, wood, stone, weapons, houses, rock | the sheets and code, dense where its matter is seen |
-| cloth and leather that hang, fold or are tied | Blender lets them fall; folds invented by code are always recognised |
-| flat styles, all of it | code, light straight away |
+1. **Its sheet in 2D**, alone, from as many sides as it needs, and approved.
+2. **The model in 3D straight from that sheet**, whole, with its large shapes and folds where the picture has them, at its true size and on the measured body if it is worn.
+3. **Blender finishes it**: weight where something hangs or sags (a short fall, held where it is fastened), and the mending. What is hard (a head, iron, stone, a house) needs no weight, and often no Blender.
+4. Details, light model, relief, bones, movement, paint.
 
-**The sheet shapes it, Blender lets it settle.** Model the garment first from its own sheet, whole, with its large folds where the picture has them, and on the measured body. Then a short fall in Blender, held where it is fastened, so that the weight finds its creases; then mend it, and only then seams and stitches. A boot made like this was right at once. Cutting a pattern and sewing it on the body (section 3) took several times longer: keep it for what is wide and hangs free, a long coat or a cloak, and only if the short way does not hold.
+A garment is never cut into flat pieces and sewn on the body: it was tried with a coat and took several times longer than a boot shaped from its sheet and let settle. Flat styles go the same way without step 3.
 
 **Three tries for each piece, with the sheet beside it, and then another way**, not a fourth: another cut of the cloth, a shape grown instead of dropped, a part taken from an earlier version that was liked. Numbers moved a little each time are not another way.
 
@@ -49,13 +48,13 @@ Between 200,000 and 2,000,000 triangles; nobody will ever download it. Everythin
 - **Fullness**: a sack drawn together needs cloth twice as long round as its neck, hardly any slack from below upwards (slack becomes a belt across the belly), and a load whose outline is read from the sheet. `pressed(grid, along, deeper)` irons out what runs across and deepens the folds that run down, without another fall.
 - **Print the size after each fall, before taking a picture.** It finds more faults than the picture, and at once.
 
-**Clothes cut and sewn on a body**, learnt from a coat:
+**Clothes on a body**, learnt from a coat:
 
-- Flat pieces round the body, as a tailor lays them, drawn together along their seams; then it hangs. If it shrinks instead of folding, it is too elastic: stiffen it until its edges change by less than two in a hundred.
-- **Hang it first, push the sleeves up afterwards.** A sleeve that is too long and held at the cuff is a strut: it lifts the armpit. Six centimetres pushed up at the end are what gives a sleeve its creases.
-- Cloth left over at the chest does not go away by cutting the pattern again and again: smooth that place, take what comes out as the new length of the cloth, and let it hang once more.
-- A flap or a collar is fitted on the coat that already hangs. Cut as a flat ring it stands off like a tray.
-- Pockets, hems and stitches are placed in centimetres of the flat pattern, **after** the fall: they bend with the cloth and do not disturb it.
+- If it shrinks instead of folding, it is too elastic: stiffen it until its edges change by less than two in a hundred.
+- **Let it hang first, push the sleeves up afterwards.** A sleeve that is too long and held at the cuff is a strut: it lifts the armpit. Six centimetres pushed up at the end are what gives a sleeve its creases.
+- Cloth left over at the chest: smooth that place, take what comes out as the new length of the cloth, and let it hang once more.
+- A flap or a collar is shaped on the coat that already hangs. Made as a flat ring it stands off like a tray.
+- Pockets, hems and stitches are placed **after** the fall, along the cloth itself: they bend with it and do not disturb it.
 - Each layer begins clear of the one below, and follows the bones by its own cloth, not by that of its neighbour.
 - If one half came out well and the other tangled, mirror the good one, and then break the likeness by hand: nobody's collar lies alike on both sides.
 
