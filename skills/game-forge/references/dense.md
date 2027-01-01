@@ -15,7 +15,7 @@ Contents: [Before](#1-before-the-first-shape) · [Dense](#2-the-dense-one) · [C
 
 1. **Its sheet in 2D**, alone, from as many sides as it needs, and approved.
 2. **The model in 3D straight from that sheet**, whole, with its large shapes and folds where the picture has them, at its true size and on the measured body if it is worn.
-3. **Blender finishes it**: weight where something hangs or sags (a short fall, held where it is fastened), and the mending. What is hard (a head, iron, stone, a house) needs no weight, and often no Blender.
+3. **One pass in Blender to adjust it, and no more**: weight where something hangs or sags (a short fall, held where it is fastened), what comes through pushed back, a fold or an edge mended. Blender goes over the model; it does not make it.
 4. Details, light model, relief, bones, movement, paint.
 
 A garment is never cut into flat pieces and sewn on the body: it was tried with a coat and took several times longer than a boot shaped from its sheet and let settle. Flat styles go the same way without step 3.
@@ -33,14 +33,14 @@ A garment is never cut into flat pieces and sewn on the body: it was tried with 
 Between 200,000 and 2,000,000 triangles; nobody will ever download it. Everything that is a shape in the real thing is a shape here: thickness, turned edges, stitches, cord of three strands, the dent under a strap. From `forge.dense`:
 
 - what is organic (a body, a boot, a root): `grow` from a field, balls and limbs melted into each other;
-- what is cut and sewn: cloth that falls (below);
+- what hangs: the cloth shaped from its sheet, and then let settle (below);
 - what is made by a smith or a saddler: `tube`, `rope`, `knot`, `strap`, `buckle`, `stitches`, `patch`;
 - the skin of the matter last: lumps, cracks, dents, some tenths of a millimetre along the outward direction. **Irregular**: an even pattern of cracks is read as scales. Cracks only where the thing bends.
 
 ## 3. Cloth that falls
 
 - **Ten times larger** than it is: Blender's cloth is not made for things of twenty centimetres. Size back at the end.
-- **Build the net as the real thing is cut**: seams, never a pole where many faces meet in a point, because there it collapses. What is sewn or tied is pinned softly (a third), not hard.
+- **Lay the net as the real thing has its seams**: lines along them, never a pole where many faces meet in a point, because there it collapses. What is sewn or tied is pinned softly (a third), not hard.
 - **Something holds it from the first moment.** A flap begins already bent over the edge it will hang from. A strap that bites is a band of the cloth that shrinks, not a ring drawn on top.
 - **What it falls on is closed.** An open bag throws the flap out on the wrong side: give it a closed body of the same outline instead. Against a back or a chest use the body's own surface; balls and capsules are for arms and legs, and hold cloth off a back.
 - 10,000 to 15,000 points and 60 to 120 moments: about a minute. More points do not give better folds, only slower ones. Above two minutes something is wrong: usually the net is far denser than was meant.
