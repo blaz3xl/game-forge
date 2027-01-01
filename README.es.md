@@ -23,9 +23,11 @@ Después, en la carpeta de tu juego (o en una vacía):
 /game-forge:start un herrero que perdió un brazo
 ```
 
+**Si el juego ya existe**: `/game-forge:improve`, o dile *«quiero que mejores mi juego con su estilo artístico, los personajes y el mundo»*. Lo mira, te cuenta qué se queda y qué cambiaría primero, y te enseña un personaje y un rincón de tu mundo, antes y después, sin tocar nada más. Los nombres de tus archivos, los huesos, los movimientos y las colisiones se quedan, y siempre se puede volver atrás.
+
 Una sola cosa, rápido: `/game-forge:make un martillo de guerra con un cuervo`. Sus imágenes, su modelo, su movimiento, y lo giras en 3D y dices qué no te gusta.
 
-O pídelo sin más: *«hazme un jefe para el nivel 3»*, *«ponle huesos a esto»*, *«la barbilla quedó muy puntiaguda»*. Necesita Python 3.9 o posterior con [Pillow](https://pypi.org/project/pillow/). No hay que instalar nada más. Para gente y ropa realistas trabaja mejor con [Blender](https://www.blender.org), que es gratis: lo usa si lo encuentra, y te lo propone si ayudaría.
+O pídelo sin más: *«hazme un jefe para el nivel 3»*, *«ponle huesos a esto»*, *«la barbilla quedó muy puntiaguda»*. Necesita Python 3.9 o posterior con [Pillow](https://pypi.org/project/pillow/) y [numpy](https://numpy.org): `python3 -m pip install pillow numpy`. Nada más: ningún otro programa de 3D.
 
 Solo la skill, sin el plugin: copia `skills/game-forge` en `.claude/skills/` de tu proyecto.
 
@@ -73,7 +75,7 @@ Probado de verdad el 1 de enero de 2027, en Brave sobre Windows desde WSL: Gemin
 
 ## De dónde salen los huesos
 
-Nunca se inventan. Dentro vienen dos bancos pequeños con licencia CC0, así que la prueba no necesita descargar nada. Para lo demás hay [una tabla con fecha de todas las maneras reales](skills/game-forge/references/bones.md) (en inglés): bancos gratuitos, sitios que ponen los huesos solos, Blender, modelos que corren en tu propia tarjeta gráfica, servicios de pago, movimiento a partir de una frase o de un vídeo; con lo que da cada una, su licencia, su precio y si sus movimientos pueden ir en un juego que vendas.
+Nunca se inventan. Dentro vienen dos bancos pequeños con licencia CC0, así que la prueba no necesita descargar nada. Para lo demás hay [una tabla con fecha de todas las maneras reales](skills/game-forge/references/bones.md) (en inglés): bancos gratuitos, sitios que ponen los huesos solos, modelos que corren en tu propia tarjeta gráfica, servicios de pago, movimiento a partir de una frase o de un vídeo; con lo que da cada una, su licencia, su precio y si sus movimientos pueden ir en un juego que vendas.
 
 ## Qué se le da bien, y qué no
 
@@ -81,12 +83,14 @@ Construye de dos maneras, y elige según tu estilo:
 
 | Tu estilo | Cómo se hace |
 |---|---|
-| **Plano**: cel, toon, low-poly, anime | directamente, con Python. Sale muy bien y rápido |
-| **Donde se ve la materia**: realista, pintado, fantasía oscura | primero un **modelo denso** con cada pliegue, costura y golpe; de él, uno **ligero** con el mismo contorno; el relieve del primero se pasa al segundo; y la pintura sale de ese relieve: gastada en los bordes, oscura en los huecos. La tela y el cuero caen por su propio peso en [Blender](https://www.blender.org), sin abrir ninguna ventana |
+| **Plano**: cel, toon, low-poly, anime | directamente. En anime: ojos grandes pintados sobre la cara, pelo en mechones gruesos con punta, una línea oscura y dos tonos de sombra que calcula tu juego. Sale muy bien y rápido |
+| **Donde se ve la materia**: realista, pintado, fantasía oscura | primero un **modelo denso** con cada pliegue, costura y golpe; de él, uno **ligero** con el mismo contorno; el relieve del primero se pasa al segundo; y el color sale de ese relieve: gastado en los bordes, oscuro y cálido en los huecos. Donde hay dibujo (cara, pelo, estampados), el pintor pinta encima del propio barro del modelo |
 
-En los dos casos todo está hecho de piezas con nombre: «la mandíbula un poco más ancha» es un número, y nada más se mueve. Y no se juzga solo a ojo: los tamaños se miden contra un cuerpo de verdad, los contornos al tamaño en que se juegan, y cada movimiento mirando qué atraviesa qué.
+En los dos casos, lo que tiene cuerpo se compara en barro con cuatro láminas (vistas, cabeza, posturas y manos), en las mismas posturas, antes de pintarlo; y todo está hecho de piezas con nombre: «la mandíbula un poco más ancha» es un número, y nada más se mueve. Y no se juzga solo a ojo: los tamaños se miden contra un cuerpo de verdad, los contornos al tamaño en que se juegan, y cada movimiento mirando qué atraviesa qué.
 
 Más difícil: las caras realistas descubiertas. Las construye a partir de una lámina grande de la cabeza, que pinta sobre el modelo, y las juzga al tamaño al que se juega. Si no aguantan, lo dice y ofrece partir de un cuerpo base libre.
+
+No ofrece tela que caiga por simulación: los pliegues se modelan a partir de la lámina.
 
 Hace archivos `.glb`, con las medidas de three.js, Babylon.js, PlayCanvas, Godot, Unity, Unreal y Bevy. Los efectos están escritos para three.js; para otros motores explica cómo llevarlos.
 

@@ -2,32 +2,39 @@
 
 ## 1.1.3 - not out yet
 
-Why some of it still looked polygonal and misshapen, and what was done about it.
+**Your game exists already? "Improve my game with its own style, the people and the world."** The skill looks at it, says in one message what stays and what spoils the whole, cheapest first (light, line, colours and ground before any new model), makes one sample, a person and a corner of the world, before and after in the game itself, and only after your yes replaces in place, with a way back. `/game-forge:improve`, or just say it. [improve.md](skills/game-forge/references/improve.md)
 
-**A new ordinary road of modelling** ([dense.md](skills/game-forge/references/dense.md)): first a dense model with its real folds, thickness, seams and cracks; then a light one with the same outline; then the relief of the first laid on the second; and the paint comes out of that relief. Until now the light model was made at once and the sheet stretched over it, which leaves smooth balloons and smeared paint.
+**Everything with Python and nothing else.** From the sheet to the finished `.glb` no other 3D program is used or asked for: Python 3.9, [Pillow](https://pypi.org/project/pillow/), and [numpy](https://numpy.org) for dense models, relief and paint.
+
+**Why some of it still looked polygonal and misshapen, and what was done about it** ([dense.md](skills/game-forge/references/dense.md)): first a dense model with its folds, thickness, seams and cracks; then a light one with the same outline; the relief of the first laid on the second; and the colour comes out of that relief.
 
 New:
 - **`/game-forge:make`, one thing quickly**: the pictures it needs, the model, a real movement, and you turn it in 3D. The fine work comes after you like it, not before.
-- **`maker`, an agent of the plugin that runs on Sonnet**: the main model decides and judges, the cheaper one makes each step whose sheet is approved, with Blender or without.
-- `joints` without a clip: do the bones of the model stand where those of its bank do? Shoulders a hand too wide are told before anything moves.
-- **Nobody animates**: real movements are put on the model as they are, and `joints` sees a wrist that no real clip has.
-- One flow for everything: sheet, model from the sheet, one pass to adjust it, bones, real movement, paint.
-- The example of the lighthouse is gone; another will take its place.
-- **Blender, if you have it**: `blend` runs a script inside it without opening a window. Cloth and leather fall by their own weight instead of having folds invented for them. What is as good without it is said.
+- **Anime as a road of its own** ([cel.md](skills/game-forge/references/cel.md)): large eyes that lie on the face, hair in thick pointed locks, a dark line, and two tones of shade that the game works out by itself. `look --cel` draws it so, and the page of the trial too.
+- **Four sheets for whatever has a body**: turnaround, large head, attitudes and hands. `beside` puts the clay beside each of them, in the same view and the same attitude, and nothing is painted before that.
+- `instead OLD NEW`: can the new model take the place of the old one in the game? Height, feet, names of bones and clips, how long each clip lasts, weight. `scan` says what a game's code asks for by name, and what seems poor in it.
+- **Skin**: one field of heights over the body gives both its light and its colour (`dense.muscles`, `Finish.skin`): warm in the hollows, blood at knees and knuckles.
+- **Painted over its own clay**: `clay` draws the finished model without light, the painter paints over each picture, and it is laid back on the net. For face, eyes, hair, marks, patterns, and cloth full of detail. What was painted once can be carried to another body with the same bones.
+- A net made light keeps its outline, its seams, the borders of its picture and the shares of its bones. Relief is read from a dense piece or from heights told with words like `fold`, `ridge` and `swell`, with a mask for where there must be none. Nets are unfolded by themselves, along seams that you name.
 - `finish`: leather, oilcloth, cloth, wool, iron, brass, wood, bone and stone, painted from the shape: worn on the edges, dark in the hollows, dust from above, dirt from the ground. `tones` reads the colours of each from the sheet, and with `--light` says the ones to paint so that they look like that in the light of your game, which darkens them.
-- **From the bench to the bones** (`wear`): what Blender made becomes pieces again, and each garment takes its movement from the flesh under it, not from the nearest bone.
-- **The clay moves before it is painted**: bones and movements come before the colour in the steps of people, clothes and creatures, and a weapon is held before it is painted.
+- `wear`: each garment takes its movement from the flesh under it, not from the nearest bone.
+- **`maker`, an agent of the plugin that runs on Sonnet**: the main model decides and judges, the cheaper one makes each step whose sheet is approved.
+- `joints` without a clip: do the bones of the model stand where those of its bank do? Shoulders a hand too wide are told before anything moves. It also sees a wrist that no real clip has.
+- **Nobody animates**: real movements are put on the model as they are.
+- **The clay moves before it is painted**: bones and movements come before the colour, and a weapon is held before it is painted.
 - `facets` measures whether something looks polygonal at the size it is played, and whether the light finds anything on its skin.
 - **Bodies against the measures of a real one**: length of arms, hands, legs and feet, and how much flesh the joints lose when they bend. Things worn are measured against the centimetres written before.
 - `stone`: rock made of blocks that broke, and without the faces that nobody sees.
 - Places have a step in clay, as people have.
-- Guides: cloth that moves, out of cloth that fell; the wait before the game; effects in two rounds; the movements that are seen most chosen from two or three recordings side by side.
+- Guides: the wait before the game; effects in two rounds; the movements that are seen most chosen from two or three recordings side by side; each new pass beside all the earlier ones.
 
 Mended:
-- Hands: the free mannequins bring them about a fifth too long. They are brought to a real length.
+- Hands: round fingertips, a ball to the thumb, knuckles, and a wrist that fits the arm. The free mannequins bring them about a fifth too long: they are brought to a real length.
+- `through` also tells skin that comes out of close clothes.
 - `measure` works on things without bones.
 - Files with bones weigh about a third less, with the same in them.
 - `shade` reaches as far as the size of the thing asks; on a house it was not seen. `lathe(caps=False)` leaves the ends open.
+- The example of the lighthouse is gone; another will take its place.
 
 ## 1.1.2 - 2027-01-01
 

@@ -9,6 +9,7 @@ The user should never be the first to see that the chin is wrong. After every st
 3. Write down **the three worst faults**, each as *where - what is wrong - what it should be - by how much*: "jaw, front view - narrows to a point like a woman's in this style - corners as wide as the cheekbones, 2 cm lower - +12 mm each side". A fault without a measure is a complaint.
 4. Change **only** those. Keep the file from before.
 5. `$F versus before.glb after.glb --head --sheet sheets/turnaround.png`: the picture of before and after, front and profile, and the list of pieces that moved. It also names what was only repainted, given another shine, or moved by another clip. If a piece is there that is not in your list, undo it: the user had accepted that piece.
+   It compares two files. For a look that went through several passes put ALL of them side by side, same light, same sides (`view.beside('out/all.png', ['1.glb', '2.glb', '3.glb'])`): the newest does not win by being the newest, nor by being nearer the sheet in numbers. If it does not win at sight, the earlier one stays.
 6. Again, at most three rounds per step. If the third still fails, the approach is wrong (a face straight from code that does not hold, a bad sheet, a bank that does not fit): say so and change it, instead of polishing.
 
 When the user names a fault, do the same with theirs: their words first, exactly that, nothing else, before and after.

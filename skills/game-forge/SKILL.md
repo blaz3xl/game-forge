@@ -1,8 +1,8 @@
 ---
 name: game-forge
-description: The 3D skill for Claude Code that makes the art of a whole video game in ONE style - characters, creatures, bosses, clothes, weapons, items, maps, skills, effects, HUD, sounds - from the first design sheet to a finished .glb that moves in the game. It looks at the project (or asks a few questions), has the sheets painted by whoever can (Codex, a connected image tool, ChatGPT or Gemini in the user's own browser, or the user), models them in 3D with plain Python in named pieces, puts ready-made bones and free movements on them, and shows two pages to say yes or again to - the general idea and a cheap trial - before going ahead alone, remembering what was refused. Use it whenever somebody wants to create, model, rig, animate, redesign or give effects or sounds to anything in a game, even one single piece ("make me a war hammer", "a boss for level 3", "the chin is too sharp", "put this animation on it", "hazme un personaje en 3D", "ponle huesos", "sonidos para los monstruos", "crea el mapa de esta imagen"), and when they only ask for a character sheet, a rig, a VFX or a style guide for a game.
+description: The 3D skill for Claude Code that makes the art of a whole video game in ONE style - characters, creatures, bosses, clothes, weapons, items, maps, skills, effects, HUD, sounds - from the first design sheet to a finished .glb that moves in the game. It looks at the project (or asks a few questions), has the sheets painted by whoever can (Codex, a connected image tool, ChatGPT or Gemini in the user's own browser, or the user), models them in 3D with plain Python in named pieces, puts ready-made bones and free movements on them, and shows two pages to say yes or again to - the general idea and a cheap trial - before going ahead alone, remembering what was refused. Use it whenever somebody wants to create, model, rig, animate, redesign or give effects or sounds to anything in a game, even one single piece ("improve my game with its own art style, the characters and the world", "quiero que mejores mi juego con su estilo artístico", "make me a war hammer", "a boss for level 3", "the chin is too sharp", "put this animation on it", "hazme un personaje en 3D", "ponle huesos", "sonidos para los monstruos", "crea el mapa de esta imagen"), and when they only ask for a character sheet, a rig, a VFX or a style guide for a game.
 license: Apache-2.0
-compatibility: Claude Code. Python 3.9 or newer with Pillow. Node only for the effects stage and for unpacking movements. Blender (recommended for realistic people and clothes), Codex and a browser are used when they are there, never needed.
+compatibility: Claude Code. Python 3.9 or newer with Pillow, and numpy for dense models, relief and paint. Node only for the effects stage and for unpacking movements. Codex and a browser are used when they are there, never needed.
 ---
 
 # Game forge
@@ -26,11 +26,15 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/forge.py" status
 ```
 
 - `$F status`: there is a `forge/` already. What was said, where each thing is, and the one thing to do NEXT.
-- `$F scan`: there is none. What the project decides by itself, and the questions that are left.
+- `$F scan`: there is none. What the project decides by itself, what seems poor if there is a game, and the questions that are left.
 - `$F help`: every command.
 
 Talk to the user in their language. Code, names of pieces and orders to the painter are in English.
-Python 3 and Pillow are enough. If something is missing, say so and ask; install nothing by yourself.
+Python 3 with Pillow and numpy is enough (`python3 -m pip install pillow numpy`). If something is missing, say so and ask; install nothing by yourself.
+
+## A game that exists already: "improve my game", "make it look better"
+
+Look at it, and SEE it → tell in one message what stays, and what spoils the whole, what gives most for least first (light, line, colours and ground before any new model) → **one sample, a person and a corner of the world, before and after in the game itself** → their yes → replace in place: same names, sizes, bones and clips, the old one put aside, and a way back. Its style is the one it has. [improve.md](references/improve.md)
 
 ## One thing, quickly: the ordinary way
 
@@ -60,10 +64,10 @@ Both pages are for when there is a whole game to agree on. One thing goes by the
 **From a coat to a stone, always the same way: its sheet in 2D, the 3D model straight from that sheet, and then weight and mending.** Nothing is modelled out of one's head. **What moves goes on: the skeleton that the animation brings, with the model made round it, and real movements that exist already, as they are.** Nothing is animated out of one's head either.
 
 1. **Say what it is** in `forge/things/<id>/thing.json`: idea, measures, pieces, what makes it unmistakable.
-2. **Have it drawn**: a design sheet with the views needed to build it. Measure the sheet.
-3. **Build it**, in named pieces, at true size, by a program you write. Where matter is seen: a DENSE model with every fold, seam and dent, a light one from it, the relief baked, and the paint out of that relief ([dense.md](references/dense.md)). Flat styles: light straight away ([modelling.md](references/modelling.md)). In both: clay, then the clay moving on its real bones (hard poses, standing, walking), then hair and cloth, then paint.
+2. **Have it drawn**: a design sheet with the views needed to build it. **Whatever has a body: four sheets, turnaround, large head, attitudes, hands** ([sheets.md](references/sheets.md#attitudes)). Measure them.
+3. **Build it**, in named pieces, at true size, by a program you write. Where matter is seen: a DENSE model with every fold, seam and dent, a light one from it, the relief baked; skin coloured out of that same relief, and what is drawing (face, eyes, hair, marks) painted by the painter over its own clay ([dense.md](references/dense.md)). Flat styles: light straight away, flat tones, line and two tones of shade by the game ([cel.md](references/cel.md)). In both: clay, then the clay on its real bones **beside each of its sheets, same view and same attitude** (`$F beside`), then moving, then hair and cloth, then paint: never paint before that.
 4. **Turn against it.** Compare your picture with the sheet as somebody who wants to refuse it. Write down the three worst faults, correct
-   ONLY those, and prove with `versus` that nothing else moved. [review.md](references/review.md)
+   ONLY those, and prove with `versus` that nothing else moved. A new pass that does not win at sight over ALL the earlier ones, in the same light, is put away. [review.md](references/review.md)
 5. Write the verdict with `gate`, and only then the next step. A wrong jaw found after the paint costs the paint too.
 
 Do not ask the user to find faults that you could have found.
@@ -79,7 +83,7 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 - **Nothing that costs money or credits** without a yes to that amount. Free ways first.
 - **Helper agents** only if the user asked for that scale or said yes to it on page 1 (`rules.helpers` in the style: how many at once). Each gets `$F brief ID STEP` and nothing else. With 0 you work alone.
 - **The dear model decides, a cheaper one makes.** You keep the style, the sheets, the first piece of each kind, every verdict and the talk with the user. A step whose sheet is approved and whose way is clear
-  (with Blender or without) goes to the plugin's agent `maker`, which runs on Sonnet; lists, conversions and films of what is finished, to Haiku. What it brings is looked at by you, beside the sheet, before it counts.
+  goes to the plugin's agent `maker`, which runs on Sonnet; lists, conversions and films of what is finished, to Haiku. What it brings is looked at by you, beside the sheet, before it counts.
   Refused twice for the same fault: make that step yourself, and write into `forge/memory.md` what the brief had not said. Two ways of one thing: two makers from the same model, and one film against the other.
 
 ## What is asked, what to read
@@ -87,12 +91,14 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 | The user wants | Read | Steps |
 |---|---|---|
 | A whole game, or to begin | [start.md](references/start.md), [pages.md](references/pages.md) | the road above |
+| **A game that exists, better**: "improve the people and the world with its style" | [improve.md](references/improve.md) | scan, see it, tell, one sample, replace in place |
 | A look, a style guide, "make it look like X" | [style.md](references/style.md) | look at the game, propose, write `style.json` |
 | To know who can paint, "I have no Codex" | [painters.md](references/painters.md) | `painters`, ask, `painter`, `browser` |
 | Bones, a rig, movements, "where do I get animations" | [bones.md](references/bones.md), [animation.md](references/animation.md) | `bone-ways`, choose, `bend`, fit, film, `gesture` |
 | A list of what is missing, a whole game | [plan.md](references/plan.md) | inventory, order, clips per thing |
 | A character, an NPC, clothes, a cape, a bag | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, bones, clips, hair, paint |
 | "The chin is wrong", any correction | [review.md](references/review.md) | before, only that, after |
+| Somebody in anime, cel shading, outlines | [cel.md](references/cel.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | sheet, body round the bones, hair in locks, eyes, line, two tones, clips |
 | A monster, a boss | the same + [creatures.md](references/creatures.md) | creature sheet, clay, bones, attacks that warn, paint |
 | A weapon, an item | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) (hands) | object sheet, model, hold, draw and put away |
 | Effects for blows and skills, combos | [effects.md](references/effects.md) | skill cards, code, film |
@@ -132,8 +138,8 @@ Read only the ones you need.
 
 ## Which way to build: be honest about it
 
-- **Flat styles** (cel, toon, low-poly, faceted): with plain code, light straight away. Excellent and quick.
-- **Everything whose matter is seen** (realistic, painted, dark fantasy): dense, light, relief, paint, with Blender as the workshop. A light model made straight away is refused here however many triangles it has: it is called "polygonal" because the light finds nothing on it. [dense.md](references/dense.md)
+- **Flat styles** (anime, cel, toon, low-poly, faceted): with plain code, light straight away. Excellent and quick. [cel.md](references/cel.md)
+- **Everything whose matter is seen** (realistic, painted, dark fantasy): dense, light, relief, colour out of the relief and painting where there is drawing, all with the skill's own code: no other 3D program. A light model made straight away is refused here however many triangles it has: it is called "polygonal" because the light finds nothing on it. [dense.md](references/dense.md)
 - **A bare realistic face**: the head built through landmarks read on a LARGE head sheet, and the sheet itself baked on it ([modelling.md](references/modelling.md#a-realistic-face)). In clay it still looks poor: do not promise by the clay, and do not stop there.
   If after the paint one still has to defend it, or there are dozens of faces to make, offer a free base body with a clean licence, dressed here. [modelling.md](references/modelling.md#which-road)
 

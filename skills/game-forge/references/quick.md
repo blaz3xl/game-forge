@@ -8,16 +8,34 @@ Only those that this thing needs, in the game's style, in one order if the paint
 
 | What | Pictures |
 |---|---|
-| A person, an NPC | front, side and back, arms away from the body; the face from near, front and side; expressions if it speaks; the details of what it has of its own |
-| A creature, a boss | front, side and back; what makes it itself from near (horns, roots, claws), and how many there are |
+| A person, an NPC | **four sheets, in one batch: turnaround, large head, attitudes (arms; legs), hands**, and the grip if it holds something ([sheets.md](sheets.md#attitudes)); expressions if it speaks. Somebody of the crowd: the turnaround |
+| A creature, a boss | front, side and back; its attitudes; its paws, claws or wings large, and how many there are |
 | Clothes, armour | the piece alone on a grey body, front, side and back; what it is made of, from near |
 | A weapon, a thing | front, side and above; beside a person, for its size; its mark from near |
 | An effect | its four moments: it charges, strikes, bursts, and what it leaves |
 | A place | one picture for colour and matter, and a plan with measures: a picture alone never fits the game |
 
+**Who paints?** `$F painters`. Without Codex nothing stops: with their yes, ChatGPT or Gemini in their own browser; or by hand, `$F orders` opens a page with each order and a button to copy it, they drop the pictures in `forge/inbox`, and `$F take` puts them in place. If they have no pictures yet and only want to see something, build from your own words and say that it is a first idea. [painters.md](painters.md)
+
+**No `forge/` yet?** `$F init --lang LANG --family FAMILY --game "NAME"` (cel for anime, toon, lowpoly, painted, "dark fantasy", realistic), one row for the thing in `forge/plan.json` with `"sample": true`, and its `forge/things/ID/thing.json`.
+
 ## 2. The model
 
-With code, in named parts, straight from those pictures: clay, hair, paint. Blender only to adjust, if it is there and matter is seen. What moves is made **round the skeleton that its animation brings** ([animation.md](animation.md)); what is held has its grip at its own origin.
+With code, in named parts, straight from those pictures. What moves is made **round the skeleton that its animation brings** ([animation.md](animation.md)); what is held has its grip at its own origin.
+
+**How it gets its surface depends on the family of the style:**
+
+| | Flat: cel (anime), toon, low-poly | Matter that is seen: realistic, painted, dark fantasy |
+|---|---|---|
+| Shape | big clear shapes, light straight away ([modelling.md](modelling.md)); small nose, large eyes, hair in thick pointed locks | light straight away for the first showing too; the dense one when it is liked ([dense.md](dense.md)) |
+| Colour | flat tones from the sheet, one for each piece | skin **out of its own relief** (one field of heights gives light and colour: `dense.muscles`, `Finish.skin`); where there is drawing, **painted over its own clay**: `$F clay`, `$F paint`, `over.lay` ([dense.md](dense.md#6-paint)) |
+| Shade | two tones **that the game works out** with its light, and a dark outline; nothing baked | soft light of the game on the relief |
+| The painter paints on the model | only eyes, marks of the face, patterns and emblems | face, eyes, hair, marks, patterns; cloth and leather full of detail |
+| Never | pores, grain, photographs of skin, baked relief | hollows with an edge (they are read as drawn lines); skin greyed or darkened afterwards to match the sheet; hair nearly black |
+
+An anime person step by step, eyes, outline and the two tones included: [cel.md](cel.md).
+
+**A body is not painted until its clay has stood beside each of its sheets**, same view and same attitude: `$F beside ID attitudes FILE.glb`, and so for `turnaround head legs hands`. Mend the three worst differences. Ten minutes, and it is what makes the clay true to the picture.
 
 ## 3. What is worn is made apart
 
@@ -34,6 +52,10 @@ A body is a body, in its linen. Clothes, armour, packs and weapons are things of
 
 Real ones that exist already, chosen by their effort, put on as they are: standing, walking, and the one that is most its own. A fighter also a blow, being hit and falling. Nobody animates.
 
+- **Nothing to download**: the bank inside the skill, `assets/bank/starter-human.glb` (`$F bones` on it lists its ten clips), is enough for the first showing. `starter-manylegs.glb` for beasts of eight legs.
+- **More**: Mesh2Motion, 250 clips for people and a hundred for beasts, free, CC0, no account: https://github.com/Mesh2Motion/mesh2motion-app. Say what, from where and how large, and download it only after their yes. Others: [bones.md](bones.md).
+- **None that fits, or they say no**: the nearest one of the starter bank, and say which movement is missing. Never one made up.
+
 ## 5. Show it
 
 In 3D, so that they turn it with the mouse and press its movements: `$F show trial --open`, with this one thing in `trial.json` ([pages.md](pages.md)). Before that only three looks of your own, each once:
@@ -46,6 +68,8 @@ What you see wrong and can mend at once, mend. The rest is **said**, not hidden 
 
 ## 6. Mend what they say, and only that
 
-"The chin is too sharp", "move the hands": change that, show it again. Then the next thing. When they like it, and it goes into the game, comes the fine work: relief ([dense.md](dense.md)), `through`, `facets`, levels of detail, its cost. **The fine work is for what was liked**, never the price of seeing it for the first time.
+"The chin is too sharp", "move the hands": change that, show it again. Then the next thing. When they like it, and it goes into the game, comes the fine work: in flat styles line, eyes and hair; in the others relief ([dense.md](dense.md)); for both `through`, `facets`, levels of detail, its cost. **The fine work is for what was liked**, never the price of seeing it for the first time.
+
+**Each new pass stands beside ALL the earlier ones, in the same light.** If it does not win at sight the earlier one stays, whatever the numbers say.
 
 Two rounds without getting nearer: say so, and change the way, not the numbers.

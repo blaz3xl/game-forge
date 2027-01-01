@@ -1,138 +1,158 @@
 # From the dense model to the light one
 
-This is how things are made in every style that is not flat: realistic, painted, dark fantasy, anything whose matter is seen. A light model made straight away has round outlines and nothing on its skin, and people call it "polygonal" although its triangles
-are not what is wrong: a coat that was liked leaned 8 degrees by its folds and seams, one that was refused, with the same outline, 2. So first a model with everything on it, then a light one that carries its relief as a picture.
+For every style whose matter is seen: realistic, painted, dark fantasy. **Flat styles (cel, toon, low-poly) do not come this way**: [modelling.md](modelling.md), light straight away.
+
+A light model made at once has round outlines and nothing on its skin, and people call it "polygonal" although its triangles are not what is wrong: the light finds nothing on it. So first a model with everything on it, then a light one that wears the relief of the first as a picture.
 
 ```
-sheet, worn and alone → centimetres → DENSE → light → relief baked → clay, both side by side → bones → the clay moving → paint out of the relief
+sheet → centimetres → DENSE → light → relief → clay, both side by side → bones → the clay moving → colour out of the relief, drawing painted → worn by time
 ```
 
-It needs Blender (`$F workshop FAMILY`; free, no window, `$F blend build.py`). Flat styles (cel, toon, low-poly) do not: [modelling.md](modelling.md). Without Blender and without a yes to installing it: fewer, larger shapes made with the forge alone, and it is said beforehand that cloth and leather will be poorer.
+Everything here is the skill's own code, with plain Python and **numpy** (`import numpy` fails: say it, ask, `python3 -m pip install numpy`). No other program is used or asked for.
 
-Contents: [Before](#1-before-the-first-shape) · [Dense](#2-the-dense-one) · [Cloth](#3-cloth-that-falls) · [Light](#4-the-light-one) · [Relief](#5-the-relief) · [Paint](#6-paint-out-of-the-relief) · [Onto the bones](#7-onto-the-bones-and-moving-in-clay) · [Judge](#8-the-judge) · [Anything worn](#9-anything-worn)
+Contents: [Before](#1-before-the-first-shape) · [Dense](#2-the-dense-one) · [Cloth](#3-cloth) · [Light](#4-the-light-one) · [Relief](#5-the-relief) · [Paint](#6-paint) · [Onto the bones](#7-onto-the-bones-and-moving-in-clay) · [Judge](#8-the-judge) · [Anything worn](#9-anything-worn) · [Not offered](#10-what-is-not-offered)
 
-**One flow for everything, from a coat to a stone:**
+**One flow for everything, even a stone:** its sheet, approved; the model by code straight from that sheet, round the skeleton that its animation brings if it moves; relief and paint; real movements as they are; show it; mend only what they say.
 
-1. **Its sheet in 2D**, alone, from as many sides as it needs, and approved.
-2. **The model in 3D straight from that sheet**, whole, with its large shapes and folds where the picture has them, at its true size and on the measured body if it is worn.
-3. **One pass in Blender to adjust it, and no more**: weight where something hangs or sags (a short fall, held where it is fastened), what comes through pushed back, a fold or an edge mended. Blender goes over the model; it does not make it.
-4. Details, light model, relief, bones, movement, paint.
+**The earlier one stays unless the new one wins at sight.** Each pass is put beside ALL those before it, in one light and from the same sides (`view.beside(out, [first, second, third])`), not only beside the sheet: nearer the sheet by numbers and worse to look at is worse.
 
-A garment is never cut into flat pieces and sewn on the body: it was tried with a coat and took several times longer than a boot shaped from its sheet and let settle. Flat styles go the same way without step 3.
-
-**Three tries for each piece, with the sheet beside it, and then another way**, not a fourth: another cut of the cloth, a shape grown instead of dropped, a part taken from an earlier version that was liked. Numbers moved a little each time are not another way.
+**Three tries for each piece, with the sheet beside it, and then another way**, not a fourth: a shape grown instead of drawn, a part taken from an earlier version that was liked. Numbers moved a little each time are not another way.
 
 ## 1. Before the first shape
 
 - `thing.json` says `"sizes"` in centimetres against the body that wears or holds it, and `"matter"`: `{"sack": "leather", "buckle": "iron"}`.
-- The object sheet has it from front, side and back, and **four large details**: a knot, a buckle, a seam, a corner. Those four are built straight from the picture, and they are what makes the rest believed.
-- Ask: *if this came out perfectly as it is planned, would it look good?* If not, the plan is wrong, not the finish. Two rounds of mending a coarse sheet cost more than making it again.
+- The object sheet has it from front, side and back, and **four large details**: a knot, a buckle, a seam, a corner. Those four are built straight from the picture, and they make the rest believed.
+- Ask: *if this came out perfectly as it is planned, would it look good?* If not, the plan is wrong, not the finish.
 
 ## 2. The dense one
 
-Between 200,000 and 2,000,000 triangles; nobody will ever download it. Everything that is a shape in the real thing is a shape here: thickness, turned edges, stitches, cord of three strands, the dent under a strap. From `forge.dense`:
+Some 200,000 triangles and more; nobody will ever download it. Everything that is a shape in the real thing is a shape here: thickness, turned edges, stitches, cord of three strands, the dent under a strap. From `forge.dense`:
 
-- what is organic (a body, a boot, a root): `grow` from a field, balls and limbs melted into each other;
-- what hangs: the cloth shaped from its sheet, and then let settle (below);
-- what is made by a smith or a saddler: `tube`, `rope`, `knot`, `strap`, `buckle`, `stitches`, `patch`;
-- the skin of the matter last: lumps, cracks, dents, some tenths of a millimetre along the outward direction. **Irregular**: an even pattern of cracks is read as scales. Cracks only where the thing bends.
+- organic (a body, a boot, a root): `grow` from a field of `ball`s and `limb`s that `melt` into each other;
+- made by a smith or a saddler: `tube`, `rope`, `knot`, `strap`, `buckle`, `stitches`, `patch`, `slab`;
+- a shape that exists already (a piece of `forge.body`, a light net that was liked): `dense.of(part)`, and its relief as **heights**;
+- **heights**: functions of a place that give metres outwards, for what need not be a net of its own. `fold`, `furrow` and `ridge` along a line of places read on the sheet, `swell` for a muscle, a bone, a dent; `heights(a, b, only=...)` adds them up. `bake` takes them, with a dense piece or without;
+- last, the skin of the matter: `emboss(piece, 'leather')`. **Irregular**: an even pattern of cracks is read as scales. Cracks only where the thing bends.
 
-## 3. Cloth that falls
+A field costs the cube of its cell: a cliff of 48 x 10 x 44 m took 0.3 GB at 12 cm and over 10 at 5. The cell is as fine as the outline asks; what is finer goes into the picture. One heavy run at a time.
 
-- **Ten times larger** than it is: Blender's cloth is not made for things of twenty centimetres. Size back at the end.
-- **Lay the net as the real thing has its seams**: lines along them, never a pole where many faces meet in a point, because there it collapses. What is sewn or tied is pinned softly (a third), not hard.
-- **Something holds it from the first moment.** A flap begins already bent over the edge it will hang from. A strap that bites is a band of the cloth that shrinks, not a ring drawn on top.
-- **What it falls on is closed.** An open bag throws the flap out on the wrong side: give it a closed body of the same outline instead. Against a back or a chest use the body's own surface; balls and capsules are for arms and legs, and hold cloth off a back.
-- 10,000 to 15,000 points and 60 to 120 moments: about a minute. More points do not give better folds, only slower ones. Above two minutes something is wrong: usually the net is far denser than was meant.
-- Thin leather or heavy wool lie between what is soft as a shirt and what is stiff as a board: try three values of bending on the same piece, look at the three, keep one.
-- **Fullness**: a sack drawn together needs cloth twice as long round as its neck, hardly any slack from below upwards (slack becomes a belt across the belly), and a load whose outline is read from the sheet. `pressed(grid, along, deeper)` irons out what runs across and deepens the folds that run down, without another fall.
-- **Print the size after each fall, before taking a picture.** It finds more faults than the picture, and at once.
+## 3. Cloth
 
-**Clothes on a body**, learnt from a coat:
+It is shaped **from its sheet**, with its folds where the sheet has them, over the body that wears it. It is not let fall by simulation, and it is never cut flat and sewn.
 
-- If it shrinks instead of folding, it is too elastic: stiffen it until its edges change by less than two in a hundred.
-- **Let it hang first, push the sleeves up afterwards.** A sleeve that is too long and held at the cuff is a strut: it lifts the armpit. Six centimetres pushed up at the end are what gives a sleeve its creases.
-- Cloth left over at the chest: smooth that place, take what comes out as the new length of the cloth, and let it hang once more.
-- A flap or a collar is shaped on the coat that already hangs. Made as a flat ring it stands off like a tray.
-- Pockets, hems and stitches are placed **after** the fall, along the cloth itself: they bend with it and do not disturb it.
-- Each layer begins clear of the one below, and follows the bones by its own cloth, not by that of its neighbour.
-- If one half came out well and the other tangled, mirror the good one, and then break the likeness by hand: nobody's collar lies alike on both sides.
-
-**What it weighs while it is made.** A field of `grow` costs the cube of its cell: a cliff of 48 x 10 x 44 m took 0.3 GB at 12 cm, 0.6 at 9, 1.7 at 7, 2.6 at 6, and over 10 at 5. So the cell is only as fine as the outline asks; what is finer goes straight into the picture when it is baked. One heavy run at a time, and a browser that draws in 3D without the card counts as one: three of them stop a computer of 32 cores.
+- Each fold begins where something holds or pulls the cloth (a belt, a shoulder, an elbow), opens away from it and dies. Few and large; no two alike; none at an even distance.
+- The large ones are shape, for they make the outline; the small ones are heights.
+- A garment lies clear of the layer below by a written number: linen 4 mm, leather 8.
+- Six centimetres of sleeve too long, pushed up, are what gives a sleeve its creases. A hem has its turned edge. A strap makes a dent.
+- `dangle` lets ONE cord, strap or chain hang by its weight over what it lies on. `pressed` irons out what runs across a cloth and deepens what runs down.
 
 ## 4. The light one
 
-1. Smooth the small relief away (it will be baked), then thin. `keep` is for joints that have to bend, **not for edges**: a flap whose rim was protected came out with a jagged rim (25 % of its outline in straight pieces), the same number of faces without any weight with 2 %.
-2. Take away what nobody can see, and push in what lies hidden under another layer; lift the layer above by a millimetre: fewer faces cut corners, and the one below comes through.
-3. Long thin triangles leave dark marks where the light should run smoothly, and the relief does not always hide them: thin again with fewer of them, or turn the edge across.
-4. How many: by the picture, never by a number out of the air. **The near level goes by the closest picture in which the thing is seen alone** (the inventory, the creator: `$F facets near.glb --px N`, N = the dots it is high there); **the second level by a whole person** (`$F facets far.glb --px 900 --tall 1.78`). Each has to keep every outline under a tenth of straight pieces. A sack of 28 cm needed some 5,000 triangles for 420 dots and 1,800 for the second level. The faces go where the outline is: the bottom, straps, edges, hooks, cords.
-5. Count what comes through: `swaps(light, dense)` looks from twelve sides and says where another piece is seen than in the dense one, and where a face is seen from behind, which is a hole. `LOOK ... in lumps` is a fault to mend; some hundredths of a percent in no lump are only edges. It was written after a hole that every other number had passed.
-6. A thin sheet (a flap, a hem) is thinned first and made thick afterwards (`light`, then `.solid`): thinned with its thickness, its two sides come through each other.
+```python
+few = [dense.light(bag, 1800), dense.light(flap_sheet, 500).solid(.003)]       # a thin sheet is made light first and thick afterwards
+dense.swaps(few, [bag, flap])                                                  # lists, or one piece alone: holes, and what comes through
+```
+
+1. The outline stays, and so do its bones (`piece.w`), seams and the borders of its picture. The small relief is ironed out first (`iron`): it will be in the picture.
+   `light` is for what is round, folded or dented. **A box, a plank, a lid, a blade are built light by hand** (`dense.of(shape.box(...))`) and only wear the relief of the dense one: thinned out, a hard corner comes out ragged.
+2. `keep` is for joints that have to bend, **not for edges**: a flap whose rim was protected came out jagged.
+3. `unseen=True` takes away what nobody can see from anywhere. Only for what always lies as it lies now: a scarf, a coat or a sleeve moves and shows its inner side.
+4. How many faces: by the picture. **The near level by the closest picture in which it is seen alone** (`$F facets near.glb --px N`), **the second by a whole person** (`$F facets far.glb --px 900 --tall 1.78`). Each keeps every outline under a tenth of straight pieces.
+5. `swaps` says `LOOK ... in lumps`: a fault to mend. Hundredths of a percent in no lump are only edges.
 
 ## 5. The relief
 
-`unfold` lays the light pieces in one sheet, `bake` writes what the painter needs: where each dot is, which way the dense surface looks, its hollows and its shadow. One sheet of 1024 for a thing in the hand, 2048 for somebody's clothes.
-Seams of the net go where nobody looks (inside of sleeve and leg, under the flap). Where two layers touched in the pose of the baking, the ray takes the wrong one: such dots keep the light model's own place.
-
-## 6. Paint out of the relief
-
-The sheet gives **three tones for each matter** (itself, its hollows, its edges, with the painter's light taken out), and `$F tones SHEET.png sack=170,320,90,180` reads them from a piece of it that shows nothing else; WHERE each one goes comes from the relief. `forge.finish`:
-
 ```python
-from forge import finish
-f = finish.Finish('out/bake')
-f.matter('sack', 'leather', ('#5b4029', '#241710', '#9c7850'), age=1.2)       # leather oilcloth cloth wool iron brass wood bone stone
-f.matter('buckle', 'iron', ('#4a4a4c', '#3a2014', '#9a9a98'))
-f.climb('#3a3026', .06).settle('#8a8272', .25)                                # dirt from the ground up; dust on what looks up
-pictures = f.save('out/sack')                                                 # colour, direction, and hollows + roughness + metal
+dense.unfold(few, 1024)                                                        # cut at sharp edges and at its seams, all in one sheet
+dense.bake(few, [bag, flap], 'out/bake', 1024, heights={'bag': creases}, bare=near_the_neck)
 ```
 
-- **A tone read from the sheet is not the one to paint**: it is colour times the painter's light, and the game lights it again and bends it. Leathers and cloths came out dark, brown and flat until they were made to throw back 1.3 to 2.5 times as much light, the darker the more. Write the light of the game once into `"light"` of `forge/style.json` (`forge/daylight.py` says how), and `$F tones SHEET.png patch:cloth=X,Y,W,H hook:iron=...` gives both: as read, and the three to paint. Metal is only roughly right: look at it in the game.
-- Sizes are true: a thread is a millimetre, a pore half of one. What would be finer than two dots of the picture is left out by itself.
-- **Pictures by matter, not by person**: cloth, skin, metal and hair apart, each at the size its detail asks. One picture for everything is too coarse for the cloth and too large for the rest.
-- **Calm colours.** What makes cloth rich is its relief and how dull it is; a loud colour or a strong grain reads as plastic.
-- **Wear comes from the relief, never from a pattern**: `f.worn(TONE, 'sack', .6)` puts raw leather, rust or bare thread into creases and on edges, short and broken. A net of lines that the relief knows nothing of is read as veins drawn on it.
-- Iron mirrors: where the game gives it nothing to mirror it is black, and `f.matter(..., metal=.5)` with a lighter tone is the way out.
-- Roughness tells matter more than colour does: edges that hands touch are polished, hollows are dull.
-- One story for each thing, not five: it has been rained on, OR it has been through a fire. `spot`, `thread`, `climb` and `settle` are for that.
-- Still laid on from the sheet: a face ([modelling.md](modelling.md#a-realistic-face)), a tattoo, an emblem, embroidery. What is unique, and only that.
+- Where a seam goes: `flat.route(v, triangles, [place, place, ...])` finds the line between two or three places that you name, and `piece.seam` takes it: inside of sleeve and leg, back of a boot. Without it the net is cut by itself, rather well on things and badly on people.
+- `bare`: 1 where there must be NO relief, such as a neck that has to meet a head painted apart.
+- `reach`: how far the dense skin may lie from the light one. Two layers that touch need it short.
+- 1024 dots for a thing in the hand, 2048 for somebody's clothes.
+
+## 6. Paint
+
+**Three kinds of surface, each by its own way:**
+
+| | How |
+|---|---|
+| **Bare skin, a hairless hide** | out of its own relief: one field of heights, from which both its light and its colour come (below) |
+| **Where there is drawing**: face, eyes, hair, tattoos, patterns, emblems; and cloth, leather or bark full of things that a formula does not know | painted by the painter over its own clay, and laid back |
+| **The rest**: iron, wood, plain leather, plain cloth, what is seen from afar; and time passing over everything | formulas on the relief |
+
+**Skin.** The body round the skeleton that its movements bring; then ONE field of heights over it (muscles, hollows, tendons), from its own bones and from what the sheet shows, baked on the light net; then its colour **out of the same field**: warmer and a little darker in the hollows, lighter on what stands out, blood at knees, elbows and knuckles, hair where a body has it. Its tone is read from the sheet: warm, alive.
+
+```python
+field = dense.heights(dense.muscles(rig, 1.), dense.flesh(elbow, wrist, .7, 10, .2, 12, .0012))        # a start, and what the sheet has
+dense.bake([skin], None, 'out/bake', 2048, heights={'skin': field}, bare=near_the_neck)
+f = finish.Finish('out/bake'); f.skin('skin', '#b98a6c', blood=[(knee, .06, .8), (elbow, .045, .7)], sun=[(hand, .16, 1)], hair=[(shin, .12, .5)])
+```
+
+- **Hollows are wide and soft and have no edge.** One with an edge is read as a line drawn on the skin, on back and ribs before anywhere. Look at both twice: without the relief, and at the relief alone. What is still a line goes out.
+- **Do not correct its colour by numbers afterwards.** Greyed, calmed or darkened "to come nearer the sheet", skin dies. Nor hair nearly black: it loses its shape.
+
+**Painted over its clay:**
+
+1. In thing.json, `"over"`: one entry for each region, with what is seen there in the painter's words, its views, its pieces; an arm, a hand or a foot alone, turned four times (`"upright"`, `"mirror"`). The head of `forge/over.py` has the whole example.
+2. `$F clay ID out/thing.glb` draws them without light. `$F paint ID REGION` orders each one painted over: same canvas, same outline, flat light, the tones of the sheet. Without Codex the same orders are in `$F orders ID`, with the clay to attach.
+3. `over.lay(f, 'out/thing.glb', 'forge/things/ID')` lays it back: outlines brought onto each other first, each place from the view that sees it straightest, seams where there is least detail, hidden places from what lies beside them, and the fine relief out of its light and dark. It says how alike the outlines were: under 93 % once laid, have it painted again.
+   **Straight on the net, by the camera that each was rendered with.** A paint that was baked before, and had its light taken away in bands afterwards, turns into camouflage, and whoever carries it across carries the spots: paint again instead. Take away only very broad light.
+   Judge first the side that the game shows: seen from behind, the back.
+4. Painted once, it serves again: `onto.carry(f, pieces, rig, 'out/first.glb')` puts paint and relief on another net, another body with the same bones, the far level.
+
+**Formulas for the rest**, what has no picture or is seen from afar, and for time passing over everything:
+
+```python
+from forge import finish, over
+f = finish.Finish('out/bake')
+f.matter('buckle', 'iron', ('#6a6a6c', '#3a2014', '#a9a9a6'))                 # leather oilcloth cloth wool iron brass wood bone stone
+over.lay(f, 'out/thing.glb', 'forge/things/bag')
+f.worn('#9c7850', 'sack', .5).climb('#3a3026', .06).settle('#8a8272', .25)    # rubbed edges; dirt from the ground up; dust on what looks up
+pictures = f.save('out/bag'); dense.save('out/bag.glb', few, pictures)
+```
+
+- The three tones of a matter (itself, its hollows, its edges) come from the sheet: `$F tones SHEET.png sack:leather=170,320,90,180`. **A tone read from the sheet is not the one to paint**: the game lights it again. Write its light once into `"light"` of `forge/style.json` and `tones` gives both.
+- **Calm colours on things, never on skin.** What makes cloth rich is its relief and how dull it is. Roughness tells matter more than colour does.
+- Wear comes from the relief, never from a pattern. One story for each thing, not five.
+- Iron mirrors: where the game gives it nothing to mirror it is black, and `metal=.5` with a lighter tone is the way out.
 
 ## 7. Onto the bones, and moving in clay
 
-What came out of Blender stands still. Before any colour it is put on the real bones and moves: a coat that is beautiful standing and tears at the shoulder is not finished, and after the paint it costs the paint too.
+Before any colour it is put on the real bones and moves. A coat that is beautiful standing and tears at the shoulder is not finished.
 
 ```python
 from forge import glb, rig, wear
-coat = wear.take('out/coat.glb', 'out/pictures')                    # net, directions and pictures, as Blender left them
+coat = wear.take(few)                                               # light pieces, or the path of a still .glb; with pictures once it is painted: wear.take(few, pictures)
 wear.follow(coat, bones, body, never=('hand', 'head'), loose=.06)   # the shares of the bones, read from the flesh under it
 glb.write('out/keeper.glb', body + coat, bones, ['Idle', 'Walk', 'Lift'])
 ```
 
-- Cloth follows **the flesh under it**, not the nearest bone: a sleeve beside the hip would go with the leg. `never`: what it must not listen to (a cuff does not follow the fingers). Further off than `loose` it goes evenly, as what hangs does.
-- Layer by layer, from the skin outwards: the shirt on the body, the coat on body and shirt, the flap on the coat.
-- A buckle, a button, a sole: `part.bones = ['foot_l']`, one bone, whole.
-- What hangs by itself (coat tails, a scarf's end, a strap) gets a chain of its own, `bones.hang`, and `sway` ([animation.md](animation.md)).
-- **The hard poses go in a file of their own**, `out/<name>_trials.glb`: an arm straight up, a knee to the chest, the trunk turned. They are for your eyes, to find where cloth tears or flesh shrinks, and the verdict on the bones does not wait for a pose that this one never makes. What fails there is written down as a limit, and shown.
-- A long coat and legs: make the trousers slimmer where the coat hides them, and give the coat room in its shape and its slits. The movement is real and stays as it is ([animation.md](animation.md)).
-- Then, still in clay: `$F joints`, `$F through`, and a film of standing, walking and the gesture that this one will make most. Show that film: it is the step in which most is refused.
+- Cloth follows **the flesh under it**, layer by layer from the skin outwards: a sleeve beside the hip would go with the leg. `never`: what it must not listen to.
+- A piece that has its own shares (`piece.w`) keeps them: `wear.take(few, rig=bones)`, and no `follow`.
+- A buckle, a sole: `part.bones = ['foot_l']`, one bone, whole. What hangs by itself gets a chain of its own, `bones.hang` ([animation.md](animation.md)).
+- **The same attitudes as on its sheet** ([sheets.md](sheets.md#attitudes)), and the hard poses in a file of their own, `out/<name>_trials.glb`. What fails there is written down as a limit, and shown.
+- Then, still in clay: `$F joints`, `$F through` (it also says where skin comes out through close clothes), and a film of standing, walking and its own gesture. Show that film.
 
 ## 8. The judge
 
-In this order, and each before the next: sizes (`$F measure`), outline and relief (`$F facets --thing`), what goes through what (`$F through`), and then your eyes.
+In this order: sizes (`$F measure`), outline and relief (`$F facets --thing`), what goes through what (`$F through`), and then your eyes.
 
-- **Dense above, light below**, same views, same light, in one picture. It shows most faults by itself.
-- **Front, side, back, three quarters and the camera of the game, always**, before any number is believed. A cape that stood off like a tent was filmed only from three quarters behind, and passed.
-- **Every number printed has its limit, taken from real life and written before measuring.** A figure without a limit is not a check: one of ours said "the hem stands 35 centimetres behind the hips" for two rounds and nobody called it a fault. A limit is never moved so that the thing passes.
-- `facets --thing` counts folds of both kinds, those of the picture and those that are real shape: a better model is not punished for having its folds in the mesh. Being round is no fold.
-- That all the checks pass does not mean that it is beautiful. Put it beside the sheet, or beside a photograph of the real thing, and write the three worst faults. If you cannot find three, look nearer.
-- Is the way you used to make it better? Keep the last one that was liked, and show both without saying which is which.
+- **Dense above, light below**, same sides, same light: `view.beside('out/beside.png', [dense_pieces, 'out/light.glb'], clay=(True, True))`. `$F look FILE.glb --relief` draws one file with its relief and shine.
+- **Front, side, back, three quarters and the camera of the game, always**, before any number is believed.
+- **Every number has its limit, taken from real life and written before measuring.** A limit is never moved so that the thing passes.
+- That all checks pass does not mean that it is beautiful. Put it beside the sheet and write the three worst faults. If you cannot find three, look nearer.
 
 ## 9. Anything worn
 
-Clothes, capes, packs, belts, in this order: (1) centimetres against the body; (2) a sheet of it WORN, side view included; (3) cloth fallen in Blender **on that very body, in the pose it stands in in the game**; (4) clay, still, from four sides; (5) limits from real life (how far off the back standing, walking, running);
-(6) on the bones and moving, in clay, with its cost beside it; (7) the film stopped at its worst moment; (8) only then the user.
+(1) Centimetres against the body; (2) a sheet of it WORN, side included; (3) shaped on that very body, in the pose it stands in in the game; (4) clay, still, from four sides; (5) limits from real life (how far off the back standing, walking, running); (6) on the bones and moving, in clay; (7) the film stopped at its worst moment; (8) only then the user.
 
-- It has to know **everything that may be under it**: sashes, skirts, straps, other outfits, every body of the cast. When a cape came closer, what had always been wrong under it began to show.
+- It has to know **everything that may be under it**: sashes, skirts, straps, other outfits, every body of the cast.
 - Straps are fitted to the body, not to the loose cloth over it.
-- When two causes hide each other, switch suspects off one at a time **and in pairs**: removing either changed nothing, removing both mended it.
-- **Cloth that moves, for little**: a few points that swing (five by six are enough for a cape), and the card draws the rest: a smooth surface through them, never straight pieces; the folds of the fallen cloth as a relief that closes when the cloth is pulled and opens when it is gathered; the wind takes the hem first. [living.md](living.md)
+- When two causes hide each other, switch suspects off one at a time **and in pairs**.
+- **Cloth that moves, for little**: few points that swing, and the card draws a smooth surface through them. [living.md](living.md)
+
+## 10. What is not offered
+
+Cloth that falls by simulation, sewing patterns, bones put into a strange body by themselves ([bones.md](bones.md) names who does that), sculpting by hand. Say it when it is asked for, with what is done instead.

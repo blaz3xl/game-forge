@@ -1,0 +1,82 @@
+# Anime and drawn styles
+
+Nothing here is baked and nothing has pores. **The game works out two tones of shade with its own light, a dark line goes round things, and everything else is shape and flat colour.** So it is light, quick to make, and one number corrects it.
+
+Who paints: the sheets; and on the model only what is drawn in the drawing too: eyes of a special kind, marks of the face, tattoos, patterns, emblems. Never skin, never folds as a photograph.
+
+## What makes it convince, in this order
+
+1. **Outline of the whole at playing size**: hair, shoulders, skirt, boots. Three big shapes, one of them only theirs.
+2. **The head**: a little large (1.1 to 1.3 of a real one), round skull, short lower face, small chin; a nose that is a point, almost no lips.
+3. **Eyes**: large, low on the head (at or under its half), flat ON the face, thick upper lash with a corner, two lights. Both lights on the same side in both eyes.
+4. **Hair in thick pointed locks**, in layers that overlap, each with its own size. Not a helmet, not threads.
+5. **The edge of the shade is clean.** One patch on the cheek or under the fringe, no islands: `cel.calm(face)`.
+6. **The line is uneven**: thicker outside, thinner on the face, none round eyes and mouth.
+
+## A person, whole
+
+Measure the numbers on THEIR sheet: this one only shows the order. Run it from the folder of the game.
+
+```python
+import sys; sys.path.insert(0, 'PATH OF THE SKILL/scripts')
+from forge import body, cel, glb
+from forge.rig import Rig
+from forge.shape import blob
+
+H = 1.62; SKIN, HAIR, SHIRT, CLOTH, SHOE = '#f5d0b5', '#4a3a7c', '#efe9dc', '#39456e', '#6b3b34'
+rig = Rig('PATH OF THE SKILL/assets/bank/starter-human.glb').fit(H / 1.80, {'clavicle': .84}).hands(H); rig.stance(arms=45)      # or the file of the game's own people
+lm = cel.face(chin=.88, scale=1.14); face = cel.calm(body.head(lm, tone=SKIN, soft=.12))
+head = [face, *body.ears(lm, tone=SKIN), *cel.eyes(face, iris='#3f86c8'), *cel.brows(face, '#3a2c56'), cel.mouth(face), *cel.hair(face, HAIR)]
+body.place(rig, head, lm)
+
+def shoe(s):
+    x, _, z = body.joint(rig, 'foot', s)
+    return blob(f'shoe_{s}', [('limb', (x, .045, z - .02), (x, .036, z + .10), .040, .034), ('limb', (x, .05, z - .01), (x, .13, z - .005), .040, .046)], .008, .03, tone=SHOE).set(bones=[rig.names[rig.role('foot', s)]])
+
+parts = head + [body.neck(rig, .66, SKIN), body.torso(rig, .84, tone=SHIRT)]
+for s in 'lr': parts += [body.arm(rig, s, .74, SKIN), body.hand(rig, s, .85, SKIN), body.leg(rig, s, .84, tone=CLOTH), shoe(s)]
+parts += cel.lines(parts)                                       # last of all
+print(glb.write('forge/things/ID/out/ID.glb', parts, rig, clips=['Idle', 'Walk']), 'faces')
+```
+
+`$F look forge/things/ID/out/ID.glb --cel` draws it as the game will: two tones and line. `--head` from near. This is a bare body in tight cloth: what it wears (jacket, skirt, belt, sleeves that open) is what the sheet says, in pieces with thickness ([modelling.md](modelling.md)), and it is half of the character.
+
+## Correct by a number
+
+| They say | Change |
+|---|---|
+| "the eyes larger", "farther apart", "harder" | `cel.eyes(wide=, tall=, at=(from the nose, from the chin), tilt=, round_=, open_=)` |
+| "the chin" | `cel.face(chin=)`; any other point of the face: `cel.face({'jaw': (x, y, z)})`, in metres, added |
+| "angry", "sad" | `cel.brows(tilt=)` below 0 is sad; `cel.mouth(smile=)`, below 0 downwards, `open_=` |
+| "that lock" | its name, `lock_04`; the whole: `fringe sides back long_ drop lift loose`. Hair that is not this one (a tail, a bun, spikes) is made with the same `tube(..., flat=.4, tip=True)` |
+| "the line" | `cel.lines(parts, wide=, face=)`; thicker if it is played from afar: about a dot and a half on the screen |
+
+It speaks or blinks: make the shut eyes and the open mouths as pieces of other names, and let the game show one at a time.
+
+## In the game
+
+Two steps of shade, in one place for all that is loaded. Eyes, mouth and line come without light (`KHR_materials_unlit`) and are left as they are. In three.js:
+
+```js
+const steps = new THREE.DataTexture(new Uint8Array([120, 255]), 2, 1, THREE.RedFormat);   // the shade, the light
+steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
+const drawn = new Map();
+function cel(root) {
+  root.traverse((o) => {
+    if (!o.isMesh || !o.material.isMeshStandardMaterial) return;
+    const m = o.material;
+    if (!drawn.has(m)) drawn.set(m, new THREE.MeshToonMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, alphaTest: m.alphaTest, transparent: m.transparent, opacity: m.opacity, gradientMap: steps }));
+    o.material = drawn.get(m);
+  });
+}
+```
+
+One sun, and a `HemisphereLight` of a cold colour: the shade takes its colour from it. Two suns make four tones. Shadows with a hard edge (`THREE.BasicShadowMap` or a small radius). The page of the trial does this by itself when the family is `cel`. Babylon.js: `CellMaterial`. Godot: `diffuse_mode = Toon`, `specular_mode = Toon`. Unity: a toon shader of its own (URP has none ready: look at what the project has). Unreal: a post process of two steps.
+
+**What the game already has** and brings no line: the same hull can be made in the game, a second mesh with the same bones, `BackSide`, and each corner pushed along its normal; on things with hard edges join the normals first, or the line breaks at the corners.
+
+**Places** obey too: flat tones with one painted accent, two steps, the line only on what stands near or can be touched. Ground in two or three tones with clear edges. Leaves and grass in clumps with the normals of a ball, so that the shade is one patch.
+
+## Refuse it if
+
+The eyes look like stickers from the side, or sink into the face · the hair is a helmet, or shows the skull between locks · the shade breaks into islands on the face · both sexes have one face · the line is a cage of wires from afar · bare tight body where the sheet has clothes · hands like forks.

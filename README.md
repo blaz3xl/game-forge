@@ -23,9 +23,11 @@ Then, in the folder of your game (or in an empty one):
 /game-forge:start a blacksmith who lost an arm
 ```
 
+**A game that exists already**: `/game-forge:improve`, or say *"improve my game with its own style, the people and the world"*. It looks at it, tells you what stays and what it would change first, and shows one person and one corner of your world, before and after, before touching anything else. Your file names, bones, movements and collisions stay, and there is a way back.
+
 One thing, quickly: `/game-forge:make a war hammer with a raven on it`. Its pictures, its model, its movement, and you turn it in 3D and say what you do not like.
 
-Or just ask: *"make me a boss for level 3"*, *"put bones on this"*, *"the chin is too sharp"*. It needs Python 3.9 or newer with [Pillow](https://pypi.org/project/pillow/). Nothing else has to be installed. For realistic people and clothes it works better with [Blender](https://www.blender.org), which is free: it uses it if it finds it, and proposes it if it would help.
+Or just ask: *"make me a boss for level 3"*, *"put bones on this"*, *"the chin is too sharp"*. It needs Python 3.9 or newer with [Pillow](https://pypi.org/project/pillow/) and [numpy](https://numpy.org): `python3 -m pip install pillow numpy`. Nothing else: no other 3D program.
 
 Only the skill, without the plugin: copy `skills/game-forge` into `.claude/skills/` of your project.
 
@@ -73,7 +75,7 @@ Tried for real on 1 January 2027, in Brave on Windows from WSL: Gemini painted a
 
 ## Where the bones come from
 
-Never invented. Two small CC0 banks come inside, so that the trial needs no download. For the rest there is [a dated table of every real way](skills/game-forge/references/bones.md): free banks, automatic riggers, Blender, models that run on your own graphics card, paid services, movement out of a sentence or a video; with what each gives, its licence, its price, and whether its clips may travel in a game that you sell.
+Never invented. Two small CC0 banks come inside, so that the trial needs no download. For the rest there is [a dated table of every real way](skills/game-forge/references/bones.md): free banks, automatic riggers, models that run on your own graphics card, paid services, movement out of a sentence or a video; with what each gives, its licence, its price, and whether its clips may travel in a game that you sell.
 
 ## What it is good at, and what it is not
 
@@ -81,12 +83,14 @@ It builds in two ways, and chooses by your style:
 
 | Your style | How it is built |
 |---|---|
-| **Flat**: cel, toon, low-poly, anime | straight away, with plain Python. Excellent and quick |
-| **Where matter is seen**: realistic, painted, dark fantasy | first a **dense model** with every fold, seam and dent; from it a **light one** with the same outline; the relief of the first is laid on the second; and the paint comes out of that relief: worn on the edges, dark in the hollows. Cloth and leather fall by their own weight in [Blender](https://www.blender.org), without opening a window |
+| **Flat**: cel, toon, low-poly, anime | straight away. In anime: large painted eyes on the face, hair in pointed locks, a dark line, and two tones of shade worked out by your game. Excellent and quick |
+| **Where matter is seen**: realistic, painted, dark fantasy | first a **dense model** with every fold, seam and dent; from it a **light one** with the same outline; the relief of the first is laid on the second; and the colour comes out of that relief: worn on the edges, dark and warm in the hollows. Where there is drawing (face, hair, patterns) the painter paints over the model's own clay |
 
-In both, a thing is made of named pieces, so *"the jaw a little wider"* is one number and nothing else moves. And nobody judges by eye alone: sizes are measured against a real body, outlines against the size at which they are played, and every movement against what goes through what.
+In both, whatever has a body is compared in clay with four sheets (turnaround, head, attitudes, hands), in the same attitudes, before it is painted; and a thing is made of named pieces, so *"the jaw a little wider"* is one number and nothing else moves. And nobody judges by eye alone: sizes are measured against a real body, outlines against the size at which they are played, and every movement against what goes through what.
 
 Harder: bare realistic faces. It builds them from a large sheet of the head, painted onto the model, and judges them at playing size. If that does not hold, it says so and offers to start from a free base body.
+
+Not offered: cloth that falls by simulation. Folds are shaped from the sheet.
 
 It makes `.glb` files, with sizes for three.js, Babylon.js, PlayCanvas, Godot, Unity, Unreal and Bevy. The effects are written for three.js; for other engines it explains how to carry them over.
 
@@ -96,7 +100,7 @@ Tried on Linux. Windows and macOS should work, and have not been tried yet: [tel
 
 ```
 skills/game-forge/   the skill: SKILL.md, references, scripts, two banks of bones, pinned three.js
-commands/            /game-forge:start and /game-forge:resume
+commands/            /game-forge:start, :improve, :make and :resume
 evals/               cases to measure the skill with "claude plugin eval"
 tests/               python3 -m unittest discover tests   (GAME_FORGE_CHROME=/path/to/a/headless/chromium for the browser protocol)
 ```

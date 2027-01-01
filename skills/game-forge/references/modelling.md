@@ -1,6 +1,6 @@
 # Modelling with code
 
-You write `forge/things/<id>/build.py`: a program that makes the pieces, paints them, puts them on the bones and saves a `.glb`, with plain Python or inside Blender (`$F blend build.py`). It is run again after every correction, so nothing is ever
+You write `forge/things/<id>/build.py`: a program that makes the pieces, paints them, puts them on the bones and saves a `.glb`, with plain Python. It is run again after every correction, so nothing is ever
 "touched by hand", and the user can ask for a wider jaw in six months.
 
 Contents: [Which road](#which-road) · [Measures](#1-measures-from-the-sheet) · [Tools](#2-what-each-shape-is-made-with) · [Clay](#3-clay) · [Hair](#4-hair) · [Cloth](#5-cloth-and-what-hangs) · [Paint](#6-paint) · [Bones](#7-bones) · [Skeleton of build.py](#8-skeleton-of-buildpy) · [Traps](#9-traps)
@@ -9,8 +9,8 @@ Contents: [Which road](#which-road) · [Measures](#1-measures-from-the-sheet) ·
 
 | The style, or the thing | Road |
 |---|---|
-| **anything whose matter is seen**: realistic, painted, dark fantasy; clothes, leather, boots, bags, bodies, beasts, old wood and iron | dense model → light one → relief baked → paint out of the relief. It is what gives results, and it is the ordinary road: **[dense.md](dense.md)** |
-| cel, toon, low-poly, faceted or pixel; plain blocks of a map; a first grey trial | straight away, light, with the shapes of this page |
+| **anything whose matter is seen**: realistic, painted, dark fantasy; clothes, leather, boots, bags, bodies, beasts, old wood and iron | dense model → light one → relief baked → colour **out of that relief** for skin, **painted over its clay** where there is drawing, formulas for the rest: **[dense.md](dense.md#6-paint)** |
+| cel, toon, low-poly, faceted or pixel; plain blocks of a map; a first grey trial | straight away, light, with the shapes of this page. Anime: **[cel.md](cel.md)** |
 | a bare realistic face | the head of this page with its sheet baked on it ([below](#a-realistic-face)), on a body made by the first road |
 | dozens of different bare faces, or a face that does not hold | a free body, dressed here (next paragraph) |
 
@@ -49,9 +49,9 @@ Bevel everything that is not a blade: a sharp 90 degree edge catches no light an
 ## 3. Clay
 
 One plain colour, no hair, no paint: only then are proportions seen. Order: the large masses, then the outline, then planes, then details; head and body, then garments as volumes, then hands. Half of the time goes to the head: expression and proportion before wrinkles, comparing crops of the same size.
-Then the same clay in hard poses (`rig.stance({...})`: a strike, a crouch, a fall), before any paint. If the game has its movements already, give them to the clay (`glb.write(..., rig, clips=[...])`) and ask `$F through out/clay.glb`: what goes through the body, and how much flesh shoulders, elbows, seat and knees lose where they bend most. Here a wrong shoulder costs a shoulder; after the paint it costs the paint too. What was made in Blender comes onto the bones with `wear` ([dense.md](dense.md#7-onto-the-bones-and-moving-in-clay)).
+Then the same clay in the attitudes of its sheet ([sheets.md](sheets.md#attitudes)) and in hard poses (`rig.stance({...})`: a strike, a crouch, a fall), before any paint. If the game has its movements already, give them to the clay (`glb.write(..., rig, clips=[...])`) and ask `$F through out/clay.glb`: what goes through the body, and how much flesh shoulders, elbows, seat and knees lose where they bend most. Here a wrong shoulder costs a shoulder; after the paint it costs the paint too. What was made dense comes onto the bones with `wear` ([dense.md](dense.md#7-onto-the-bones-and-moving-in-clay)).
 
-What a joint needs: three rings of faces or more across the bend, closer together than on the bone; weights that go from one bone to the next over the width of the limb, not at a line; the shoulder shared between collar bone, arm and the bone that turns half as much (`rig.halves()`, once, before writing: it does shoulders, elbows, knees and ankles, weights and clips included); cloth over it with the weights of the skin below (`wrap`). Ready-made bones do not save a joint with one ring.
+What a joint needs: three rings of faces or more across the bend, closer together than on the bone; weights that go from one bone to the next over the width of the limb, not at a line; **the passage from trunk to arm long**: shares that go over within 4 cm fold the ribs under the armpit, where a grown person needs 14 to 18 cm (8 to 10 % of the height), most of it for the upper spine and the shoulder blade (seen on one body; the measure is still being proved); the shoulder shared between collar bone, arm and the bone that turns half as much (`rig.halves()`, once, before writing: it does shoulders, elbows, knees and ankles, weights and clips included); cloth over it with the weights of the skin below (`wrap`). Ready-made bones do not save a joint with one ring.
 
 What a check can refuse in a body, before the paint:
 - **The joint lies in the flesh**: within a centimetre of the middle of the section; the narrowest place of the elbow, at the joint or up to three centimetres above it. Proportions are checked on the drawing, before any bone: an upper arm is 1.27 times a forearm, a hand .108 of the height.
@@ -70,7 +70,7 @@ balls with lids over them, half way up the head (beginners put them too high). T
 What reads as **male**: wide jaw with its corner low, near the ear; flat chin from below; straight heavy brow close to the eye; straighter nose; thick neck as wide as the jaw. As **female**: narrower chin, higher and softer brow, larger eyes, slimmer neck. As **old**: longer nose and ears, thin lips, cheeks in. As **young**: large forehead, short nose. These are
 tendencies of drawing, not laws: the sheet decides.
 
-**Hands** are looked at more than one thinks: palm as a box with a wedge for the thumb, four fingers of different length, slightly bent. For tiny figures a mitten with a thumb.
+**Hands** are looked at more than one thinks, and have a sheet of their own ([sheets.md](sheets.md#attitudes)): length of each finger, where it folds, the ball of the thumb, a round tip. `body.hand` is light; `body.flesh_hand` one skin, for who is seen from near. By hand: palm as a box with a wedge for the thumb, four fingers of different length, slightly bent. For tiny figures a mitten with a thumb.
 
 ## 4. Hair
 
@@ -117,6 +117,10 @@ In the engine the locks are cut out (`alphaMode MASK`), not blended, so that not
 
 ## 6. Paint
 
+**Flat styles: one tone for each piece, and the game shades it** ([cel.md](cel.md)). **Everything else** ([dense.md](dense.md#6-paint)): bare skin takes light and colour from ONE field of heights (`dense.muscles`, `Finish.skin`), hollows wide and soft; face, eyes, hair, marks and patterns are painted by the painter over its own clay; the rest by formulas on the relief. What follows is for what goes without that.
+
+**Cloth next to the skin is cut out of the skin itself**: its faces under the garment, a few millimetres off, smoothed until no muscle shows, looser towards the hem, with its folds, hem, seams and cord; its weights are those of the flesh, so that it bends with it ([dense.md](dense.md#7-onto-the-bones-and-moving-in-clay)).
+
 **What the sheet gives and what it does not.** A painted sheet stretched over a body is at its best where nobody could invent what it shows: a face, a tattoo, an emblem, embroidery. On oilskin, leather, wool, skin of the hands and metal it comes out blurred, with the painter's own light and stains baked in, and it loses to a plain material that has relief of its own. So in painted and realistic styles:
 
 | From the sheet, laid on or baked | From a material worked out by numbers |
@@ -160,12 +164,7 @@ A thing of the wrong size is not seen as "too large": it is felt as a toy. So th
 
 Layers, from the inside out, each its own piece with its own bones: body in its underwear, trousers and boots, coat, cape, scarf, beard. Each one lies OUTSIDE the one below by a clearance written as a number (cloth 4 mm, leather 8). What nobody can see under a layer is taken away at the end, never before. Ask `through` for every pair in every clip, while it is still clay.
 
-Cloth shaped by hand or by formula stands like cardboard; cloth that has FALLEN is believed at once ([dense.md](dense.md#3-cloth-that-falls)). Without Blender: fewer folds, larger, each one beginning where something holds the cloth (a belt, a shoulder, an elbow).
-
-### With Blender
-
-`$F workshop FAMILY` says whether it is in this computer and whether the style gains by it; `$F blend build.py` runs a script of yours in it, without its window. It is a tool of the workshop, never of the game. **If the style is realistic, painted or dark fantasy, or somebody is dressed, propose it in the first message**, with what it weighs, and go on without it if they say no: simpler clothes, said so. For cel, toon and low-poly do not even mention it unless they ask.
-It does not know sizes nor taste: centimetres first, and the same judge. How it is used, step by step: [dense.md](dense.md).
+Cloth shaped by hand or by formula stands like cardboard; so its folds are read from the sheet: few, large, each one beginning where something holds the cloth (a belt, a shoulder, an elbow). [dense.md](dense.md#3-cloth)
 
 ## 7. Bones
 

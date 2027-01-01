@@ -11,7 +11,7 @@ A skeleton is never invented: it comes from one of these, with its names, and on
 1. The game has bones already → those. Everything new fits them.
 2. Nothing yet → the two **starter** banks inside the skill, enough for the trial without downloading anything.
 3. People → **Mesh2Motion**, then **Quaternius**; **KayKit** for short, chunky figures. All CC0, GLB, in any kind of game.
-4. Beasts → **Mesh2Motion** if it has that body (fox, horse, dragon, bird, spider, snake, shark, great beast). If not: **Rigify** by script when Blender is there; **UniRig** or **SkinTokens** when the graphics card can.
+4. Beasts → **Mesh2Motion** if it has that body (fox, horse, dragon, bird, spider, snake, shark, great beast). If not: **UniRig** or **SkinTokens** when the graphics card can.
 5. A body from elsewhere without bones → an automatic rigger: **Mesh2Motion**'s page, **AccuRIG** on Windows, **Mixamo** if the game is not a web page.
 6. A gesture that no bank has → a text or a film of ten seconds ([below](#movement-out-of-a-text-or-a-video)).
 7. Paid ones only if the user has them or says yes to the amount.
@@ -43,8 +43,6 @@ A skeleton is never invented: it comes from one of these, with its names, and on
 | Mesh2Motion, its [page](https://app.mesh2motion.org) | its own skeletons put inside a GLB, people and beasts | any browser; no account | yes | free |
 | Mixamo | 2 legs only, up to 65 joints with fingers | any browser, Adobe account | as above | free |
 | `accurig` [AccuRIG 2](https://actorcore.reallusion.com/auto-rig) | 19 joints of body and the fingers, no face; FBX, USD | Windows 8 or newer, free account | licence of the result: not verified | free |
-| `rigify` [Blender](https://www.blender.org) with Rigify | person with fingers and face; cat, wolf, horse, bird, shark; any other body by its parts | Blender, any system; works without a window, by script | yes: what one makes with Blender is one's own | free |
-| `paid` [Auto-Rig Pro](https://superhivemarket.com/products/auto-rig-pro) | person by a few points, fingers, face; beasts by parts; GLTF and FBX for the engines | Blender | yes | 25 to 50 $ |
 | `paid` [Meshy](https://www.meshy.ai) | people and four legs, with clips | web; by program from the Pro plan | free plan: what it makes is CC BY 4.0. Its pages disagree on what rigging costs | 100 free credits a month; then a plan |
 | `paid` [Tripo](https://www.tripo3d.ai) | automatic bones | web | price and licence: not verified | credits |
 
@@ -58,7 +56,7 @@ A skeleton is never invented: it comes from one of these, with its names, and on
 | [Make-It-Animatable](https://github.com/jasongzy/Make-It-Animatable) | people, with Mixamo's bones | NVIDIA | MIT |
 | [MagicArticulate](https://github.com/Seed3D/MagicArticulate) | bones for any shape | NVIDIA | Apache 2.0 |
 
-Anymate has no licence and RigAnything's is for research only: leave them. (Blender has free rigs to learn from, such as BlenRig and GameRig: their code is GPL, which binds who passes the add-on on, not what one makes with it. Look how they share the skin of a shoulder; a browser game needs few bones, not theirs.) Installing any of these is several gigabytes: ask first. What comes out has names like `bone_12`: rename them, and check each clip, because no bank fits them directly.
+Anymate has no licence and RigAnything's is for research only: leave them. Installing any of these is several gigabytes: ask first. What comes out has names like `bone_12`: rename them, and check each clip, because no bank fits them directly.
 
 ## Movement out of a text or a video
 
@@ -77,6 +75,6 @@ The film must be the user's own or with leave. It stays on their computer unless
 
 ## FBX to GLB
 
-The forge reads `.glb`. [FBX2glTF](https://github.com/godotengine/FBX2glTF), Blender (`--background`), or the engine's own importer. Then `$F bones FILE.glb` lists what came.
+The forge reads `.glb`. [FBX2glTF](https://github.com/godotengine/FBX2glTF), or the engine's own importer. Then `$F bones FILE.glb` lists what came.
 
 Next: fitting it, filming it, hanging cloth and holding weapons: [animation.md](animation.md).
