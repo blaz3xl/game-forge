@@ -28,6 +28,7 @@ const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 64).rotateX(-Math.PI /
 scene.add(sky, sun, sun.target, floor);
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), rad = THREE.MathUtils.degToRad;
+const askew = new THREE.Quaternion();
 let now = null, bones = null, playing = false;
 
 async function put(piece) {
@@ -66,6 +67,21 @@ function frame() { if (bones) { scene.remove(bones); bones.dispose(); bones = nu
 const press = (group, b) => { for (const x of group.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); };
 const groups = Object.fromEntries([...document.querySelectorAll('[data-group]')].map((g) => [g.dataset.group, g]));
 const ready = new Map();
+// The face from near and the gesture at its height, in the same light: what a whole figure that turns does not let one judge.
+const taken = new Set();
+function takeLooks(i) {
+  const box = document.querySelector(`[data-looks="${i}"]`), many = told.pieces[i].looks ?? []; if (!box || taken.has(i) || !many.length) return; taken.add(i);
+  const at = new THREE.Vector3(), eye = new THREE.PerspectiveCamera(24, .8, .02, 200), ratio = gl.getPixelRatio(); gl.setPixelRatio(1); gl.setSize(720, 900, false); now.mixer.stopAllAction();
+  let head = null; now.root.traverse((o) => { if (o.isBone && /head/i.test(o.name) && !/leaf|end|top/i.test(o.name)) head ??= o; });
+  for (const l of many) {
+    const clip = now.clips.find((c) => c.name === l.clip) ?? now.clips[0], action = now.mixer.clipAction(clip); now.mixer.stopAllAction(); action.reset().play(); now.mixer.setTime(Math.min(l.at ?? clip.duration / 2, clip.duration - .001)); now.root.updateMatrixWorld(true); plumb();
+    const t = now.tall, near = l.of === 'face'; at.set(0, t * .52, 0); if (near && head) { head.getWorldPosition(at); at.y += t * .045; }
+    const high = l.near ?? (near ? t * .31 : Math.max(t * 1.3, now.wide * 1.3)), far = high / (2 * Math.tan(rad(eye.fov / 2))), a = rad(l.yaw ?? (near ? 24 : 0));
+    eye.position.set(at.x + Math.sin(a) * far, at.y + far * .05, at.z + Math.cos(a) * far); eye.lookAt(at); gl.render(scene, eye);
+    const f = document.createElement('figure'), im = new Image(), c = document.createElement('figcaption'); im.src = canvas.toDataURL('image/jpeg', .9); im.alt = c.textContent = l.label; f.append(im, c); box.append(f);
+  }
+  now.mixer.stopAllAction(); now.action = null; gl.setPixelRatio(ratio); fit();
+}
 async function choose(i) {
   const piece = told.pieces[i];
   try { if (!ready.has(i)) ready.set(i, await put(piece)); } catch (e) { note.textContent = String(e.message ?? e); window.failed = String(e); return; }
@@ -73,7 +89,7 @@ async function choose(i) {
   now = ready.get(i); scene.add(now.root); note.textContent = told.say.drag;
   document.querySelectorAll('.piece').forEach((p, k) => { p.hidden = k !== i; });
   groups.moves.replaceChildren(...piece.clips.map((c, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c.label; b.setAttribute('aria-pressed', k === 0); b.onclick = () => { press(groups.moves, b); move(c.name); }; return b; }));
-  move(piece.clips[0]?.name); look(); frame();
+  look(); takeLooks(i); move(piece.clips[0]?.name); frame();
 }
 groups.pieces?.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { press(groups.pieces, b); choose(i); }; });
 groups.light.querySelectorAll('button').forEach((b) => { b.onclick = () => { press(groups.light, b); light(b.dataset.light); }; });
@@ -83,7 +99,7 @@ if (calm) document.querySelector('[data-turn]').setAttribute('aria-pressed', 'fa
 
 const fit = () => { const w = canvas.clientWidth, h = canvas.clientHeight; gl.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (now) look(); };
 addEventListener('resize', fit); fit(); light(Object.keys(LIGHT)[0]); await choose(0);
-const askew = new THREE.Quaternion(), plumb = () => { for (const p of now?.hung ?? []) { p.parent.updateWorldMatrix(true, false); p.parent.getWorldQuaternion(askew); p.quaternion.copy(askew.invert()); } }; // what hangs, hangs straight down
+function plumb() { for (const p of now?.hung ?? []) { p.parent.updateWorldMatrix(true, false); p.parent.getWorldQuaternion(askew); p.quaternion.copy(askew.invert()); } } // what hangs, hangs straight down
 const clock = new THREE.Timer();
 const draw = (t) => { clock.update(t); now?.mixer.update(Math.min(.1, clock.getDelta())); plumb(); turn.update(); gl.render(scene, camera); };
 gl.setAnimationLoop(draw);

@@ -93,6 +93,11 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 /* the gallery */
 ul.list { row-gap: 0; }
 .thing { padding-top: 44px; }
+.looks { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin: 0 0 18px; }
+.looks:empty { display: none; }
+.looks figure { margin: 0; }
+.looks img { display: block; width: 100%; height: auto; }
+.looks figcaption { margin-top: 6px; font-size: 15px; }
 .thing .film { max-width: 640px; }
 .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 22px; margin-top: 16px; align-items: start; }
 .shots figcaption { margin-top: 6px; font-size: 15px; color: var(--dim); }

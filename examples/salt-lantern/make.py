@@ -100,8 +100,8 @@ def make(folder, lang='en', until='trial'):
     write(at / 'things' / 'lantern' / 'hold.json', hold)
     clips = lambda *names: [{'name': n, 'label': t['clips'][n]} for n in names]
     write(at / 'pages' / 'trial.json', {'words': t['trial_words'], 'pieces': [
-        {'thing': 'keeper', 'file': 'things/keeper/out/keeper.glb', 'clips': clips('Idle_Lantern', 'Walk', 'Run', 'Greet'), 'words': t['pieces']['keeper'], 'with': [{'file': 'things/lantern/out/lantern.glb', 'hold': 'things/lantern/hold.json'}]},
-        {'thing': 'lampsnap', 'file': 'things/lampsnap/out/lampsnap.glb', 'clips': clips('Idle', 'Walk', 'Warn', 'Attack', 'Hit'), 'words': t['pieces']['lampsnap']}], 'doubts': t['trial']})
+        {'thing': 'keeper', 'file': 'things/keeper/out/keeper.glb', 'clips': clips('Idle_Lantern', 'Walk', 'Run', 'Greet'), 'looks': [{'of': 'face', 'clip': 'Idle_Lantern', 'at': .6}, {'of': 'gesture', 'clip': 'Greet', 'at': 1.5}], 'words': t['pieces']['keeper'], 'with': [{'file': 'things/lantern/out/lantern.glb', 'hold': 'things/lantern/hold.json'}]},
+        {'thing': 'lampsnap', 'file': 'things/lampsnap/out/lampsnap.glb', 'clips': clips('Idle', 'Walk', 'Warn', 'Attack', 'Hit'), 'looks': [{'of': 'face', 'clip': 'Idle', 'at': .6}, {'of': 'gesture', 'clip': 'Warn'}], 'words': t['pieces']['lampsnap']}], 'doubts': t['trial']})
     f = plan.Forge(at)
     if not painters.agreed(f): painters.agree(f, 'hand')
     if until == 'trial' and not f.approved('idea'): f.answer('idea', 'yes', '', 'chat')

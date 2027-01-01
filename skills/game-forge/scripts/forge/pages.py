@@ -83,6 +83,12 @@ def lacks(forge, page):
         if not p.get('clips'): out.append(f"{p.get('thing')}: say which movements to show")
         out += [f"{p.get('thing')}: the file has no clip {c['name']!r}, it has " + ', '.join(got['clips']) for c in p.get('clips', ()) if c['name'] not in got['clips']]
         if p.get('clips') and not got['bones']: out.append(f"{p.get('thing')}: the file has no bones")
+        looks = p.get('looks', ())
+        if (forge.row(p.get('thing')) or {}).get('kind') in ('person', 'creature'):
+            # From the distance of a whole body nobody sees a bad beard, nor that a hand stops short: these two are always on the page.
+            for of, what in (('face', 'the face from near'), ('gesture', 'its own gesture at its height')):
+                if not any(x.get('of') == of for x in looks): out.append(f'{p.get("thing")}: "looks" lacks {what}: {{"of": "{of}", "clip": "...", "at": seconds}}')
+        out += [f"{p.get('thing')}: a look asks for the clip {x.get('clip')!r}, which the file has not" for x in looks if x.get('clip') not in got['clips']]
         out += [f"{p.get('thing')}: there is no {forge.at / w['file']}" for w in p.get('with', ()) if not (forge.at / w['file']).is_file()]
     return out
 
@@ -161,8 +167,9 @@ def trial(forge, key=''):
         facts = say['facts'].format(faces=_n(got['faces']), bones=got['bones'], kb=round(f.stat().st_size / 1024))
         fit = '' if not most else f', {say["within"]}' if got['faces'] <= most else f'. <span class="over">{esc(say["over"].format(n=_n(most)))}</span>'
         cards.append(f'<article class="piece"{" hidden" if n else ""}><div><h2>{esc(name)}</h2><p>{esc(p.get("words", ""))}</p><p>{esc(facts)}{fit}</p></div><div>'
-                     + (f'<p class="film" hidden>{_img("files/" + film, name, False)}</p>' if film else '') + (_img('files/' + sheet.relative_to(forge.at).as_posix(), f'{name}: {say["sheet"]}') if sheet else '') + '</div></article>')
+                     + (f'<p class="film" hidden>{_img("files/" + film, name, False)}</p>' if film else '') + (f'<div class="looks" data-looks="{n}"></div>' if p.get('looks') else '') + (_img('files/' + sheet.relative_to(forge.at).as_posix(), f'{name}: {say["sheet"]}') if sheet else '') + '</div></article>')
         pieces.append({'file': 'files/' + quote(p['file']), 'height': p.get('height'), 'clips': [{'name': c['name'], 'label': c.get('label') or c['name']} for c in p['clips']],
+                       'looks': [{**{k: x[k] for k in ('of', 'clip', 'at', 'yaw', 'near') if k in x}, 'label': x.get('label') or say.get('look_' + x.get('of', ''), '')} for x in p.get('looks', ())],
                        'with': [{'file': 'files/' + quote(w['file']), 'hold': w['hold'] if isinstance(w['hold'], dict) else json.loads((forge.at / w['hold']).read_text(encoding='utf-8'))} for w in p.get('with', ())]})
     data = {'pieces': pieces, 'light': told.get('light', {}), 'say': {k: say[k] for k in ('no3d', 'loading', 'drag')}, 'game': {'pitch': s.get('camera_pitch', 40), 'pixels': s.get('person_pixels', 150), 'person': s.get('person', 1.8)}}
     buttons = lambda rows, attr, first=0: ''.join(f'<button type="button"{attr(k)} aria-pressed="{str(i == first).lower()}">{esc(v)}</button>' for i, (k, v) in enumerate(rows))
