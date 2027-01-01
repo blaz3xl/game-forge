@@ -1,0 +1,80 @@
+# Game Forge, una skill 3D para Claude Code
+
+**Cuenta tu juego. Di que sí dos veces. Ten su arte: láminas de diseño, modelos 3D, huesos, movimientos, efectos y sonidos, todo en un mismo estilo.**
+
+![La primera página: paleta, una lámina de cada clase y dos botones](docs/page-1-es.png)
+
+Lo que hace que un juego parezca de aficionado casi nunca es un modelo malo. Son veinte buenos que no pegan entre sí. Game Forge escribe primero el estilo, saca de él cada encargo, juzga con él cada pieza y se acuerda de lo que rechazaste.
+
+[In English](README.md)
+
+## Instalar
+
+En Claude Code:
+
+```
+/plugin marketplace add blaz3xl/game-forge
+/plugin install game-forge@game-forge
+```
+
+Después, en la carpeta de tu juego (o en una vacía):
+
+```
+/game-forge:start un farero al que se le ha apagado el faro
+```
+
+o pídelo sin más: *«hazme un jefe para el nivel 3»*, *«ponle huesos a esto»*, *«la barbilla quedó muy puntiaguda»*. Necesita Python 3.9 o posterior con [Pillow](https://pypi.org/project/pillow/). No hay que instalar nada más.
+
+Solo la skill, sin el plugin: copia `skills/game-forge` en `.claude/skills/` de tu proyecto.
+
+## Cómo va
+
+1. **Mira antes de preguntar.** Lee de tu proyecto el motor, la escala, la cámara, los colores, los modelos y las notas. Te llega un solo mensaje con las pocas preguntas que quedan, cada una con su respuesta ya propuesta.
+2. **Página uno: la idea general.** La paleta, una lámina de cada clase, la lista de todo lo que se hará, los huesos, el peso de los archivos y cuánto trabajo es. Pulsas *Sí* u *Otra vez*, y dices qué.
+3. **Página dos: la prueba.** Una o dos piezas terminadas de verdad, girando en 3D con sus huesos reales, con la luz de tu juego y al tamaño al que se jugarán.
+4. **Y sigue por su cuenta**, por tandas, criticando su propio trabajo y con una sola galería al día. Solo para si algo costara dinero o si una pieza no llega a su lámina.
+
+![La segunda página: la pieza terminada, en movimiento](docs/page-2-es.png)
+
+Un *Otra vez* no se pierde: tus palabras se convierten en una regla en `forge/memory.md`, y esa regla va dentro de todos los encargos siguientes. Vuelve otro día y sigue desde ahí: `/game-forge:resume`.
+
+## Quién pinta las láminas
+
+Quien tengas, en este orden:
+
+| | |
+|---|---|
+| **Codex CLI** | con la sesión de tu plan de ChatGPT |
+| **Una herramienta de imágenes conectada a Claude Code** | Higgsfield o cualquier otra; si gasta créditos, pregunta antes |
+| **ChatGPT o Gemini en tu propio Chrome o Brave** | solo si dices que sí. Las condiciones de los dos hablan en contra de automatizar, así que te enseña lo que dicen y te propone que el botón de enviar lo pulses *tú* |
+| **Tú** | una página con cada encargo y un botón para copiarlo; dejas las imágenes en una carpeta |
+
+Nunca escribe una contraseña, no toca un captcha, no compra nada y no se salta un límite.
+
+## De dónde salen los huesos
+
+Nunca se inventan. Dentro vienen dos bancos pequeños con licencia CC0, así que la prueba no necesita descargar nada. Para lo demás hay [una tabla con fecha de todas las maneras reales](skills/game-forge/references/bones.md) (en inglés): bancos gratuitos, sitios que ponen los huesos solos, Blender, modelos que corren en tu propia tarjeta gráfica, servicios de pago, movimiento a partir de una frase o de un vídeo; con lo que da cada una, su licencia, su precio y si sus movimientos pueden ir en un juego que vendas.
+
+## Verlo sin ninguna cuenta
+
+```
+git clone https://github.com/blaz3xl/game-forge
+cd game-forge
+python3 examples/salt-lantern/make.py --lang es
+```
+
+Construye *Salt Lantern*, un juego pequeño e inventado, y escribe la orden que abre su página. Para él no se pintó nada: sus láminas están dibujadas a partir de sus propios modelos, con los mismos guiones, para que el ejemplo le funcione a cualquiera.
+
+## Qué se le da bien, y qué no
+
+Bien: estilos de dibujo animado, anime, pocas caras y pintado con formas gruesas; armaduras, armas, objetos, edificios, criaturas de concha o de piedra, gente con capucha o casco. Los modelos se hacen con Python, en piezas con nombre, así que *«la mandíbula un poco más ancha»* es un número, y no se mueve nada más.
+
+Más difícil: las caras realistas descubiertas. Lo dice, y ofrece partir de un cuerpo base libre en vez de prometer.
+
+Hace archivos `.glb`, con las medidas de three.js, Babylon.js, PlayCanvas, Godot, Unity, Unreal y Bevy. Los efectos están escritos para three.js; para otros motores explica cómo llevarlos.
+
+Probado en Linux. En Windows y macOS debería funcionar, pero aún no se ha probado: [cuéntamelo](https://github.com/blaz3xl/game-forge/issues) si algo falla.
+
+## Licencia
+
+[MIT](LICENSE). Lo que hicieron otros conserva la suya, escrita en [vendor](skills/game-forge/vendor/README.md): three.js (MIT), Archivo (SIL OFL), los huesos de Mesh2Motion (CC0). Lo que hagas con ella es tuyo.
