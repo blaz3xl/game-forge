@@ -17,6 +17,8 @@ dirty. Models are for what has a shape of its own or can be touched. Each step i
 The examples a user gives (a cape of leaves, a yellow trail, a square platform) are examples of HOW to think, not a list to copy. Take from
 them the principle, and apply it to the thing at hand, in this game's style.
 
+**2D, 2.5D and 3D go through the same flow**, and nothing is made without its sheet: the sheets, the model in grey already moving, the paint. `scan` reads which one the game is, or it is the first thing asked. In 2D the frames of movement are not there yet: sheets, icons, backgrounds, effects and sound are; say it in one line.
+
 ## Begin here, also when coming back another day
 
 Run everything from the game's folder. In this skill `$F` stands for the line below: write it out whole each time, with its quotes, because the shell forgets names between calls and the path may have spaces (on Windows, `python` or `py -3` instead of `python3`). If the path was not filled in, it is the folder of this file.

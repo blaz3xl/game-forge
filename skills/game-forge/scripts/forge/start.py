@@ -27,9 +27,20 @@ ENGINES = {
 }
 FLAT = {'Phaser', 'PixiJS', 'GameMaker', 'LÖVE', 'Pygame', 'RPG Maker'}
 WORDS = {                                                # words in the notes that speak of a look: what family they point to
-    'cel': 'cel|anime|manga|toon shad', 'toon': 'cartoon|toon|cute|cozy|cosy|casual|kawaii|dibujos|acogedor', 'lowpoly': r'low[- ]?poly|faceted|flat[- ]shaded', 'pixel': r'pixel[- ]?art|8[- ]?bit|16[- ]?bit|sprite',
+    'cel': 'cel|anime|manga|toon shad', 'toon': 'cartoon|toon|cute|cozy|cosy|casual|kawaii|dibujos|acogedor', 'lowpoly': r'low[- ]?poly|faceted|flat[- ]shaded', 'pixel': r'pixel[- ]?art|8[- ]?bit|16[- ]?bit',
     'realistic': 'realis|photoreal|pbr', 'dark fantasy': 'dark fantasy|fantas[ií]a oscura|gothic|g[óo]tic|grim|horror|souls', 'painted': r'hand[- ]?painted|painterly|stylized|stylised|pintado a mano',
 }
+
+LIBRARY = re.compile(r'^(?!src/lib/)(.*/)?(libs?|third[_-]?party|jsm)/|\.min\.|(^|/)(three|phaser|pixi|babylon|playcanvas|excalibur|kaboom|matter|cannon|ammo|rapier|howler|gsap|lil-gui|dat\.gui|stats|jquery|love)([.-][\w.-]*)?\.m?js$', re.I)
+# Flat drawings, flat figures in a world with depth, or a world one goes round: [(what it says, where it is looked for, pattern)].
+PEOPLE = r'(?:character|player|hero|enem|people|person|npc|figure|personaje|jugador|enemig)'
+DEPTH = [
+    ('2D', {'.tscn'}, r'type="(?:CharacterBody2D|RigidBody2D|Node2D|Sprite2D|AnimatedSprite2D|TileMap\w*|Camera2D)"'), ('2D', {'.gd', '.cs'}, r'\b(?:CharacterBody2D|RigidBody2D|Rigidbody2D|KinematicBody2D|AnimatedSprite2D)\b'), ('2D', {'.unity', '.prefab'}, r'^Rigidbody2D:|^(?:Box|Circle|Capsule)Collider2D:|^Tilemap:'),
+    ('2.5D', {'.tscn'}, r'type="(?:Sprite3D|AnimatedSprite3D)"'),
+    ('2.5D', CODE, PEOPLE + r'[^\n]{0,80}\b(?:billboard|Sprite3D|new (?:THREE\.)?Sprite\()|\b(?:billboard|Sprite3D|new (?:THREE\.)?Sprite\()[^\n]{0,80}' + PEOPLE),
+    ('3D', {'.tscn'}, r'type="(?:CharacterBody3D|Node3D|MeshInstance3D|Camera3D)"'), ('3D', {'.gd', '.cs'}, r'\b(?:CharacterBody3D|RigidBody3D|CharacterController)\b'), ('3D', {'.unity', '.prefab'}, r'^(?:MeshRenderer|SkinnedMeshRenderer|CharacterController|Rigidbody):'),
+]
+PIXELS = r'pixelArt\s*:\s*true|roundPixels\s*[:=]\s*true|image-rendering\s*:\s*(?:pixelated|crisp-edges)|setDefaultFilter\(\s*[\'"]nearest|SCALE_MODES?\.NEAREST|scaleMode\s*[:=]\s*[\'"]nearest|default_texture_filter\s*=\s*0|filterMode:\s*0|FilterMode\.Point'
 
 
 def walk(root, most=20000):
@@ -100,6 +111,47 @@ def _camera(root, files):
     return few[:5]
 
 
+def _depth(root, files, engine, camera):
+    """2D, 2.5D or 3D: {'is', 'why', 'where'}. 'is' is empty if nothing says it, or if two places say different things."""
+    say = {}
+    if engine in FLAT: say['2D'] = (f'{engine} draws flat pictures', '')
+    for f in files:
+        t = ''
+        for what, kinds, pat in DEPTH:
+            if what in say or f.suffix not in kinds: continue
+            t = t or _text(f); m = re.search(pat, t, re.I | re.M)
+            if m: say[what] = (m[0].strip()[:60], f'{f.relative_to(root).as_posix()}:{t[:m.start()].count(chr(10)) + 1}')
+    seen = {c['says'].split(',')[0]: c['where'] for c in camera}; solid = engine in ('three.js', 'Babylon.js', 'PlayCanvas', 'Unreal Engine', 'Bevy', 'Roblox') or '3D' in say
+    if '2.5D' in say: say.pop('3D', None); solid = False                                # flat figures in a world with depth: both are true, and it is called 2.5D
+    if solid and '2D' not in say:
+        fixed = next((k for k in ('isometric', 'from the side') if k in seen), 'orthographic' if 'orthographic' in seen and 'perspective' not in seen else ''); free = next((k for k in ('third person', 'first person') if k in seen), '')
+        if fixed and not free: say = {'2.5D': (f'a world of models always seen from one side: {fixed}', seen[fixed])}
+        elif not fixed and (free or 'perspective' in seen or 'from above' in seen): k = free or ('perspective' if 'perspective' in seen else 'from above'); say = {'3D': (f'a world of models, {k}', seen[k])}
+        elif fixed: say = {'2.5D': (fixed, seen[fixed]), '3D': (free, seen[free])}
+    told = {}
+    for f in files:
+        if f.suffix.lower() not in NOTES: continue
+        t = _text(f)
+        for m in re.finditer(r'(?<![\w.,])(2[.,]5|2|3)[ -]?D\b', t, re.I): told.setdefault(m[1].replace(',', '.') + 'D', f'{f.relative_to(root).as_posix()}:{t[:m.start()].count(chr(10)) + 1}')
+    if len(told) == 1:                                                                  # the notes speak of one alone: that counts as much as the code
+        k, where = next(iter(told.items()))
+        if k == '2.5D' and '2D' not in say: say = {k: ('written in the notes', where)}
+        else: say.setdefault(k, ('written in the notes', where))
+    if len(say) == 1: k, (why, where) = next(iter(say.items())); return {'is': k, 'why': why, 'where': where}
+    return {'is': '', 'why': 'it says two things: ' + '; '.join(f'{k}, {why}' + (f' ({w})' if w else '') for k, (why, w) in say.items()) if say else '', 'where': ''}
+
+
+def _tiny(files):
+    """Are most of its drawings as small as those of pixel art? Read from the heading of each .png."""
+    tall = []
+    for f in [f for f in files if f.suffix.lower() == '.png'][:60]:
+        try:
+            with open(f, 'rb') as o: head = o.read(24)
+        except OSError: continue
+        if head[:8] == b'\x89PNG\r\n\x1a\n' and len(head) == 24: tall.append(max(struct.unpack('>II', head[16:24])))
+    return len(tall) >= 4 and sum(x <= 64 for x in tall) > .6 * len(tall)
+
+
 def _glb(path):
     """What a .glb holds, from its heading alone: pieces, faces, bones, clips and how high it is."""
     try:
@@ -157,9 +209,10 @@ def scan(folder='.'):
     """Everything the project says by itself. Each finding carries where it was seen, so that it can be checked and not believed."""
     root = Path(folder).resolve()
     files = list(walk(root)) if root.is_dir() else []
-    engine, version, where = _engine(root, files)
-    found = {'folder': str(root), 'files': len(files), 'empty': not any(f.suffix.lower() in CODE | MODELS | PICTURES or f.name in ('package.json', 'project.godot') for f in files),
+    engine, version, where = _engine(root, files); every, files = files, [f for f in files if f.suffix.lower() not in CODE or not LIBRARY.search(f.relative_to(root).as_posix())]          # an engine copied into the folder is not the game's own code
+    found = {'folder': str(root), 'files': len(every), 'empty': not any(f.suffix.lower() in CODE | MODELS | PICTURES or f.name in ('package.json', 'project.godot') for f in every),
              'engine': {'name': engine, 'version': version, 'where': where, 'axes': ENGINES.get(engine, ''), 'flat': engine in FLAT} if engine else None, 'camera': _camera(root, files)}
+    found['kind'] = _depth(root, files, engine, found['camera'])
     models = [f for f in files if f.suffix.lower() in MODELS]
     found['models'] = [{'file': f.relative_to(root).as_posix(), 'kb': f.stat().st_size // 1024, **((_glb(f) or {}) if f.suffix.lower() == '.glb' else {})} for f in sorted(models, key=lambda f: -f.stat().st_size)[:25]]
     found['how_many'] = {'models': len(models), 'pictures': sum(f.suffix.lower() in PICTURES for f in files), 'sounds': sum(f.suffix.lower() in SOUNDS for f in files)}
@@ -180,6 +233,12 @@ def scan(folder='.'):
         for f in files:
             m = re.search(r'\b(anime|manga|cel[ -]?shad\w*)\b', _text(f), re.I) if f.suffix.lower() in CODE else None
             if m: found['look_words'] = {'cel': [f'{f.relative_to(root).as_posix()}:{_text(f)[:m.start()].count(chr(10)) + 1}']}; break
+    if not found['look_words'] and found['kind']['is'] == '2D':                     # a flat engine says 2D and nothing of the look: pixels only if the game says so
+        for f in files:
+            m = re.search(PIXELS, _text(f)) if f.suffix.lower() in CODE | {'.godot', '.meta'} else None
+            if m: found['look_words'] = {'pixel': [f'{f.relative_to(root).as_posix()}:{_text(f)[:m.start()].count(chr(10)) + 1}']}; break
+        else:
+            if _tiny(files): found['look_words'] = {'pixel': ['most of its pictures are 64 dots or less']}
     found['hints'] = instead.hints(found, family_of(found), budget((found['engine'] or {}).get('name', ''))['person']) if not found['empty'] else []
     found['forge'] = (root / 'forge' / 'style.json').exists()
     return found
@@ -208,12 +267,16 @@ ASK = {
     'en': {
         'kind': ('What kind of game is it, and how is it seen?', 'adventure in the third person, seen from above at an angle'), 'look': ('What should it look like? From realistic to cartoon.', None), 'mood': ('Which colours and which mood?', None),
         'references': ('Is there a game, film or artist whose look you have in mind? And anything you hate?', 'none; I propose and you correct'), 'engine': ('Which engine, and on what will it be played?', 'three.js in the browser, computer and phone'),
-        'weight': ('How heavy may a model be?', None),
+        'weight': ('How heavy may a model be?', None), 'weight2': ('How large is a figure on the screen, and how large may its sheet of frames be?', '{} dots high; sheets of up to {} x {}'),
+        'depth': ('Is it 2D, 2.5D or 3D? That is: flat drawings; drawings or models always seen from one fixed side; or a world that one goes round. And what kind of game is it?', '3D: adventure in the third person, seen from above at an angle'),
+        'kind2': ('What kind of game is it, and from where is it seen: from the side, from above, at an angle?', 'adventure, seen from the side'),
     },
     'es': {
         'kind': ('¿Qué tipo de juego es y cómo se ve?', 'aventura en tercera persona, vista desde arriba en ángulo'), 'look': ('¿Qué aspecto tiene que tener? De realista a dibujo animado.', None), 'mood': ('¿Qué colores y qué ambiente?', None),
         'references': ('¿Algún juego, película o artista con el aspecto que tienes en la cabeza? ¿Y algo que no soportes?', 'ninguno; yo propongo y tú corriges'), 'engine': ('¿Qué motor, y dónde se va a jugar?', 'three.js en el navegador, ordenador y móvil'),
-        'weight': ('¿Cuánto puede pesar un modelo?', None),
+        'weight': ('¿Cuánto puede pesar un modelo?', None), 'weight2': ('¿Qué tamaño tiene una figura en la pantalla, y cuánto puede ocupar su hoja de fotogramas?', '{} puntos de alto; hojas de hasta {} x {}'),
+        'depth': ('¿Es 2D, 2.5D o 3D? Es decir: dibujos planos; dibujos o modelos vistos siempre desde un lado fijo; o un mundo que se recorre y se rodea. ¿Y qué tipo de juego es?', '3D: aventura en tercera persona, vista desde arriba en ángulo'),
+        'kind2': ('¿Qué tipo de juego es, y desde dónde se ve: de lado, desde arriba, en ángulo?', 'aventura, vista de lado'),
     },
 }
 
@@ -222,7 +285,7 @@ def family_of(found):
     """What the project's own words point to, if they point anywhere."""
     words = found.get('look_words') or {}
     if words: return next(iter(words))
-    return 'pixel' if (found.get('engine') or {}).get('flat') else ''
+    return ''
 
 
 def budget(engine, phone=True):
@@ -233,20 +296,28 @@ def budget(engine, phone=True):
     return {'person': 30000, 'creature': 25000, 'weapon': 5000, 'bones_per_corner': 4, 'picture': 2048, 'kilobytes': 12000}
 
 
+def flat_budget(family=''):
+    """The same for a game of flat drawings: dots that a figure is high, and the side of the picture that holds its frames."""
+    return {'figure': 32, 'sheet': 512, 'kilobytes': 200} if family == 'pixel' else {'figure': 150, 'sheet': 2048, 'kilobytes': 1500}
+
+
 def questions(found, lang='en'):
     """Only what the project did not answer: [{id, ask, proposal}]. A plain "yes" to all of them has to be a complete answer."""
     say, out = ASK.get(lang, ASK['en']), []
     fam = family_of(found)
-    look = FAMILIES[fam or 'toon']
-    if not found['camera']: out.append(('kind', say['kind'][1]))
+    look = FAMILIES[fam or 'toon']; deep = found['kind']['is']; way = {}
+    if not deep: way['kind'] = 'depth'
+    elif deep == '2D': way['kind'], way['weight'] = 'kind2', 'weight2'
+    if not deep or not found['camera']: out.append(('kind', say[way.get('kind', 'kind')][1]))
     if not fam: out.append(('look', f'toon: {look["look"]}'))
     if len(found['palette']) < 4: out.append(('mood', ', '.join(f'{k} {v}' for k, v in look['palette'].items())))
     if not found['notes'] or not fam: out.append(('references', say['references'][1]))
     if not found['engine']: out.append(('engine', say['engine'][1]))
-    if not any(m.get('faces') for m in found['models']):
+    if deep == '2D': b = flat_budget(fam); out.append(('weight', say['weight2'][1].format(b['figure'], b['sheet'], b['sheet'])))
+    elif not any(m.get('faces') for m in found['models']):
         b = budget((found['engine'] or {}).get('name', ''))
         out.append(('weight', {'en': f'up to {b["person"]} faces and {b["kilobytes"]} KB for a person', 'es': f'hasta {b["person"]} caras y {b["kilobytes"]} KB por personaje'}.get(lang, f'{b["person"]} faces, {b["kilobytes"]} KB')))
-    return [{'id': k, 'ask': say[k][0], 'proposal': p} for k, p in out]
+    return [{'id': k, 'ask': say[way.get(k, k)][0], 'proposal': p} for k, p in out]
 
 
 def draft(found, family='', lang='en', game=''):
@@ -255,7 +326,8 @@ def draft(found, family='', lang='en', game=''):
     assumed = [] if fam else ['family']
     fam = fam or 'toon'
     if fam not in FAMILIES: raise SystemExit(f'no family {fam!r}; there are: ' + ', '.join(FAMILIES))
-    look, eng = FAMILIES[fam], found['engine'] or {}
+    look, eng, deep = FAMILIES[fam], found['engine'] or {}, found['kind']['is']
+    if not deep: assumed.append('kind')
     tones = found['palette'] if len(found['palette']) >= 4 else look['palette']
     if tones is look['palette']: assumed.append('palette')
     if not found['camera']: assumed.append('camera')
@@ -263,11 +335,12 @@ def draft(found, family='', lang='en', game=''):
     seen = [m for m in found['models'] if m.get('bones') and m.get('tall')]
     person = next((m['tall'] for m in seen if 1.2 <= m['tall'] <= 2.4), 1.8)
     limit = budget(eng.get('name', ''))
-    if seen: limit['person'] = max(3000, round(max(m['faces'] for m in seen if m['faces']) / 1000) * 1000)
+    if deep == '2D': limit = flat_budget(fam); assumed.append('budget')
+    elif seen: limit['person'] = max(3000, round(max(m['faces'] for m in seen if m['faces']) / 1000) * 1000)
     else: assumed.append('budget')
     return {
-        'game': game or Path(found['folder']).name, 'language': lang, 'genre': 'adventure', 'family': fam, **{k: look[k] for k in ('look', 'line', 'light', 'proportions', 'materials')},
-        'palette': tones, 'accent': '', 'never': list(look['never']), 'ground': 'light grey (#c8c8c8)', 'camera': '; '.join(c['says'] for c in found['camera'][:2]) or 'from above at 40 degrees, a person about 150 pixels high', 'person_pixels': 150, 'person': person,
+        'game': game or Path(found['folder']).name, 'language': lang, 'kind': deep or '3D', 'genre': 'adventure', 'family': fam, **{k: look[k] for k in ('look', 'line', 'light', 'proportions', 'materials')},
+        'palette': tones, 'accent': '', 'never': list(look['never']), 'ground': 'light grey (#c8c8c8)', 'camera': '; '.join(c['says'] for c in found['camera'][:2]) or ('from the side' if deep == '2D' else 'from above at 40 degrees') + f", a person about {limit.get('figure', 150)} pixels high", 'person_pixels': limit.get('figure', 150), 'person': person,
         'engine': f"{eng.get('name', 'three.js')} {eng.get('version', '')}".strip() if eng else 'three.js, in the browser, computer and phone', 'axes': eng.get('axes') or ENGINES['three.js'], 'budget': limit,
         'rules': {'warning': .45, 'free_only': True, 'helpers': 0}, 'sound': {'world': '', 'hits': '', 'magic': '', 'music': ''},
         'sources': [x for x in [eng.get('where'), found.get('palette_where'), *(c['where'] for c in found['camera'][:2]), *found['notes'][:4]] if x], 'assumed': [*assumed, 'genre'],
@@ -278,6 +351,8 @@ def tell(found, lang='en'):
     """The findings as lines to read."""
     e, out = found['engine'], [f"{found['folder']}: {found['files']} files" + (' - there is no game here yet' if found['empty'] else '')]
     out.append('  engine    ' + (f"{e['name']} {e['version']} ({e['where']}); {e['axes']}" if e else 'not found'))
+    d = found['kind']; out.append('  kind      ' + (f"{d['is']}: {d['why']}" + (f" ({d['where']})" if d['where'] else '') if d['is'] else (d['why'] or 'nothing says whether it is 2D, 2.5D or 3D') + ': ask it'))
+    if d['is'] == '2D': out.append('            say it in one line: in 2D this skill makes today sheets, icons, backgrounds, effects and sound; the frames of movement are not there yet. Do not go on as if it were 3D')
     out.append('  camera    ' + ('; '.join(f"{c['says']} ({c['where']})" for c in found['camera']) or 'not found'))
     out.append('  look      ' + ('; '.join(f'{k} ({", ".join(v)})' for k, v in found['look_words'].items()) or 'nothing written about it'))
     out.append('  palette   ' + (', '.join(f'{k} {v}' for k, v in found['palette'].items()) + f" ({found['palette_where']})" if found['palette'] else 'not found'))

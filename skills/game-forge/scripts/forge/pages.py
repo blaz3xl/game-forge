@@ -146,7 +146,7 @@ def idea(forge, key=''):
     c, b, bank = cost(forge), {'person': '?', 'creature': '?', 'weapon': '?', 'picture': '?', 'kilobytes': '?', **(s.get('budget') or {})}, plan['bank']
     rows = [(say['painter'], _painter(forge, say)),
             (say['bones'], f"{bank['from']} ({say['licence']}: {bank['licence']}). {bank.get('why', '')}" if bank.get('from') else say['bones_none']),
-            (say['weight'], say['weight_of'].format(**{k: _n(v) for k, v in b.items()})), (say['work'], ' '.join(x for x in (say['work_of'].format(**c), say['work_more'].format(**c) if c['reserve'] else '') if x)),
+            (say['weight'], say['weight_of'].format(**{k: _n(v) for k, v in b.items()}) if s.get('kind') != '2D' else f"{b.get('figure', '?')} px · {b.get('sheet', '?')} × {b.get('sheet', '?')}"), (say['work'], ' '.join(x for x in (say['work_of'].format(**c), say['work_more'].format(**c) if c['reserve'] else '') if x)),
             (say['helpers'], say['helpers_some'].format(n=c['helpers']) if c['helpers'] else say['helpers_none']), (say['money'], say['money_some'].format(cost=told['money']) if told.get('money') else say['money_none'])]
     spec = ''.join(f'<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>' for k, v in rows)
     few = len(plan['things']) + len(plan['skills']) <= 2                            # a single piece is not a whole game

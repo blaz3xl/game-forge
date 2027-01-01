@@ -15,7 +15,9 @@ Who paints: the sheets; and on the model only what is drawn in the drawing too: 
 
 ## A person, whole
 
-Measure the numbers on THEIR sheet: this one only shows the order. Run it from the folder of the game.
+**It begins with the sheets** (turnaround, head, attitudes, hands: [sheets.md](sheets.md#attitudes)), accepted. No person is built without them, not even as a trial: a body with no sheet is a doll, and anime is in the drawing, in the shape of the clothes, the locks of the hair, the eyes, legs and shoulders of few sure curves.
+
+Then the code builds **what the sheet shows**. Measure on it, and change every number and tone here: height, chin, eyes, each lock, widths of shoulder, waist and hip, and its clothes as pieces with thickness ([modelling.md](modelling.md)). What follows is only the order of the pieces and their names, never the person to show. Run it from the folder of the game.
 
 ```python
 import sys; sys.path.insert(0, 'PATH OF THE SKILL/scripts')
@@ -39,7 +41,7 @@ parts += cel.lines(parts)                                       # last of all
 print(glb.write('forge/things/ID/out/ID.glb', parts, rig, clips=['Idle', 'Walk']), 'faces')
 ```
 
-`$F look forge/things/ID/out/ID.glb --cel` draws it as the game will: two tones and line. `--head` from near. This is a bare body in tight cloth: what it wears (jacket, skirt, belt, sleeves that open) is what the sheet says, in pieces with thickness ([modelling.md](modelling.md)), and it is half of the character.
+`$F look forge/things/ID/out/ID.glb --cel` draws it as the game will: two tones and line. `--head` from near. Then look at it beside its sheets, `$F beside ID forge/things/ID/out/ID.glb`. Here it is still a bare body in tight cloth: what it wears (jacket, skirt, belt, sleeves that open) is half of the character, and comes from the sheet.
 
 ## Correct by a number
 

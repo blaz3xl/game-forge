@@ -214,7 +214,10 @@ def style_lacks(style):
     if len(tones) < 4: bad.append('palette (four named colours at least)')
     bad += [f'palette.{k} (#rrggbb)' for k, v in tones.items() if not re.fullmatch(r'#[0-9a-fA-F]{6}', str(v))]
     if not style.get('never'): bad.append('never (what this game must not look like)')
-    if not (style.get('budget') or {}).get('person'): bad.append('budget.person (faces)')
+    b = style.get('budget') or {}
+    if style.get('kind') == '2D':
+        if not b.get('figure'): bad.append('budget.figure (dots that a figure is high)')
+    elif not b.get('person'): bad.append('budget.person (faces)')
     return bad
 
 

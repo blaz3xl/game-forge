@@ -47,7 +47,7 @@ Mixed styles exist (cel faces on painted armour): write the mix down in `look`, 
 - `line`, `light`, `proportions`, `materials`: one phrase each. The more exact, the more alike the sheets come out.
 - `palette`: 6 to 10 named colours with their use: `{"iron": "#5d6166", "blood": "#6b1c1a", "ember": "#e0662a"}`. Reserve one bright colour for what the player must see (danger, own blows).
 - `never`: what was refused, what is off style: "no gold trim", "no neat rings", "no plastic shine", "no pixel art".
-- `camera`, `person`, `budget`, `axes`, `engine`: what the code needs.
+- `kind` (2D, 2.5D, 3D), `camera`, `person`, `budget`, `axes`, `engine`: what the code needs. In 2D `budget` is `figure` (dots high) and `sheet` (side of the picture of its frames).
 - `rules.warning`: the shortest warning an enemy's blow gives. `rules.free_only`: true unless the user says otherwise.
 - `rules.helpers`: how many helper agents at once; 0 unless the user asked for them.
 - `accent`, `camera_pitch`, `person_pixels`, `person`: what the two pages need. `assumed`: what nobody has confirmed yet; it must end empty.

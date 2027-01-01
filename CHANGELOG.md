@@ -28,7 +28,11 @@ New:
 - Places have a step in clay, as people have.
 - Guides: the wait before the game; effects in two rounds; the movements that are seen most chosen from two or three recordings side by side.
 
+- `scan` reads whether a game is **2D, 2.5D or 3D**, and asks it first if nothing says it. In 2D it says what can be made today; frames of movement are not there yet.
+
 Mended:
+- A flat engine (Phaser, PixiJS...) was taken for pixel art. Now the look is asked, unless the game says pixels.
+- An engine copied into the folder (`lib/three.module.js`) was read as the game's own code.
 - Hands: round fingertips, a ball to the thumb, knuckles, and a wrist that fits the arm. The free mannequins bring them about a fifth too long: they are brought to a real length.
 - `through` also tells skin that comes out of close clothes (a note: it holds nothing up), and finds a hand that is wholly inside a thigh, which it could miss when the arm came in from above.
 - A piece could be given the bones of another one that was gone, by chance.
