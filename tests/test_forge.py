@@ -306,6 +306,7 @@ class Made(unittest.TestCase):
         r = Rig(self.BANK); glb.write(self.at / 'a.glb', [body.arm(r, 'l'), body.leg(r, 'l')], r, clips=['Idle']); r.bend('Idle', rest='l'); r.notes.clear(); glb.write(self.at / 'b.glb', [body.arm(r, 'l'), body.leg(r, 'l')], r, clips=['Idle'])
         lines, _ = judge.joints(self.at / 'a.glb', self.BANK, 'Idle', 4); self.assertIn('ok   the bones of the body', ' '.join(lines))
         lines, fine = judge.joints(self.at / 'b.glb', self.BANK, 'Idle', 4); said = ' '.join(lines); self.assertFalse(fine); self.assertIn('upperarm_l', said); self.assertRegex(said, r'fingers that are not.*_l')
+        self.assertNotIn('on itself', ' '.join(judge.joints(self.at / 'a.glb', self.BANK, 'Idle', 4)[0]), 'the real clip is never accused')
         lines, _ = judge.joints(self.at / 'b.glb', self.BANK, 'Idle', 4, ['_l']); self.assertNotIn("original's do, in degrees", ' '.join(lines)); self.assertIn('on purpose', ' '.join(lines))
 
     def test_hair_falls_in_layers_and_in_points(self):

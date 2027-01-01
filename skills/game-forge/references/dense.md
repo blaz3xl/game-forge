@@ -113,7 +113,7 @@ glb.write('out/keeper.glb', body + coat, bones, ['Idle', 'Walk', 'Lift'])
 - A buckle, a button, a sole: `part.bones = ['foot_l']`, one bone, whole.
 - What hangs by itself (coat tails, a scarf's end, a strap) gets a chain of its own, `bones.hang`, and `sway` ([animation.md](animation.md)).
 - **The hard poses go in a file of their own**, `out/<name>_trials.glb`: an arm straight up, a knee to the chest, the trunk turned. They are for your eyes, to find where cloth tears or flesh shrinks, and the verdict on the bones does not wait for a pose that this one never makes. What fails there is written down as a limit, and shown.
-- A long coat and legs: open the free arm a few degrees, make the trousers slimmer where the coat hides them, and push the front of the coat out where a knee comes. A bone you turned on purpose is told to the judge: `$F joints MINE BANK CLIP --meant upperarm,hand`.
+- A long coat and legs: make the trousers slimmer where the coat hides them, and give the coat room in its shape and its slits. The movement is real and stays as it is ([animation.md](animation.md)).
 - Then, still in clay: `$F joints`, `$F through`, and a film of standing, walking and the gesture that this one will make most. Show that film: it is the step in which most is refused.
 
 ## 8. The judge

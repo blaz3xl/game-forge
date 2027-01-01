@@ -3,6 +3,7 @@ What the eye would say of a motion, in numbers and in pictures: does it move as 
 the ground, does the weapon stay in the hands, and when may it change from the back to the hand.
 """
 import math
+import re
 from pathlib import Path
 
 from . import look
@@ -23,6 +24,33 @@ def _is(name, keys):
 def _finger(name):
     p = plain(name)
     return any(k in p for k in FINGERS)
+
+
+WRUNG = 15                                                                                # degrees a hand may turn on itself beyond what it does in the real clip
+
+
+def _own_turn(rest_mum, rest, now_mum, now, along):
+    """How many degrees a bone has turned about its own length against the one it hangs from, since the pose of rest."""
+    def axes(m): return [unit(m[k:k + 3]) for k in (0, 4, 8)]
+    def under(a, b): return [[dot(x, y) for x in a] for y in b]                           # the axes of b as a sees them
+    was, is_ = under(axes(rest_mum), axes(rest)), under(axes(now_mum), axes(now))
+    d = [[sum(is_[k][r] * was[k][c] for k in range(3)) for c in range(3)] for r in range(3)]  # the turn from one to the other, in the axes of its mother
+    a = unit([dot(along, x) for x in axes(rest_mum)]); w = math.sqrt(max(0., 1 + d[0][0] + d[1][1] + d[2][2])) / 2
+    v = (d[2][1] - d[1][2], d[0][2] - d[2][0], d[1][0] - d[0][1])
+    return abs((math.degrees(2 * math.atan2(dot(v, a), 4 * w * w)) + 180) % 360 - 180) if w > 1e-4 else 180.
+
+
+def wrung(rig, clip, frames=16):
+    """{hand: (degrees, second)}: the most that each hand turns about its own length against its forearm."""
+    out, end = {}, rig.length(clip)
+    hands = [i for i in rig.joints if re.sub('left|right', '', plain(rig.names[i])).strip('lr') == 'hand' and rig.parent[i] in rig.joints]
+    for t in (end * k / (frames - 1) for k in range(frames)):
+        w = rig.world(clip, t)
+        for i in hands:
+            mum = rig.parent[i]; on = next((c for c in rig.children(i) if 'middle' in plain(rig.names[c])), None); a, b = (i, on) if on is not None else (mum, i)
+            d = _own_turn(rig.bind[mum], rig.bind[i], w[mum], w[i], unit(sub(rig.bind[b][12:15], rig.bind[a][12:15])))
+            if d >= out.get(rig.names[i], (0, 0))[0]: out[rig.names[i]] = (d, t)
+    return out
 
 
 def joints(mine, bank, clip, frames=16, meant=()):
@@ -97,6 +125,11 @@ def joints(mine, bank, clip, frames=16, meant=()):
         else: lines.append(f'  ok   the bones of the body point where the original\'s do{"" if known else f" (worst difference {rest:.1f} degrees)"}')
         if hand_: lines.append(f'  LOOK fingers that are not as in the original, in degrees: {say(hand_)}. Right if you opened or closed that hand: --meant')
         if known: lines.append(f'  --   turned on purpose, in degrees: {say(known)}')
+    real = {plain(n): d for n, (d, _) in wrung(b, source, frames).items()} if source else {}
+    for n, (d, t) in wrung(a, clip, frames).items():
+        if d - real.get(plain(n), 0.) <= WRUNG: continue
+        why = any(plain(m) in plain(n) for m in meant); fine &= why
+        lines.append(f"  {'--  ' if why else 'LOOK'} {n} turns {d:.0f} degrees on itself at {t:.2f} s" + (f', in the real clip {real.get(plain(n), 0.):.0f}' if source else ', in a clip that no bank knows') + '. Put the real clip on the model as it is')
     ok = low > -.04; fine &= ok
     lines.append(f'  {"ok  " if ok else "LOOK"} lowest point {low * 100:+.1f} cm from the ground')
     for g, (hi, lo, t) in bad.items():

@@ -2,6 +2,12 @@
 
 Nobody invents a skeleton here and nobody animates people by hand while good free motion exists. One takes a file, keeps its bones and their names, changes their lengths to the character's measures, and checks.
 
+**You do not animate. The animations are those that exist already, with their bones, and you put them on the model.**
+
+**The order is fixed: pictures → model → adjust the model → bones at the true joints → real movements that exist already, as they are.** A person's movement is never written with numbers, and a clip is never mended by turning an arm or pushing a strip to hide a fault of the model. What goes through, wrings or collapses is mended in the model, in the place of a bone or in the weights. Learnt from a lamp lifted by formula: the wrist turned 47 degrees on itself and the forearm none, and it looked broken at once.
+
+**Best of all is a body that brings its bones and its weights**, made by people who do only that, with a clean licence: MakeHuman's body (CC0) has weights for the same names of bones as the bank. Face, clothes, weapons and paint are yours, from the sheets; close clothes are taken from that body's own surface, so that they bend as it does.
+
 ## Where to look
 
 [bones.md](bones.md): every bank, rigger, model and service, with what it gives, its licence and its price, and a short rule to choose. Write in `forge/sources.md` what was taken, from whom, under which licence. Several banks share clips under other names: compare before showing one as new.
@@ -73,13 +79,13 @@ What to do with a LOOK:
 |---|---|---|
 | shoulder collapses | modelled in a T; too few rings | `stance(arms=45)`, `divide()` round the armpit |
 | elbow or knee like a hose | joint is not in the middle of the limb | move the limb over the bone, one more ring on each side |
-| hand passes through the hip | character wider than the mannequin | wider `shoulder`, or open the arms a few degrees |
+| hand passes through the hip | character wider than the mannequin | a wider `shoulder` in `fit`, or slimmer clothes at the hip; the clip stays |
 | foot in the ground or floating | legs changed without the hips | let `fit` do it; check the sole's thickness |
 | something goes through the body | nobody looked at every moment | `$F through MINE.glb`, with `--held` what is in the hand; it names the clip, the second and the place |
 | shoulder, elbow or knee goes thin when it bends | skin that goes straight from one bone to the next loses flesh by the cosine of half the angle | `$F through` says how much; `rig.halves()` once, before writing: one more bone in each joint that turns half as far and swells a little. The bank's bones and clips stay as they were. More rings help only after that |
 | skirt goes through the thigh | weights only from the spine | let it take them from the legs too, or hang it in chains and `sway(closed=...)` |
 | helmet bends | soft weights | `part.bones = ['head']`: metal and wood belong to ONE bone, cloth and skin to several |
-| forearm like a wrung cloth | the whole turn of the hand falls on one bone | a helper bone half way that takes half the turn, always by a rule, never by hand |
+| forearm like a wrung cloth | many real clips keep the whole turn in the hand's bone (over 100 degrees in a blow) | the clip stays; the MODEL gets a helper bone in the forearm that takes half the turn, by a rule |
 
 ## From a text or a video
 
