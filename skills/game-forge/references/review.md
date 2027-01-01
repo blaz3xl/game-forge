@@ -8,7 +8,7 @@ The user should never be the first to see that the chin is wrong. After every st
 2. Put it beside the sheet. Outline first: would the black shape be recognised? Then proportions, then planes, then details. In that order: a perfect buckle on a wrong torso is a wrong torso.
 3. Write down **the three worst faults**, each as *where - what is wrong - what it should be - by how much*: "jaw, front view - narrows to a point like a woman's in this style - corners as wide as the cheekbones, 2 cm lower - +12 mm each side". A fault without a measure is a complaint.
 4. Change **only** those. Keep the file from before.
-5. `$F versus before.glb after.glb --head --sheet sheets/turnaround.png`: the picture of before and after, front and profile, and the list of pieces that moved. If a piece moved that is not in your list, undo it: the user had accepted that piece.
+5. `$F versus before.glb after.glb --head --sheet sheets/turnaround.png`: the picture of before and after, front and profile, and the list of pieces that moved. It also names what was only repainted, given another shine, or moved by another clip. If a piece is there that is not in your list, undo it: the user had accepted that piece.
 6. Again, at most three rounds per step. If the third still fails, the approach is wrong (way A for a realistic face, a bad sheet, a bank that does not fit): say so and change it, instead of polishing.
 
 When the user names a fault, do the same with theirs: their words first, exactly that, nothing else, before and after.
@@ -22,7 +22,7 @@ When the user names a fault, do the same with theirs: their words first, exactly
 | **painted** | paint that slides off the shape; light painted from two sides; noise instead of brush strokes; plastic shine |
 | **dark fantasy** | clean, toy-like, symmetrical; saturated reds; gold everywhere; cartoon skulls; armour like a tin; smooth cloth; glowing eyes as a remedy for no face |
 | **low-poly** | smooth shading mixed with facets; too many faces; colours without a plan |
-| **realistic** | face like wax; skin of one colour; eyes without a wet edge; clothes without thickness |
+| **realistic** | hair and beard like felt or moss, or with a hard upper edge; ears like slabs; face like wax; skin of one colour; eyes without a wet edge; clothes without thickness |
 
 ## By thing
 
@@ -31,7 +31,7 @@ When the user names a fault, do the same with theirs: their words first, exactly
 - **Weapons:** haft thin enough for a hand (3 to 4 cm) and not longer than its wielder unless meant; head joined to the haft in a believable way; size at playing distance: usually 1.2 to 1.4 times the real one.
 - **Places:** is there somewhere to go? does the eye find it? is there anything for scale (door, stair, barrel)?
 - **Effects:** see [effects.md](effects.md#the-critic).
-- **Motion:** feet that slide, knees that lock, hands through the body, everything that starts and ends at the same moment.
+- **Motion:** everybody at rest like a fighter; an empty hand open in the air; a gesture in front of the chest, lost against the body; feet that slide, knees that lock, hands through the body, everything that starts and ends at the same moment.
 
 ## The whole cast on one sheet
 

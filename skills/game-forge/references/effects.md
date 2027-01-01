@@ -36,7 +36,7 @@ Every skill has its card ([plan.md](plan.md#4-the-skills-each-with-its-card)). T
 `scene.json`:
 
 ```json
-{"model": "out/paint.glb", "clip": "Sword_Attack", "weapon": "../hammer/out/paint.glb", "hold": "hold.json", "skill": "skills/quake.js", "to": 3.2, "night": true, "camera": {"yaw": 28, "pitch": 14, "far": 6}}
+{"model": "out/paint.glb", "clip": "Attack_1H", "weapon": "../hammer/out/paint.glb", "hold": "hold.json", "skill": "skills/quake.js", "to": 3.2, "night": true, "camera": {"yaw": 28, "pitch": 14, "far": 6}}
 ```
 
 `skills/quake.js`:

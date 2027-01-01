@@ -26,7 +26,8 @@ One person or creature that moves, two at most, **finished for real**: the same 
   "words": "The keeper, as he will be in the game.",
   "pieces": [{
     "thing": "keeper", "file": "things/keeper/out/keeper.glb", "words": "one or two sentences: what to look at",
-    "clips": [{"name": "Idle", "label": "At rest"}, {"name": "Walk", "label": "Walk"}],
+    "clips": [{"name": "Idle", "label": "At rest"}, {"name": "Walk", "label": "Walk"}, {"name": "Raise", "label": "Raises the lantern"}],
+    "looks": [{"of": "face", "clip": "Idle", "at": 0.6}, {"of": "gesture", "clip": "Raise", "at": 1.4}],
     "with": [{"file": "things/lantern/out/lantern.glb", "hold": "things/lantern/hold.json"}],
     "film": "things/keeper/walk_film.webp"
   }],
@@ -35,9 +36,11 @@ One person or creature that moves, two at most, **finished for real**: the same 
 }
 ```
 
+`looks` are two still pictures under the model, taken by the page itself: **the face from near, and the gesture at its height**. Nobody can judge a beard, an ear or a lifted arm on a whole figure that turns, and what the user could not see they will send back later. People and creatures must have both; `at` is the second of the clip (`gesture` says which is its highest), `yaw` the degrees it is turned, `label` other words, `near` the metres that fit in the height. More may be added.
+
 `light` adds the game's own lights to day, dusk and night, or replaces them by the same name. `film` is shown where the browser has no 3D. `"hang": true` in `hold.json` makes the thing hang straight down from the hand. "As in the game" uses the camera and sizes of the style.
 
-Before showing it: `joints` and `film` of every clip, `look` beside the sheet, the three worst faults corrected. The faults that stay go to `doubts`, said plainly: finding them there gives trust, finding them alone takes it away.
+Before showing it: `joints` and `film` of every clip, `gesture` of the one that is most its own, `look` beside the sheet, the three worst faults corrected. The faults that stay go to `doubts`, said plainly: finding them there gives trust, finding them alone takes it away.
 
 ## Yes, and again
 

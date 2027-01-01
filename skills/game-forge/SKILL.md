@@ -77,7 +77,7 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 | A whole game, or to begin | [start.md](references/start.md), [pages.md](references/pages.md) | the road above |
 | A look, a style guide, "make it look like X" | [style.md](references/style.md) | look at the game, propose, write `style.json` |
 | To know who can paint, "I have no Codex" | [painters.md](references/painters.md) | `painters`, ask, `painter`, `browser` |
-| Bones, a rig, movements, "where do I get animations" | [bones.md](references/bones.md), [animation.md](references/animation.md) | `bone-ways`, choose, fit, film |
+| Bones, a rig, movements, "where do I get animations" | [bones.md](references/bones.md), [animation.md](references/animation.md) | `bone-ways`, choose, `bend`, fit, film, `gesture` |
 | A list of what is missing, a whole game | [plan.md](references/plan.md) | inventory, order, clips per thing |
 | A character, an NPC, clothes | [sheets.md](references/sheets.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, hair, paint, bones, clips |
 | "The chin is wrong", any correction | [review.md](references/review.md) | before, only that, after |

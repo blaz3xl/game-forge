@@ -35,7 +35,7 @@ Nothing is cut out of somebody else's model, not even to measure it.
 |---|---|---|
 | `turnaround` | first, always, for people | front, left profile and back, each as large as it can be: outline, proportions, colours, paint |
 | `head` | when the head is seen close | large, bare neck, mouth closed and quiet, no painted shadow: forehead, nose, jaw in profile. In a realistic game page 1 shows it too, because there it decides |
-| `locks` | hair made of ribbons (realistic, painted) | loose locks, each apart, to be cut out |
+| `locks` | hair of a special kind, in realistic or painted styles; usually the colours of `head` are enough | dense straight locks, each apart, ending in points: how its hair falls, thick or fine |
 | `faces` | if it has expressions | only eyes, brows and mouth change: they become shapes of one face |
 | `pieces` | for every hero | each garment without the body |
 | `object` | weapons, items, props | front, side, back |

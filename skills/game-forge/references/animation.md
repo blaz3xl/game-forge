@@ -13,12 +13,36 @@ Another bank may be used beside the first only if its bones have the same names,
 
 ## Choosing a clip
 
-`$F bones bank.glb` lists bones and clips. Choose by weight and intention, not by name: a war hammer needs a clip in which the hips lead and the arms arrive late; a dagger one in which the hand leads. Look at it: `$F film bank.glb bank.glb Sword_Attack`.
+`$F bones bank.glb` lists bones and clips. Choose by weight and intention, not by name: a war hammer needs a clip in which the hips lead and the arms arrive late; a dagger one in which the hand leads. Look at it, with a name of that list: `$F film bank.glb bank.glb Attack_1H` (a bank without a body is drawn as sticks).
 A clip that is almost right can be cut (`rig.piece(clip, a, b, name)`), reversed (`rig.reverse(clip, name)`), played at another speed or held on a pose. That is cheaper than another bank.
 
 - **Two clips one after the other**: `rig.join(name, *clips)`, for a cast that the bank keeps in three parts (enter, shoot, exit).
 - **A second bank with other names but the same rest pose**: `rig.borrow(bank, clip, name)` pairs the bones by place and copies their turns in the world. Look at its film before trusting it, as with every clip.
 - **One-handed run with a two-handed weapon**: `rig.grasp(clip, spec, at, arm, fist=(clip, second))` bends the free arm so that its hand holds the haft in every pose, and returns the worst gap.
+
+### The way this one stands
+
+The `Idle` of a bank is nearly always a fighter's: legs apart, one foot ahead, an open hand out to the side. On an old man, a clerk or a child it is wrong, and it is the clip that is seen most. First say in one line how THIS one waits (weight, shoulders, what the free hand does); then look for a clip that is nearer; if there is none, bend the one you have:
+
+`$F bend bank.glb Idle --feet .45 --stagger .5 --stand .7 --shoulders 5 --arms 6 --lean 6 --rest l` draws before and after and prints the line for build.py, `rig.bend('Idle', feet=.45, ...)`.
+
+- `feet`, `stagger`: how far apart they are, sideways and front to back, beside the clip (.5 is half). `stand`: how much of the bend of the knees is taken away. The soles stay where the ground is.
+- `shoulders` lowers them, `arms` brings the upper arms in, `elbows` opens them, `lean` and `head` tilt forwards: all in degrees.
+- `rest='l'`: that arm hangs and swings a little, its fingers half closed. An empty hand held open in the air says "fight" or "dummy". Over a wide coat add `apart=8`.
+
+### What a gesture is for
+
+Before choosing or making a gesture, write what it is FOR; that says where the hand goes, and it is read by the black shape of the body, not by its details:
+
+| for | the hand | |
+|---|---|---|
+| `light` | at the eyes or above the head, ahead | who holds it under the chest lights only their own belly |
+| `call`, `threaten` | above the head | |
+| `point` | at the shoulder, arm nearly straight | |
+| `show`, `give` | at the chest, well ahead of it | |
+
+`rig.reach('Raise', 'r', at=(.15, .14, .27), of='eyes', when=[(0, 0), (.8, 1), (2.2, 1), (3, 0)])` takes the hand there and back (metres from the eyes: out, up, ahead) and returns what the arm lacks. Then
+`$F gesture mine.glb Raise --for light --hand r` measures its height and its distance from the body and draws the black shape from three sides. **LOOK means that nobody will read it from afar**: higher, further out, or towards the camera's side.
 
 Speed sells weight: heavy blows wait long, strike in 2 to 4 frames, and rest long. Do not stretch the whole clip; stretch the wait and the rest.
 
@@ -33,6 +57,7 @@ rig.stance(arms=45)                                                  # the pose 
 Then, for every clip that the character uses:
 
 - `$F joints mine.glb bank.glb CLIP...` compares each bone's direction with the original (it must be the same movement), the height of the feet, and measures shoulders, elbows, wrists, hips, knees and ankles: how far the skin stretches and how far it folds.
+  It names the bones that differ. A hand that you opened or an arm that you bent on purpose is not a fault: `--meant pinky,ring,upperarm_l` (part of a name is enough) leaves it out of the verdict.
 - `$F film mine.glb bank.glb CLIP` puts the original above and yours below, moment by moment. **Show this to the user**, that is what they can judge.
 
 What to do with a LOOK:
@@ -43,7 +68,7 @@ What to do with a LOOK:
 | elbow or knee like a hose | joint is not in the middle of the limb | move the limb over the bone, one more ring on each side |
 | hand passes through the hip | character wider than the mannequin | wider `shoulder`, or open the arms a few degrees |
 | foot in the ground or floating | legs changed without the hips | let `fit` do it; check the sole's thickness |
-| skirt goes through the thigh | weights only from the spine | let it take them from the legs too, or hang it in chains |
+| skirt goes through the thigh | weights only from the spine | let it take them from the legs too, or hang it in chains and `sway(closed=...)` |
 | helmet bends | soft weights | `part.bones = ['head']`: metal and wood belong to ONE bone, cloth and skin to several |
 | forearm like a wrung cloth | the whole turn of the hand falls on one bone | a helper bone half way that takes half the turn; the same at shoulder, hip and knee, always by a rule, never by hand |
 
@@ -55,7 +80,15 @@ What comes out is raw: clean the feet, cut the loop, bring it to the bones by `r
 ## What the bank does not know
 
 Capes, strips, braids, tails of cloth, big ears: `rig.hang(name, parent, points)` adds a small chain that hangs from a bone of the file; `rig.sway(clip, wind=(0, 0, -6), keep_out=[...])` lets it swing and writes it into the clip. `stiff` from .3 (leather) to .05 (silk); long torn strips: `stiff=.07, drag=.14`, with the air of the run against them (`wind=(0, 0, -7)`). `keep_out`: capsules of trunk, thighs and arms. In a loop the end meets the
-beginning by itself. If the engine has its own cloth or spring bones, leave the chains and let it move them.
+beginning by itself; in a clip that does not loop, the chains hang for `settle` seconds before it begins. Three kinds, each with its own call and `only='beginning of the names'`:
+
+- **Loose strips** (a torn cape, braids): as above.
+- **One garment that goes round the legs**, modelled as strips (a closed coat, a skirt): `rig.sway(clip, closed='skirt', keep_out=[('thigh_l', 'calf_l', .11), ...])`. The strips move together; one by one they part, and the knee comes out between two of them.
+- **What only hangs** (a lantern on its ring, a key, a pendant): `stiff=0`. With any stiffness it stays lying as the hand lay when it was modelled.
+
+Then look at it from the front at the widest step. 
+
+If the engine has its own cloth or spring bones, leave the chains and let it move them.
 
 Faces: open the mouth on the strike, close the eyes at the hit, at most 3 or 4 changes per clip.
 

@@ -59,8 +59,37 @@ tendencies of drawing, not laws: the sheet decides.
 
 ## 4. Hair
 
-Never a helmet. Locks: first a cap close to the skull so that no scalp is seen; then 12 to 30 `tube`s with `flat=.35, tip=True`, thick at the root, each its own curve, in three layers (back, sides, front). Groups of 2 or 3 locks that point together, and some that break the rule. Locks start INSIDE the
+Never a helmet, never a carpet. Two ways:
+
+**Drawn styles (cel, toon, chunky painted).** First a cap close to the skull so that no scalp is seen; then 12 to 30 `tube`s with `flat=.35, tip=True`, thick at the root, each its own curve, in three layers (back, sides, front). Groups of 2 or 3 locks that point together, and some that break the rule. Locks start INSIDE the
 cap. Name them `lock_01`... so that "that one covers the eye" is one line of change.
+
+**Painted and realistic: `forge.hair`**, the same for a beard, a moustache, long hair, a mane. Hundreds of narrow locks that follow the fall and end in points:
+
+```python
+from forge import hair
+tones = hair.colours('sheets/head.png', (230, 520, 420, 760))          # dark, middle, light: a box of the sheet with hair and nothing else
+pic = hair.strands('out/strands.webp', tones)                          # one picture for all the hair of this person
+chin = beard_mass()                                                    # a plain volume, 6 mm inside the outline of the sheet; its tone: tones[0] at 80 %
+mass = hair.Mass([skin, chin])
+cheek = [(.0705, .128, .012), (.056, .084, .058), (.030, .066, .083)]  # the edge where the hair begins, ear to mouth, one side
+beard = hair.grow('beard', mass, lambda p, n: p[1] < top(p[0]) and p[2] > .004, lambda p: .07 - .18 * abs(p[0]), pic,
+                  flow=lambda p, n: (-p[0] * 5, -1, 0), line=cheek)    # down, and inwards to the point of the beard
+```
+
+1. **The mass first**, in clay: it gives the outline, the locks only its surface. Dark, because it is seen only between them.
+2. **Three layers, from under to over**: wide and dark, the body of it, a few loose thin ones. They are `hair.LAYERS`; for the light version use fewer roots (`every`), never fewer layers.
+3. **Short and thin where hair begins, long below**: `line` is that edge. Without it a beard looks stuck on.
+4. **The fall**: `flow` says how it is combed at each place. Beard: down, and inwards at the sides. Moustache: from the middle outwards, then down, on a mass of the face alone, with `short=.55, reach=.009`. Long hair: away from the parting and back, on a mass of skull, neck and shoulders, `weight=.9, hug=.5, steps=8`, locks twice as wide.
+5. **Closer together along an upper edge that no other hair covers** (under the lip, the parting, the top of the moustache): `every` may be a function of the place.
+6. Darker at the root than at the tip, and normals bent to the mass: `grow` does both. Do not give the locks the normals of their own flat faces.
+
+Judge it near, and from the side: `$F look out/hair.glb --head --views front,three,side --px 900`. Felt or moss: curls with holes, or one layer. Scales: locks too short and wide. Straw: no `flow`. Stuck on: no `line`. A roll or a sausage: bare mass where there should be locks.
+
+About 12,000 faces for a full beard with its moustache, 20,000 for long hair: for somebody seen near. In the crowd, a third of that.
+In the engine the locks are cut out (`alphaMode MASK`), not blended, so that nothing has to be sorted. With antialiasing, three.js softens their edges by `material.alphaToCoverage = true`; `texture.anisotropy = 8` keeps them from turning grey at a slant.
+
+**Ears** are seen as soon as the hair is short: `body.ears(lm, tall=.064)` makes each one whole, rolled edge, ridge, bowl and lobe in one skin, standing 27 degrees off the skull. Painted from a sheet, give it the ear's own box on the profile (`sheet=(frame, box)`): the painted ear is never exactly where the modelled one is, and what slips onto the lobe is hair. `around=18` for the light version.
 
 ## 5. Cloth and what hangs
 
@@ -73,11 +102,12 @@ cap. Name them `lock_01`... so that "that one covers the eye" is one line of cha
 
 ## 6. Paint
 
-Three layers, in this order:
+Four things, in this order:
 
 1. **Matter**: flat `tone`s for cel and low-poly; for painted styles the sheet itself: `bleed(sheet, out)` spreads the borders so that no ground is seen, `Wall(out, height, views).lay(part, sideways=.6)` lays it on. The model must match the sheet's outline within a couple of centimetres or the paint slides: compare first.
 2. **Light and shadow** `shade(parts, ...)`: `bands=2` for cel, 0 for paint. The shadow is tinted (cold violet, warm brown), never grey.
-3. **Line and accents**: `outline` for drawn styles (thinner on the face); wear on edges, dirt from the ground up, one accent.
+3. **What shines and what one sees through**: `part.glow = 1` with `part.glow_tone = '#ff8a2c'` is a flame, over a dark `tone` of the same colour: on a pale one it comes out white. Above 1 it burns towards white, for an engine with bloom. Without `glow_tone` a piece shines in its own colour; `part.clear = .75` is glass, with `rough=.1`. Glass is drawn last and blended, so use it for a lantern, a bottle, a visor, not for a whole palace; two panes, one behind the other, may be sorted wrongly.
+4. **Line and accents**: `outline` for drawn styles (thinner on the face); wear on edges, dirt from the ground up, one accent.
 
 Leave the lit part of the work to the game: if its renderer has real lights, use `shade` at half strength.
 
@@ -86,8 +116,9 @@ Leave the lit part of the work to the game: if its renderer has real lights, use
 1. Order the `head` sheet large: front, true profile, back, one figure 700 pixels high or more. Read the landmarks on it with a grid, front for x and y, profile for y and z, and pass them to `body.head(lm)`.
 2. **Bake**, do not project: `forge.bake.Brush` paints a texture of the head from front and profile, each point from the view that sees it best, with `sheet.Warp(pairs)` pulling the drawn eyes, nose and mouth onto the modelled ones. A mouth that is one centimetre off the lips of the clay is what makes a face
    look like a mask. `Fitted` does the same for arms and garments, which never lie exactly as drawn.
-3. Hair from its own sheet of loose locks (`$F paint ID locks`): ribbons with cut-out edges (`ribbon`, `Part.cut`), three layers, over a cap painted like the hair.
+3. Hair, beard and brows by `forge.hair` ([above](#4-hair)), in the colours of the head sheet. A sheet of loose locks (`$F paint ID locks`) is only needed for hair of a special kind; never cut curls with gaps out of it: that is what looks like felt.
 4. Extra sheets pay for themselves, each with its name in `"extra"` of thing.json ([sheets.md](sheets.md#the-sheets)): without the cape, upper and lower half close, four hands back and palm. What the painter never drew, the model cannot have.
+5. **What lies over the cloth on the sheet must not be painted on the cloth**: the beard on the collar, a hand on the coat, a strap. `bake.behind(coat, [beard, hand_l, hand_r])` is the `fix` of a `Brush`: it finds those places from the pieces themselves and takes the paint from the free half, or from just beside. The pieces have to be in the pose of the sheet. If half of a garment is covered, order it alone as an extra sheet instead.
 
 ### The light version
 
@@ -129,7 +160,7 @@ if STAGE == 'paint':
     wall = Wall(bleed('sheets/turnaround.png', 'out/paint.png'), H, ('front', 'side', 'back', None))
     for p in parts: wall.lay(p, sideways=.6)
     shade(parts, strength=.5)
-glb.write(f'out/{STAGE}.glb', parts, rig, clips=['Idle_Loop', 'Jog_Fwd_Loop', 'Sword_Attack'], name='keeper')
+glb.write(f'out/{STAGE}.glb', parts, rig, clips=['Idle', 'Walk', 'Attack_1H'], name='keeper')        # names as `$F bones` lists them
 ```
 
 Read the docstrings in `scripts/forge/shape.py` and `rig.py` for the exact parameters before using a function the first time.
