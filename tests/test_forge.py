@@ -439,6 +439,45 @@ class Made(unittest.TestCase):
             self.assertAlmostEqual(way_out(p, u, a, b, r, .36), max(0., d), delta=.0045)
 
 
+class Joints(unittest.TestCase):
+    """Flesh that stays at the joints, and fists that fit what they hold."""
+    BANK = SKILL / 'assets' / 'bank' / 'starter-human.glb'
+
+    def left(self, halves):
+        from forge import body, glb, through
+        from forge.rig import Rig
+        rig = Rig(self.BANK)
+        if halves: rig.halves(); rig.halves()                     # twice does nothing more than once
+        with tempfile.TemporaryDirectory() as d:
+            glb.write(Path(d) / 'a.glb', [f(rig, s) for s in 'lr' for f in (body.arm, body.leg)], rig, clips=['Greet', 'Walk']); made = through.Body(Path(d) / 'a.glb')
+            self.assertEqual(len(made.rig.names), len(rig.names))
+            return {(c, f['joint']): f['left'] for c in ('Greet', 'Walk') for f in through.clip(made, c)['flesh']}
+
+    def test_a_bone_in_the_middle_keeps_the_flesh(self):
+        before, after = self.left(False), self.left(True)
+        for key in (('Greet', 'right elbow'), ('Greet', 'right shoulder'), ('Walk', 'left knee')):
+            self.assertLess(before[key], .88, key); self.assertGreater(after[key], .95, key); self.assertLess(after[key], 1.10, key)
+
+    def test_the_bank_keeps_its_bones_and_clips(self):
+        from forge.rig import Rig
+        a, b = Rig(self.BANK), Rig(self.BANK).halves(); self.assertEqual(a.names, b.names[:len(a.names)]); self.assertEqual(len(b.half), 8); self.assertEqual(a.clips.keys(), b.clips.keys())
+
+    def test_each_finger_stops_at_the_haft(self):
+        from forge import grip
+        from forge.rig import Rig
+        rig = Rig(self.BANK)
+        for hand, thick in (('r', .012), ('r', .030), ('l', .020)):
+            got = grip.close(rig, thick, hand)
+            for finger, gap in got['gaps'].items(): self.assertLess(abs(gap), .004, (hand, thick, finger))
+        thin, wide = (grip.close(rig, x, 'r')['palm'] for x in (.010, .030)); self.assertAlmostEqual(abs(wide[0]) - abs(thin[0]), .020, 2)
+
+    def test_it_opens_and_closes_in_a_clip(self):
+        from forge.rig import Rig
+        rig = Rig(self.BANK); i = rig.find('index_02_r'); was = rig.world('Idle', 0.)[i]; rig.close('Idle', .016, when=[(.3, 0), (.6, 1)])
+        for a, b in zip(was, rig.world('Idle', 0.)[i]): self.assertAlmostEqual(a, b, 4)
+        self.assertGreater(max(abs(a - b) for a, b in zip(rig.world('Idle', .1)[i], rig.world('Idle', 1.)[i])), .1)
+
+
 class Through(unittest.TestCase):
     """A body made here, with a hand where no hand can be."""
     BANK = Made.BANK

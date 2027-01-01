@@ -31,6 +31,9 @@ A skeleton is never invented: it comes from one of these, with its names, and on
 | [100STYLE](https://www.ianxmason.com/100style/) | walking and running in 100 manners, BVH at 60 pictures a second | work: BVH has to be brought to the bones | yes, CC BY 4.0: name the author | free |
 | [Poly Haven](https://polyhaven.com), OpenGameArt, itch.io, Sketchfab | loose things and creatures | look at each one | one licence per thing: CC0 or CC BY; never NC | mostly free |
 
+| `paid` [AnimBank](https://animbank.com) | over 25,000 clips, found by a sentence in any language (how it begins, what it does, how it ends); GLB | nothing | its page says yes, and no reselling of the files; what it says of a web game was not read: ask them | 10 credits a clip, by plan |
+| [Cinevva](https://app.cinevva.com/tools/animations) | 260 clips for people, gathered from open banks | a browser | CC0, by its own page | free, by one of its pages; another asks for a plan to export |
+
 **Not for a game that earns:** LaFAN1 (CC BY-NC-ND), Bandai Namco's set (CC BY-NC). **With conditions that a web game cannot meet:** MoCap Online (the clips must not be extractable), ActorCore's movements.
 
 ## Automatic riggers: bones for a body that has none
@@ -55,7 +58,7 @@ A skeleton is never invented: it comes from one of these, with its names, and on
 | [Make-It-Animatable](https://github.com/jasongzy/Make-It-Animatable) | people, with Mixamo's bones | NVIDIA | MIT |
 | [MagicArticulate](https://github.com/Seed3D/MagicArticulate) | bones for any shape | NVIDIA | Apache 2.0 |
 
-Anymate has no licence, and that of RigAnything was not verified: leave them. Installing any of these is several gigabytes: ask first. What comes out has names like `bone_12`: rename them, and check each clip, because no bank fits them directly.
+Anymate has no licence and RigAnything's is for research only: leave them. (Blender has free rigs to learn from, such as BlenRig and GameRig: their code is GPL, which binds who passes the add-on on, not what one makes with it. Look how they share the skin of a shoulder; a browser game needs few bones, not theirs.) Installing any of these is several gigabytes: ask first. What comes out has names like `bone_12`: rename them, and check each clip, because no bank fits them directly.
 
 ## Movement out of a text or a video
 

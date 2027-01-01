@@ -13,6 +13,8 @@ Another bank may be used beside the first only if its bones have the same names,
 
 ## Choosing a clip
 
+**First write the gesture in three sentences, as if to an actor: how it begins, what effort it makes, how it ends.** "The lamp hangs by his thigh; he lifts two kilos slowly, elbow low, the back leaning away; he ends still, the lamp before his face." Then look for a recording of that EFFORT, not of the place where the hand ends: a greeting also ends with the hand beside the head, and bent into the lifting of a lamp it stays a greeting, with its elbow thrown out and its legs asleep. Real bones and a real recording do not help if it is a recording of something else. For a gesture that will be seen a lot, show the user two or three candidates as film, side by side, and let them choose.
+
 `$F bones bank.glb` lists bones and clips. Choose by weight and intention, not by name: a war hammer needs a clip in which the hips lead and the arms arrive late; a dagger one in which the hand leads. Look at it, with a name of that list: `$F film bank.glb bank.glb Attack_1H` (a bank without a body is drawn as sticks).
 A clip that is almost right can be cut (`rig.piece(clip, a, b, name)`), reversed (`rig.reverse(clip, name)`), played at another speed or held on a pose. That is cheaper than another bank.
 
@@ -37,13 +39,15 @@ Before choosing or making a gesture, write what it is FOR; that says where the h
 
 | for | the hand | |
 |---|---|---|
-| `light` | at the eyes or above the head, ahead | who holds it under the chest lights only their own belly |
+| `light` | before the face, at the height of the eyes, an arm half stretched ahead; the elbow below the hand | under the chest it lights only their own belly; beside or over the head it is a greeting |
 | `call`, `threaten` | above the head | |
 | `point` | at the shoulder, arm nearly straight | |
 | `show`, `give` | at the chest, well ahead of it | |
 
 `rig.reach('Raise', 'r', at=(.15, .14, .27), of='eyes', when=[(0, 0), (.8, 1), (2.2, 1), (3, 0)])` takes the hand there and back (metres from the eyes: out, up, ahead) and returns what the arm lacks. Then
 `$F gesture mine.glb Raise --for light --hand r` measures its height and its distance from the body and draws the black shape from three sides. **LOOK means that nobody will read it from afar**: higher, further out, or towards the camera's side.
+
+**What is lifted weighs, and the whole body says so.** The hand alone going up is a puppet's. Look for these, and refuse the clip if most are missing: it passes before the body and not round the side; the forearm folds first and the elbow follows, below the hand; the shoulder blade rises; the trunk leans a little away from the load and the weight goes to the other foot; hips, back, shoulder, arm and head set out one after another and not together; a small settling at the end, and what hangs from the hand comes to rest later than the hand.
 
 Speed sells weight: heavy blows wait long, strike in 2 to 4 frames, and rest long. Do not stretch the whole clip; stretch the wait and the rest.
 
@@ -70,10 +74,10 @@ What to do with a LOOK:
 | hand passes through the hip | character wider than the mannequin | wider `shoulder`, or open the arms a few degrees |
 | foot in the ground or floating | legs changed without the hips | let `fit` do it; check the sole's thickness |
 | something goes through the body | nobody looked at every moment | `$F through MINE.glb`, with `--held` what is in the hand; it names the clip, the second and the place |
-| shoulder or elbow goes thin when it bends | one ring of faces, or weights that change at a line | `$F through` says how much; then [the joint](modelling.md#3-clay), not the clip |
+| shoulder, elbow or knee goes thin when it bends | skin that goes straight from one bone to the next loses flesh by the cosine of half the angle | `$F through` says how much; `rig.halves()` once, before writing: one more bone in each joint that turns half as far and swells a little. The bank's bones and clips stay as they were. More rings help only after that |
 | skirt goes through the thigh | weights only from the spine | let it take them from the legs too, or hang it in chains and `sway(closed=...)` |
 | helmet bends | soft weights | `part.bones = ['head']`: metal and wood belong to ONE bone, cloth and skin to several |
-| forearm like a wrung cloth | the whole turn of the hand falls on one bone | a helper bone half way that takes half the turn; the same at shoulder, hip and knee, always by a rule, never by hand |
+| forearm like a wrung cloth | the whole turn of the hand falls on one bone | a helper bone half way that takes half the turn, always by a rule, never by hand |
 
 ## From a text or a video
 
@@ -109,6 +113,8 @@ The weapon has its grip at its own origin and its working end up (+y). `hold.jso
 ```
 
 `palm`, `turn`: from the hand's bone to where and how the haft lies. `end`, `tip`: the two ends of the weapon (for the ground, and for the trail). `other`: the second hand of a two-handed weapon. `rest`: where it waits when it is put away. `"hang": true`: a lantern, a bucket, a censer: the trial page lets it hang straight down; in the game give it a swing.
+
+**The fist fits what it holds.** A fist taken from a clip is as wide as whatever its actor held: round a dagger it floats, into a great haft it sinks. `rig.close(clip, radius, hand='r')` closes each finger, joint by joint, until its flesh touches a haft of that radius, and brings the thumb round from the other side. It returns `palm`, where the haft has to lie for that thickness (put it in `hold.json`), and the gap of each finger. `when=[(0, 0), (.3, 1)]` opens and closes it. Worked out once for each weapon, it costs the game nothing; in the game, keep one set of turns for each thickness (thin, middle, thick) and mix them. Knuckles that go white, veins and lines are not shape: the material draws them ([living.md](living.md)).
 
 Refused at first sight, always: hands that cross each other, arms like tubes, a one-handed blow bent until two hands hold it.
 

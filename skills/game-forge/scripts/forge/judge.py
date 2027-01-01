@@ -44,9 +44,11 @@ def joints(mine, bank, clip, frames=16, meant=()):
         for n, j in enumerate(a.joints):
             if not _is(a.names[j], keys): continue
             mum = a.joints.index(a.parent[j]) if a.parent[j] in a.joints else None
+            # A bone in the middle of the joint (rig.halves) carries skin that belongs to both: without it there would be no bend to look at.
+            between_ = {m for m, i in enumerate(a.joints) if i in a.hanging and not a.children(i) and size(sub(a.bind[i][12:15], a.bind[j][12:15])) < .004}
             edges = []
             for s in skin:
-                shared = [i for i, ws in enumerate(s.skin) if sum(w for q, w in ws if q == n) > .15 and sum(w for q, w in ws if q == mum) > .15]
+                shared = [i for i, ws in enumerate(s.skin) if sum(w for q, w in ws if q == n or q in between_) > .15 and sum(w for q, w in ws if q == mum or q in between_) > .15]
                 on = set(shared)
                 pairs = {(min(x, y), max(x, y)) for t in s.t for x, y in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])) if x in on and y in on}
                 edges += [(s, x, y, size(sub(s.p[x], s.p[y]))) for x, y in pairs]

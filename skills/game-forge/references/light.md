@@ -26,6 +26,16 @@ Do them from top to bottom: each needs the one above it. Rays and halos over fla
 | **Planar reflections** | still water, polished floor | first wet ground that shows the sky, or a mirrored picture of the few large things; the true one at half size, one plane at a time, only when in sight | the true one draws the scene a second time | waves, mud, floors of rough stone; phones |
 | **Depth of field, motion blur, grain** | cinema | in a scene that one watches | one pass each | in play: they hide what the player must see |
 
+## A light that somebody carries
+
+A lantern, a torch, a staff. It is the cheapest drama there is, and it goes wrong in the same five ways every time:
+
+- **The light has its own bone, at the flame**, not at the fist nor at the handle; the page or the engine hangs its lamp there. What hangs from the hand swings from a second bone at the ring, a moment later than the hand.
+- **The solid parts throw a shadow, the thin ones do not.** Rods, wires and glass draw hard lines on the coat, so they are left out; but tank and lid stay in, or the thing floats: everybody misses the shadow on the ground, nobody misses that of a wire.
+- **The one who carries it throws a shadow too**, away from the lamp. A small shadow map is enough (512), beginning beyond the lantern itself so that it does not shut in its own light.
+- It lights the near side of its bearer, warm, and falls off within a few steps. The far side keeps the cold light of the place: both are wanted.
+- **The same metal is not equally bright everywhere**: roughness changes with wear (polished where the hand goes, dull where it has rusted). One single value is what makes metal look like plastic.
+
 ## Rules
 
 - **The light tells where to go** ([maps.md](maps.md#5-dress-it)): the brightest is the goal or the danger.

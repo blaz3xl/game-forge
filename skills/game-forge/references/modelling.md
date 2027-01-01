@@ -45,7 +45,7 @@ Bevel everything that is not a blade: a sharp 90 degree edge catches no light an
 One plain colour, no hair, no paint: only then are proportions seen. Order: the large masses, then the outline, then planes, then details; head and body, then garments as volumes, then hands. Half of the time goes to the head: expression and proportion before wrinkles, comparing crops of the same size.
 Then the same clay in hard poses (`rig.stance({...})`: a strike, a crouch, a fall), before any paint. If the game has its movements already, give them to the clay (`glb.write(..., rig, clips=[...])`) and ask `$F through out/clay.glb`: what goes through the body, and how much flesh shoulders, elbows, seat and knees lose where they bend most. Here a wrong shoulder costs a shoulder; after the paint it costs the paint and the bones too.
 
-What a joint needs: three rings of faces or more across the bend, closer together than on the bone; weights that go from one bone to the next over the width of the limb, not at a line; the shoulder shared between collar bone, arm and the helper that turns half as much; cloth over it with the weights of the skin below (`wrap`). Ready-made bones do not save a joint with one ring.
+What a joint needs: three rings of faces or more across the bend, closer together than on the bone; weights that go from one bone to the next over the width of the limb, not at a line; the shoulder shared between collar bone, arm and the bone that turns half as much (`rig.halves()`, once, before writing: it does shoulders, elbows, knees and ankles, weights and clips included); cloth over it with the weights of the skin below (`wrap`). Ready-made bones do not save a joint with one ring.
 
 **Do not start from nothing.** `forge.body` builds a person round the bones of the bank, in named pieces: `head(lm)`, `eyes(lm)`, `ears(lm)`, `neck`, `torso`, `arm`, `hand`, `leg`; `place(rig, pieces_of_the_head)` sets the head on the neck. The head is one smooth skin that passes through about fifty named landmarks
 (`body.HEAD`: `'jaw corner'`, `'chin'`, `'cheekbone'`, `'nose tip'`...). Measure them on the `head` sheet, front and profile, and write only what differs: `lm = body.marks({'jaw corner': (.006, -.008, 0), 'chin side': (.004, 0, 0)})`. `body.WOMAN`, `body.OLD`, `body.CEL` are such lists too, to be combined.
@@ -103,6 +103,15 @@ In the engine the locks are cut out (`alphaMode MASK`), not blended, so that not
 - Layers: each one 4 to 8 mm further out than the one below, or they will fight for the same place in motion.
 
 ## 6. Paint
+
+**What the sheet gives and what it does not.** A painted sheet stretched over a body is at its best where nobody could invent what it shows: a face, a tattoo, an emblem, embroidery. On oilskin, leather, wool, skin of the hands and metal it comes out blurred, with the painter's own light and stains baked in, and it loses to a plain material that has relief of its own. So in painted and realistic styles:
+
+| From the sheet, laid on or baked | From a material worked out by numbers |
+|---|---|
+| the face, ears, neck; what is unique | weave, grain, pores, veins, knuckles, scratches: **relief and roughness** in a small tile, repeated at its true size (a thread is a millimetre, also on a giant) |
+| of everything else its **colour**, three or four calm tones with the light taken out, and WHERE it is worn, wet, salty, dirty: a soft, small map | seams, stitches, hems, soles: shape, or a narrow strip of their own, never a blurred line of paint |
+
+The judge is a close picture of one boot, one knee, one shoulder and one hand, each beside the same piece with a flat colour and its material alone. If the flat one looks more real, the paint goes.
 
 Four things, in this order:
 
@@ -174,7 +183,8 @@ Read the docstrings in `scripts/forge/shape.py` and `rig.py` for the exact param
 - A pretty close-up that is mud at playing size: too many small things of the same contrast. Join them, keep three tones.
 - Two mirrored halves look dead: move the parting of the hair, one buckle, one tear.
 - A crease finer than the net turns into a stain. Paint it, or give that place more faces.
-- Spend faces on the outline, the face and the hands; a flat back needs few.
+- Spend faces on the outline, the face and the hands; a flat back needs few. **Count them by part before you paint**, and look at who pays: for a person seen near, hair and beard at most a fifth of the whole, the head another fifth, each hand 4 %, each boot 3 %, each trouser leg 3 %, and a cloak or coat enough for real folds (a tenth). A keeper of ours spent a third on his beard and less than 1 % on each trouser leg: everybody saw the knees, nobody counted the locks.
+- A seam of the net down the front of a boot or along a sleeve is seen as a scar. Put it at the inner side, and weld the directions of the light across it.
 - Do not raise the number of faces to hide a wrong shape. Fix the shape.
 
 **The light of a finer net.** When the same thing exists with many points and with few, `part.facing_as` takes one direction for each point of the light one, read on the dense one (average it over the size of a face first: one point that falls in a furrow makes a stain). `part.crease` is then not used.

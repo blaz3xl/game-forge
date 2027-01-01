@@ -341,6 +341,14 @@ class Rig:
         self.clips[clip] = keep
         return worst
 
+    def close(self, clip, radius, hand='r', spec=None, when=None, **how):
+        """
+        Closes the fingers round a haft of this radius, each until its flesh touches it, and the thumb from the other side: see grip.py. A dagger and a
+        spear are not held with the same fist. Gives where the haft has to lie ('palm', for hold.json) and how far each finger stays from it.
+        """
+        from .grip import write
+        return write(self, clip, radius, hand, spec, when, **how)
+
     def both(self, clip, spec, at, arms=(('upper_arm.R', 'forearm.R', 'hand.R'), ('upper_arm.L', 'forearm.L', 'hand.L')), tilt=None, fist=None, when=None, share=.97, fps=40):
         """
         A clip made for one hand, for a weapon held with two. The other arm rarely reaches the haft: so the first hand is drawn towards it just as
