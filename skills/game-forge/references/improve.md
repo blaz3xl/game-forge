@@ -8,7 +8,7 @@
 2. **See it.** Run the game as its README or its `package.json` says and take two pictures in its own camera, one with a person near and one of the world. If there is no browser here that you can use, ask them for two screenshots, and go on meanwhile with its models: `$F look FILE.glb --views front,three,side` (`--cel` for anime), all the people on one sheet.
 3. Read the notes that `scan` names, above all what was refused before.
 
-**The style is the one the game has.** Say it back in two lines, with its colours (`$F init --family ...` writes it, then correct `forge/style.json` by what you saw). Another style, or a step towards another, only with their yes. If the game has three styles at once, ask which of its own things is the one they like best: that is the measure of all.
+**The style is the one the game has.** Say it back in two lines, with its colours (`$F init --family ...` writes it, then correct `forge/style.json` by what you saw; its `ground` is the background of the SHEETS, not the ground of the game). Another style, or a step towards another, only with their yes. If the game has three styles at once, ask which of its own things is the one they like best: that is the measure of all.
 
 ## 2. Tell, in one message, in their language
 
@@ -28,7 +28,52 @@
 
 **One person and one corner of the world, in the game itself**, in its camera and its light, before and after from the same spot. The corner has the ground, one large thing, some small ones and the light. The person goes by the quick way ([quick.md](quick.md)).
 
-It is made beside what exists, never over it: a branch in git, and a switch that is easy to take away (`?look=new`, or a scene apart). Put the pictures in `forge/things/ID/` as `1_before.png` and `2_after.png`, and `$F gallery forge/things/ID`. Say what you still see wrong. **Nothing else is touched until they say yes.** What they say is written: `$F learn`.
+It is made beside what exists, never over it: a branch in git, and a way back that is one word (`?look=old`, or a scene apart). Put the pictures in `forge/things/ID/` as `1_before.png` and `2_after.png`, and `$F gallery forge/things/ID`. Show it (`$F show done ID`: one window, Accept, Again or Talk in the chat) and say what you still see wrong. **Nothing else is touched until they say yes.** What they say is written: `$F learn`.
+
+### Putting it in, in three.js
+
+Every named piece is a draw of its own, and a person has a hundred and more: **`$F join FILE.glb`** makes them one for each material before the file goes into the game (the skeleton and the clips stay; `--keep "mouth*"` leaves apart what the game shows or hides; a person whose clothes never change: add `--fixed`, [quick.md](quick.md#3-fixed-or-to-be-dressed); the named file stays beside, to be corrected). If the game has no `GLTFLoader`, it is in the skill: copy `vendor/three/examples/jsm/loaders/GLTFLoader.js` and `utils/BufferGeometryUtils.js`, `utils/SkeletonUtils.js` into its `lib/loaders/` and `lib/utils/`, if `REVISION` in its `three.core.js` is that of `vendor/three`.
+
+```js
+import * as THREE from 'three';
+import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';                // or 'three/addons/loaders/GLTFLoader.js'
+
+export const NEW = new URLSearchParams(location.search).get('look') !== 'old';   // ?look=old: the game as it was
+const steps = new THREE.DataTexture(new Uint8Array([150, 255]), 2, 1, THREE.RedFormat);   // two tones (drawn styles only)
+steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
+const drawn = new Map();
+
+function dress(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.frustumCulled = !o.isSkinnedMesh;
+    o.castShadow = !o.name.endsWith('_line'); o.receiveShadow = !o.isSkinnedMesh;   // a body that shades itself with a hard two-tone gets dirty
+    const m = o.material;
+    if (!m.isMeshStandardMaterial) return;                              // the dark line and the eyes come without light
+    if (!drawn.has(m)) drawn.set(m, new THREE.MeshToonMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, gradientMap: steps }));
+    o.material = drawn.get(m);                                          // painted or realistic: leave the material as it is
+  });
+  return root;
+}
+
+// Put in place of what was there: an empty group at once, filled when the file has arrived. The game moves the group as it moved the old one.
+export function put(name) {
+  const group = new THREE.Group(); let mixer, now; const actions = {};
+  new GLTFLoader().load(new URL(`../art/${name}.glb`, import.meta.url).href, ({ scene, animations }) => {
+    group.add(dress(scene)); mixer = new THREE.AnimationMixer(scene);
+    for (const a of animations) actions[a.name] = mixer.clipAction(a);
+    (now = actions.Idle)?.play();
+  });
+  group.userData.move = (dt, clip) => {                                  // each frame: which clip, and how much time
+    const next = actions[clip];
+    if (next && next !== now) { next.reset().play(); now?.crossFadeTo(next, .15, false); now = next; }
+    mixer?.update(dt);
+  };
+  return group;
+}
+```
+
+In the game: `const me = NEW ? put('hana') : oldHana();` and each frame `me.userData.move?.(dt, going ? 'Run' : 'Idle')`. Scenery the same, without `move`; a thing that repeats is loaded once and `clone()`d (one with bones: `SkeletonUtils.clone`).
 
 ## 4. Replace in place
 
