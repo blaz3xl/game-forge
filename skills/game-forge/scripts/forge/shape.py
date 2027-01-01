@@ -59,6 +59,7 @@ class Part:
         self.shares = None                  # the shares of the bones of each corner, [(joint, share) four times], when what made it says them itself (garb.py)
         self.inner = None                   # (from, to): the faces of its lining, which carry no dark line
         self.line = None                    # how strong its dark line is at each corner, 0 to 1: it thins out towards a point
+        self.spread = None                  # which way each corner of its dark line goes, when that is not the way it looks (shape.leaf)
         self.bones = None                   # names (or beginnings of names) of the bones that may move it; one = rigid
         self.crease = 50                    # degrees from which an edge is seen as an edge
         self.rough, self.metal, self.glow, self.unlit, self.hull = .85, 0., 0., False, False
@@ -79,7 +80,7 @@ class Part:
     def copy(self, name=None):
         p = Part(name or self.name, self.v, self.f).like(self)
         p.tones, p.shade, p.uv = list(self.tones), self.shade and list(self.shade), self.uv and list(self.uv)
-        p.facing_as, p.shares, p.line = self.facing_as, self.shares, self.line
+        p.facing_as, p.shares, p.line, p.spread = self.facing_as, self.shares, self.line, self.spread
         return p
 
     def box(self):
@@ -639,9 +640,35 @@ def outline(part, width=.004, tone='#120d10'):
     """The dark contour of a drawn style: the same piece a little larger and inside out. Thinner where it meets the face. width: metres, or a function of the place and of the way it looks."""
     n = part.normals()
     if part.facing_as: n = part.facing_as
+    if part.spread: n = part.spread
     far = width if callable(width) else lambda p, n: width
     p = Part(part.name + '_line', [add(q, mul(n[i], far(q, n[i]) * (part.line[i] if part.line else 1.))) for i, q in enumerate(part.v)], [(a, c, b) for i, (a, b, c) in enumerate(part.f) if not (part.inner and part.inner[0] <= i < part.inner[1])], tone)
     p.shares = part.shares; return p.set(bones=part.bones, unlit=True, hull=True, crease=180)
+
+
+def leaf(name, rows, looks, thick, tone=CLAY):
+    """
+    Something flat with body: a lock of drawn hair, the tail of a scarf, a flap. rows: lines of places across it, from its root to its point (the last line may be one place many times); looks: which way its outer side looks at
+    each of them. It is thick in the middle and sharp at both edges. Its light is that of `looks`, smooth whatever its shape; its dark line goes out from its edges.
+    """
+    m, q = len(rows), len(rows[0]); v, light, way, f = [], [], [], []; inner = {}
+    for j, (row, look) in enumerate(zip(rows, looks)):
+        along = unit(sub(rows[min(j + 1, m - 1)][q // 2], rows[max(j - 1, 0)][q // 2])); last = size(sub(row[0], row[-1])) < 1e-6
+        for i, (p, n) in enumerate(zip(row, look)):
+            edge = -1 if i == 0 else 1 if i == q - 1 else 0
+            v.append(p); light.append(unit(n)); way.append(along if last else mul(unit(sub(row[-1], row[0])), edge) if edge else unit(n))
+    wide = [size(sub(r[0], r[-1])) for r in rows]; most = max(wide) or 1.
+    for j in range(m):
+        if wide[j] < 1e-6: continue
+        for i in range(1, q - 1): t = 2 * i / (q - 1) - 1; inner[j, i] = len(v); p, n = rows[j][i], unit(looks[j][i]); v.append(sub(p, mul(n, thick * min(1., 1.6 * wide[j] / most) * (1 - t * t)))); light.append(n); way.append(mul(n, -1))
+    at = lambda j, i: j * q + i
+    under = lambda j, i: inner.get((j, i), at(j, i))
+    for j in range(m - 1):
+        for i in range(q - 1): f += [(at(j, i), at(j + 1, i), at(j + 1, i + 1)), (at(j, i), at(j + 1, i + 1), at(j, i + 1)), (under(j, i), under(j + 1, i + 1), under(j + 1, i)), (under(j, i), under(j, i + 1), under(j + 1, i + 1))]
+    a, b, c = (v[i] for i in f[((m // 2) * (q - 1) + (q - 1) // 2) * 4])
+    if dot(cross(sub(b, a), sub(c, a)), looks[m // 2][q // 2]) < 0: f = [(a, c, b) for a, b, c in f]
+    f = [t for t in f if size(cross(sub(v[t[1]], v[t[0]]), sub(v[t[2]], v[t[0]]))) > 1e-10]
+    p = Part(name, v, f, tone); p.facing_as, p.spread = light, way; return p
 
 
 class Noise:

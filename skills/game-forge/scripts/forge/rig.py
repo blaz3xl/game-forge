@@ -295,9 +295,22 @@ class Rig:
         was = self._origin(clip); bend(self, clip, name, **how); self._note(was, name or clip, 'bend', how)
         return self
 
-    def calm(self, clip='Idle'):
-        """The way somebody waits who is not about to fight: the Idle of a bank is nearly always a fighter's stance."""
-        self.bend(clip, feet=.45, stagger=.5, stand=.7, shoulders=4, arms=6, rest='l', apart=12); return self.bend(clip, rest='r', apart=12)
+    def calm(self, clip='Idle', parts=(), clear=.045):
+        """The way somebody waits who is not about to fight: the Idle of a bank is nearly always a fighter's stance. parts: the pieces made; each arm then hangs outside what is worn on its side (a wide skirt, a bag), its wrist `clear` metres from it. Without them only what hangs on chains is seen."""
+        out = {s: self._beside(s, parts, clear) for s in 'lr'}
+        self.bend(clip, feet=.45, stagger=.5, stand=.7, shoulders=4, rest='l', apart=out['l']); return self.bend(clip, rest='r', apart=out['r'])
+
+    def _beside(self, side, parts, clear):
+        """Degrees that an arm at rest has to hang outwards so that neither forearm nor hand enters what is there, as it was modelled."""
+        k = 1 if side == 'l' else -1; a, b, c = (self.bind[self.role(r, side)][12:15] for r in ('arm', 'fore', 'hand')); U, F = size(sub(b, a)), size(sub(c, b)); skip = ('arm', 'hand', 'sleeve', 'finger', 'glove', 'cuff', 'band')
+        there = [(p[1], p[0] * k) for q in parts if not q.hull and not q.name.startswith(skip) for p in q.v if p[0] * k > .02] + [(p[1], p[0] * k) for ch in self.chains for p in ch['points'] if p[0] * k > .02]
+        for deg in range(9, 46):
+            t = math.tan(math.radians(deg)); u, f = unit((.13 + t, -1., 0.)), unit((.05 + .7 * t, -1., .2)); e = (a[0] * k + u[0] * U, a[1] + u[1] * U); ok = True
+            for s in (.35, .6, .85, 1.1, 1.35):
+                x, y = e[0] + f[0] * F * s, e[1] + f[1] * F * s
+                if max((w for h, w in there if abs(h - y) < .04), default=-1.) + clear > x: ok = False; break
+            if ok: break
+        return float(deg)
 
     def _origin(self, clip): return self.notes.get(clip) or {'from': next((n for n, c in self.own.items() if c is self.clips.get(clip)), clip), 'did': []}
 

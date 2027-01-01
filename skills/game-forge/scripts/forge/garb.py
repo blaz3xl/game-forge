@@ -13,7 +13,7 @@ import math
 import numpy as np
 
 from . import body, dense, rays
-from .shape import Part
+from .shape import Part, leaf
 
 INK = '#0c090d'
 
@@ -68,6 +68,14 @@ class Cloth:
 
     def _used(self):
         f = self.f.reshape(-1, 3); ids, back = np.unique(f, return_inverse=True); return Cloth(self.v[ids], back.reshape(-1, 3), self.n[ids], self.w[ids], self.rig)
+
+    def finer(self, times=1):
+        """The same skin with four faces for each one: before cutting something small and round out of it."""
+        c = self
+        for _ in range(times):
+            e = np.sort(np.concatenate([c.f[:, [0, 1]], c.f[:, [1, 2]], c.f[:, [2, 0]]]), 1); e, back = np.unique(e, axis=0, return_inverse=True); a, b, d = back.reshape(3, -1) + len(c.v); i, j, k = c.f.T; half = lambda x: (x[e[:, 0]] + x[e[:, 1]]) / 2
+            c = Cloth(np.r_[c.v, half(c.v)], np.concatenate([np.stack(t, 1) for t in ((i, a, d), (a, j, b), (d, b, k), (a, b, d))]), _unit(np.r_[c.n, half(c.n)]), np.r_[c.w, half(c.w)], c.rig)
+        return c
 
     def out(self, far): """The same, so many metres outwards: a number, or a function of the places."""; return Cloth(self.v + self.n * np.broadcast_to(far(self.v) if callable(far) else far, (len(self.v),))[:, None], self.f, self.n, self.w, self.rig)
 
@@ -154,11 +162,11 @@ class Body:
         return [stack((0, self.y(0), 0), (0, self.y(1), 0), [(t, 0., zs(t), w(a, x), w(f, .5 + .5 * x), w(b, .5 + .5 * x)) for t, a, f, b, x in rows if t >= low], p=2.25)]
 
     def _chest(self, loose):
-        k, b, y = self.k, self.m['bust'], self.y(.66); z = self.neck[2] * .55
+        k, b, y, q = self.k, self.m['bust'], self.y(.66), min(1., self.m['chest'] / .88); z = self.neck[2] * .55
         out = [dense.ball((s * .056 * k, y, z + .066 * k), .050 * k * b + loose * .7) for s in (1, -1)] if b > 0 else []
         for s, n in ((1, 'l'), (-1, 'r')):
             a = self.j['arm' + n]; out.append(dense.limb((s * .026 * k, self.y(1.0), self.neck[2] + .006), a + [-.004 * s, -.012 * k, .002], .032 * k + loose * .6, .038 * k * self.m['shoulders'] + loose * .9))          # from the neck to the shoulder
-            out.append(dense.limb(a + [-.028 * s, -.030 * k, .030 * k], (s * .060 * k, self.y(.74), z + .070 * k), .034 * k + loose * .6, .030 * k + loose * .5)); out.append(dense.limb(a + [-.030 * s, -.040 * k, -.022 * k], (s * .090 * k, self.y(.60), z - .055 * k), .038 * k + loose * .6, .030 * k + loose * .5))          # the two edges of the armpit
+            out.append(dense.limb(a + [-.028 * s, -.030 * k, .030 * k], (s * .060 * k * q, self.y(.74), z + .070 * k * q), .034 * k * q + loose * .6, .030 * k * q + loose * .5)); out.append(dense.limb(a + [-.030 * s, -.040 * k, -.022 * k], (s * .090 * k * q * q, self.y(.60), z - .055 * k * q), .038 * k * q + loose * .6, .030 * k * q + loose * .5))          # the two edges of the armpit
         return out
 
     def _arm(self, n, loose, to=1., sleeve=None):
@@ -233,18 +241,38 @@ class Body:
         foot = stack((x, 0, z - heel * k), (x, 0, toe * k), [(0., 0, .034, .034, .040, .040), (.16, 0, .036, .036, .044, .042), (.34, 0, .038, .037, .046, .044), (.55, 0, .032, .042, .036, .038), (.76, 0, .028, .045, .034, .030), (.93, 0, .026, .039, .031, .028), (1., 0, .022, .028, .024, .022)], p=2.2)
         return self.grow([dense.cut(dense.melt(.035, shaft, foot), lambda p: p[:, 1])], (x - .11, -.03, z - .16), (x + .11, a[1] + h + .08, toe * k + .09), faces, wide=.07, only=('foot', 'ball', 'toe', 'calf', 'shin', 'lowerleg'), cell=.0065).cut(self.slope(a + u * h, -u))
 
-    def skirt(self, waist, hem, wide=.24, pleats=12, tone='#39456e', dark=None, name='skirt', strips=10):
+    def skirt(self, waist, hem, wide=.24, pleats=8, tone='#39456e', dark=None, name='skirt', strips=10, deep=None, fold=.10, bell=.8):
         """
-        A flared skirt from `waist` down to `hem` (heights), `wide` metres from its middle at the hem. It hangs on chains of its own, so that the knee pushes it and does not come through: call rig.sway for it with swing() when every piece is made.
+        A flared skirt from `waist` down to `hem` (heights), `wide` metres from its middle at the hem, `deep` from the front to the middle. It falls in `pleats` soft folds, no two alike: each hollow is a wedge of the dark tone that is born under the waist and opens at the hem; fold: how deep they are
+        there. bell: 1 a cone, below 1 fuller near the waist. It hangs on chains of its own, so that the knee pushes it and does not come through: call swing() when every piece is made.
         """
-        k, z = self.k, self.neck[2] * .55; a0, b0 = .100 * k * self.m['waist'], .084 * k * self.m['waist']; rows, cols = 9, pleats * 4
-        at = lambda t, a, fold=0.: ((a0 + (wide - a0) * t ** .8) * (1 + fold * t) * math.sin(a), waist + (hem - waist) * t, z + (b0 + (wide * .9 - b0) * t ** .8) * (1 + fold * t) * math.cos(a)); v, f, tones = [], [], []
-        for j in range(rows + 1): v += [at(j / rows, math.tau * i / cols, .07 * math.cos(math.tau * i / 4)) for i in range(cols)]
-        for j in range(rows):
-            for i in range(cols): a, b = j * cols + i, j * cols + (i + 1) % cols; f += [(a, a + cols, b + cols), (a, b + cols, b)]; tones += [dark or tone if i % 4 in (1, 2) else tone] * 2
+        k, z, deep = self.k, self.neck[2] * .55, deep or wide * .9; a0, b0 = .100 * k * self.m['waist'], .084 * k * self.m['waist']; rows = 8; one = lambda i, s: math.sin(i * 2.4 + s) * .5; turn = [(i + .32 * one(i, .4)) / pleats * math.tau for i in range(pleats)]
+        at = lambda t, a, far=1., y=0.: ((a0 + (wide - a0) * t ** bell) * far * math.sin(a), waist + (hem - waist) * t + y, z + (b0 + (deep - b0) * t ** bell) * far * math.cos(a)); v, f, tones, light, way = [], [], [], [], []
+        for j in range(rows + 1):
+            t = j / rows
+            for i, a in enumerate(turn):
+                n = turn[(i + 1) % pleats] + (math.tau if i == pleats - 1 else 0); gap = n - a; born = .12 + .25 * (one(i, 2.) + .5); open_ = (.03 + .17 * (1 + one(i, 1.))) * max(.02, (t - born) / (1 - born)) * gap; d = fold * (1 + one(i, 3.)) * t
+                for x, far, y in ((a - 0., 1 - d * .8, .006 * t), (a + open_, 1 - d * .1, .002 * t), (a + gap * .45, 1 + d * .45, -.004 * t), (n - open_ * .5, 1 + d * .05, 0.)):
+                    v.append(at(t, x, far, y)); p = at(t, x); light.append(_unit((math.sin(x), .22, math.cos(x)))); way.append(_unit((math.sin(x), -1.2 if j == rows else 0., math.cos(x))))
+        v += [(q[0] * .94, q[1] + .003, z + (q[2] - z) * .94) for q in v[-pleats * 4:]]; light += light[-pleats * 4:]; way += way[-pleats * 4:]; cols = pleats * 4          # its hem is turned in, and there the dark line has where to lie
+        for j in range(rows + 1):
+            for i in range(cols): a, b = j * cols + i, j * cols + (i + 1) % cols; f += [(a, a + cols, b + cols), (a, b + cols, b)]; tones += [dark or tone if i % 4 in (0, 3) else tone] * 2
         names = [f'{name}{i}' for i in range(strips)]; pelvis = self.rig.names[self.rig.parent[self.rig.role('thigh', 'l')]]
         for i, n in enumerate(names): self.rig.hang(n, pelvis, [at(t, math.tau * i / strips) for t in (0, .33, .66, 1.)])
-        p = Part(name, v, f, tone).set(bones=[b for b in self.rig.names if b.startswith(name)], crease=50, double=True); p.tones = tones; return p
+        p = Part(name, v, f, tone).set(bones=[b for b in self.rig.names if b.startswith(name)], crease=180); p.tones = tones; p.facing_as, p.spread = ([tuple(map(float, x)) for x in y] for y in (light, way)); return p
+
+    def leaves(self, name, paths, wide, parent, tone='#ffc93c', thick=.008, up=(0, 1, 0), stiff=None):
+        """
+        Flat tails of cloth that fly: the ends of a scarf, of a sash, of a ribbon. paths: for each, three places or more from its knot to its point; wide: half its width where it is broadest. Each has its own chain, hung from the bone `parent`: make it move with rig.sway(clip, only=name).
+        """
+        out = []
+        for i, path in enumerate(paths):
+            n = f'{name}{i}'; self.rig.hang(n, parent, path); row = _rows([(k, *q) for k, q in enumerate(path)]); m = 10; c = row(np.linspace(0, len(path) - 1, m + 1)); along = _unit(np.gradient(c, axis=0)); rows, looks = [], []
+            for j in range(m + 1):
+                t = j / m; side = _unit(np.asarray(up, float) - along[j] * (along[j] @ np.asarray(up, float))); face = np.cross(along[j], side); w = wide * (.28 + .72 * math.sin(math.pi / 2 * min(1., t / .55)) ** 1.3 if t < .55 else (1 - ((t - .55) / .45) ** 1.2)); wave = .10 * wide * math.sin(t * 6 + i * 2)
+                rows.append([tuple(map(float, c[j] + side * w * x + face * (wave + .22 * w * (1 - x * x)))) for x in (-1, -.5, 0, .5, 1)]); looks.append([tuple(map(float, _unit(face + side * .25 * x + (0, .25, 0)))) for x in (-1, -.5, 0, .5, 1)])
+            out.append(leaf(f'{name}_tail{i}', rows, looks, thick, tone).set(bones=[n], crease=180))
+        return out
 
     def swing(self, clips=('Idle', 'Walk', 'Run'), name='skirt', legs=.10):
         """Lets the skirt hang and swing in these clips, its strips together, outside both legs."""

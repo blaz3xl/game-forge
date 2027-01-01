@@ -139,7 +139,7 @@ def bend(rig, clip, name=None, feet=1., stagger=1., toes=0., stand=0., shoulders
       toes       degrees each foot is turned inwards
       stand      0 to 1: how much of the bend of the knees goes (1: the straighter leg nearly stretched)
       shoulders  degrees they drop
-      arms       degrees the upper arms come in towards the body (they stop before they enter it, if the body is as wide as the bank's)
+      arms       degrees the upper arms come in towards the body; below 0 they open away from it (they stop before they enter it, if the body is as wide as the bank's)
       elbows     0 to 1: how much straighter the arms hang
       lean       degrees the back bows forwards, spread over the spine; the face goes on looking where it looked. head = degrees it lifts
       rest       'l', 'r' or 'lr': this arm does nothing. It hangs, its fingers half open, and keeps 'swing' of what the clip did with it.

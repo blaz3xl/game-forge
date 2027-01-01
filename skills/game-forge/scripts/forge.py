@@ -16,6 +16,8 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   browser [--ask --service chatgpt|gemini] [--lang L]   whether the user's browser is ready to paint, and how to get it ready; --ask: the question to put to them first
   bone-ways                             where the bones can come from, for this plan and this computer
 
+  example person|person-90s|corner ID   a complete anime person, or the pieces of a corner of the open air, in code that works: put in forge/things/ID/build.py, to be changed at its top
+  build ID                              runs forge/things/ID/build.py with the skill at hand
   show idea|trial [--open] [--hours N] [--check]   show one of the two pages and wait for the answer
   show sheets|clay|done ID [FILE[=LABEL]...] [--choose] [--say ".."]   one window: its pictures, the grey model moving, or the finished one; Accept, Again or Talk in the chat
   answer idea|trial yes|again ["WORDS"] the same answer, given in the chat
@@ -261,8 +263,19 @@ def main():
         out = a.out or str(Path(a.file).with_suffix('.lights.png')); im, lines = look.lights(a.file, a.views.split(','), a.px, a.head, a.clip, a.at); im.save(out); show(lines); print(f'  {out}')
     elif cmd == 'instead':
         from forge import instead
+        from forge import start
         add('old'); add('new'); add('--game', default=''); a = done(); lines, ok = instead.compare(a.old, a.new, scan=start.scan(a.game)['drawn'] if a.game else None); show(lines)
         if not ok: raise SystemExit(1)
+    elif cmd == 'example':
+        have = {p.stem.replace('_', '-').removeprefix('anime-'): p for p in sorted((HERE / 'assets' / 'examples').glob('*.py'))}
+        add('name', choices=tuple(have)); add('id'); add('--forge', default='forge'); a = done(); to = Path(a.forge) / 'things' / a.id / 'build.py'
+        if to.exists(): raise SystemExit(f'{to} is there already: left as it is')
+        to.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(have[a.name], to); print(f'{to}: it works as it is. Change what is at its top, each number read on your sheets; then: forge.py build {a.id}')
+    elif cmd == 'build':
+        import runpy
+        add('id'); add('--forge', default='forge'); a = done(); p_ = Path(a.forge) / 'things' / a.id / 'build.py'
+        if not p_.exists(): raise SystemExit(f'{p_} is not there: forge.py example person {a.id}, or write it')
+        sys.argv = [str(p_)]; runpy.run_path(str(p_), run_name='__main__')
     elif cmd == 'versus':
         from forge import judge
         add('before'); add('after'); add('--out'); add('--head', action='store_true'); add('--clay', action='store_true'); add('--sheet'); a = done()
