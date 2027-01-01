@@ -173,6 +173,14 @@ def scan(folder='.'):
         if re.search(r'\b(art|style|look|palette|visual|design|lore|estilo|arte|paleta|dise[ñn]o)\b', f.stem + ' ' + ' '.join(re.findall(r'^#+ .*', t, re.M)), re.I) or f.stem.lower() in ('readme', 'claude', 'agents'): notes.append(f.relative_to(root).as_posix())
     found['notes'] = notes[:15]
     found['look_words'] = {k: v[:3] for k, v in sorted(family.items(), key=lambda x: -len(x[1]))}
+    from . import instead
+    found['drawn'] = instead.read(root, files, _text, CODE)
+    if not family and found['drawn']['signs'].get('two steps of shade'): found['look_words'] = {'cel': found['drawn']['signs']['two steps of shade'][:3]}
+    if not found['look_words']:                                                     # nobody wrote it in a note: a word in the code is better than a question
+        for f in files:
+            m = re.search(r'\b(anime|manga|cel[ -]?shad\w*)\b', _text(f), re.I) if f.suffix.lower() in CODE else None
+            if m: found['look_words'] = {'cel': [f'{f.relative_to(root).as_posix()}:{_text(f)[:m.start()].count(chr(10)) + 1}']}; break
+    found['hints'] = instead.hints(found, family_of(found), budget((found['engine'] or {}).get('name', ''))['person']) if not found['empty'] else []
     found['forge'] = (root / 'forge' / 'style.json').exists()
     return found
 
@@ -277,6 +285,12 @@ def tell(found, lang='en'):
     out.append(f"  there are {n['models']} models, {n['pictures']} pictures, {n['sounds']} sounds")
     for m in found['models'][:8]: out.append(f"            {m['file']} {m['kb']} KB" + (f", {m['faces']} faces, {m['bones']} bones, {len(m['clips'])} clips, {m['tall']} high" if m.get('faces') is not None else ''))
     out.append('  notes     ' + (', '.join(found['notes']) or 'none') + (' - read them: what was refused before matters most' if found['notes'] else ''))
+    asks = found['drawn']['asks']
+    for k, say in (('files', 'models the code loads'), ('clips', 'movements it asks for by name'), ('nodes', 'pieces or bones it asks for by name')):
+        if asks[k]: out.append(f'  {say}: ' + ', '.join(f'{n} ({w})' for n, w in list(asks[k].items())[:14]) + (f' and {len(asks[k]) - 14} more' if len(asks[k]) > 14 else ''))
+    if found['hints']:
+        out.append('  there is a game here. To LOOK at with your own eyes before saying it, cheapest first (to improve it: references/improve.md):')
+        out += [f"    - {h['what']}" + (f" [{h['where']}]" if h['where'] else '') + f" -> {h['takes']}" for h in found['hints'][:12]]
     ask = questions(found, lang)
     out.append('')
     if found['forge']: out.append('forge/style.json is there already: go on from it (forge.py status)')

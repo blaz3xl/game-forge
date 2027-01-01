@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-The forge from the terminal. Everything works with plain Python 3; Pillow (pip install pillow) is needed for pictures.
+The forge from the terminal. Everything works with plain Python 3; Pillow is needed for pictures, and numpy for dense models, their relief and their paint (pip install pillow numpy).
 
   scan [folder] [--lang es] [--json]    what the project already says of its look, and the few questions that are left
   init [folder] [--family F] [--lang L] [--game NAME]   a new forge/ with the style drafted from what was found, and an empty plan
@@ -21,20 +21,21 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
   orders [ID...]                        every order still to be painted, on a page to copy from
   take [FILE ID SHEET]                  put a picture in its place; without more, all that is in forge/inbox
 
-  order ID SHEET                        the painter's order for a sheet (turnaround faces head locks pieces object creature crowd place kit hud hudkit icons effect, or an "extra" one of its thing.json)
+  order ID SHEET                        the painter's order for a sheet (turnaround faces head attitudes legs locks pieces object creature crowd place kit hud hudkit icons effect, or an "extra" or "over" one of its thing.json)
   paint ID SHEET [--ref FILE]...        have it painted into things/ID/sheets/SHEET.png, by Codex or by the browser in the mode debug; the one before is kept
+  clay ID FILE.glb [REGION...] [--colour]   the finished net drawn without light, a picture for each region in "over" of its thing.json; paint ID REGION then paints over it, and over.lay() lays it back
+  beside ID SHEET FILE.glb [VIEW[@CLIP:S|@ATTITUDE]...] [--hand r]   the clay beside that sheet (turnaround head attitudes legs hands grip), same views, same attitudes, before any paint; the gate of poses and paint asks for it
   paint --all [ID...] [--many 6]        the next batch of what is still to be painted, one after another
   sheet FILE [--want N]                 measure a sheet: figures, heights, ground
 
   bones BANK.glb [--all]                bones and clips of a motion file
-  look FILE.glb [--clay] [--views front,side,back,three] [--px N] [--pitch DEG] [--head] [--out PNG]
+  look FILE.glb [--clay] [--views front,side,back,three] [--px N] [--pitch DEG] [--head] [--out PNG] [--relief | --cel]   relief: with its pictures of relief and shine, and a shadow; cel: in two tones with its dark line, as a drawn game lights it
   lights FILE.glb [--head] [--clip CLIP --at S] [--views front,back] [--out PNG]   the same thing at noon, against the sun, in the shade and by a fire
+  instead OLD.glb NEW.glb [--game FOLDER]   can the new one take the place of the old in the game: height, feet, names of bones and clips, weight (with the folder: what its code asks for)
   versus BEFORE.glb AFTER.glb [--out PNG] [--head] [--clay] [--sheet FILE]
   bend FILE.glb CLIP [--feet .5] [--stand .7] [--shoulders 6] [--arms 8] [--rest l] [--weight l] ...   the clip as this body would do it, before and after, and the line for build.py
   gesture MINE.glb CLIP --for light|call|threaten|point|show|give [--hand l] [--at S] [--weapon FILE.glb --hold hold.json]   is it high enough, away from the body, and read as a shadow
   joints MINE.glb BANK.glb [CLIP...] [--meant BONE,BONE]   do its bones stand where the bank's do; with clips: does it move as the original, do the joints hold (meant: different on purpose)
-  workshop [FAMILY]                     is Blender in this computer, and does this style gain by it
-  blend [--minutes 20] BUILD.py [WORDS...]   runs a script of yours in Blender without its window, with the forge within reach (from forge import dense, finish)
   measure MINE.glb [--thing thing.json] [--height 1.78] [--meant hand,foot]   the lengths of the body against a real one, and the pieces against the centimetres written in "sizes"
   tones SHEET.png NAME:MATTER=X,Y,W,H ... [--light FILE|no]
                                           the three tones of each matter in the sheet: itself, its hollows, its edges (dots, or shares of the picture up to 1), and the ones to PAINT so that
@@ -91,7 +92,7 @@ def main():
         else: shutil.copyfile(HERE / 'assets' / 'plan.json', to / 'plan.json'); print(f'{to / "plan.json"}: write in it everything that will be made')
         if not (to / '.gitignore').exists(): (to / '.gitignore').write_text('inbox/\norders/\nbrowser-notes.jsonl\nbrowser-pause.json\n__pycache__/\n', encoding='utf-8')
         return
-    if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'browser', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'skills'):
+    if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'browser', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'clay', 'beside', 'skills'):
         from forge import plan
         add('--forge', default='forge')
         if cmd == 'status': show(plan.Forge(done().forge).status())
@@ -104,6 +105,11 @@ def main():
         elif cmd == 'gate':
             add('id'); add('step'); add('verdict', choices=('pass', 'redo', 'skip')); add('note', nargs='*'); add('--user', action='store_true'); a = done()
             plan.Forge(a.forge).gate(a.id, a.step, a.verdict, 'user' if a.user else 'me', ' '.join(a.note))
+        elif cmd == 'beside':
+            from forge import attitude
+            add('id'); add('sheet'); add('file'); add('views', nargs='*'); add('--hand', default='r', choices=('l', 'r')); a = done(); f = plan.Forge(a.forge); here = f.at / 'things' / a.id
+            top = next((p for x in ('.png', '.jpg', '.webp') if (p := here / 'sheets' / f'{a.sheet}{x}').exists()), None)
+            show(['under each figure: ' + ' | '.join(attitude.beside(a.file, top, a.sheet, here / 'beside' / f'{a.sheet}.png', a.views, a.hand)), str(here / 'beside' / f'{a.sheet}.png'), 'LOOK: write down the three worst differences, mend only those, and ask again' if top else f'there is no sheet {a.sheet} yet: only the clay was drawn'])
         elif cmd == 'learn':
             add('where'); add('rule'); add('--number', type=int); a = done()
             f = plan.Forge(a.forge); n = f.memory.learn(a.where, a.rule, a.number)
@@ -146,6 +152,10 @@ def main():
         elif cmd == 'answer':
             add('page', choices=plan.PAGES); add('verdict', choices=('yes', 'again')); add('words', nargs='*'); a = done()
             f = plan.Forge(a.forge); f.answer(a.page, a.verdict, ' '.join(a.words), 'chat'); print('NEXT [{}] {}'.format(*f.next()))
+        elif cmd == 'clay':
+            from forge import over
+            add('id'); add('file'); add('regions', nargs='*'); add('--colour', action='store_true'); a = done(); f = plan.Forge(a.forge); f.thing(a.id)
+            over.clay(f.at / 'things' / a.id, a.file, only=a.regions, colour=a.colour); print(f"  {f.at / 'things' / a.id / 'clay'}: look at them; then paint {a.id} REGION")
         elif cmd == 'orders':
             from forge import painters, sheet
             add('ids', nargs='*'); a = done(); f = plan.Forge(a.forge); f.memory.waiting()
@@ -219,9 +229,12 @@ def main():
         print(f'\n{len(r.clips)} clips: ' + ', '.join(f'{c} {r.length(c):.2f}s' for c in r.clips))
     elif cmd == 'look':
         from forge import look
-        add('file'); add('--clay', action='store_true'); add('--views', default='front,side,back'); add('--px', type=int, default=640); add('--head', action='store_true'); add('--pitch', type=float, default=0.); add('--out'); a = done()
+        add('file'); add('--clay', action='store_true'); add('--views', default='front,side,back'); add('--px', type=int, default=640); add('--head', action='store_true'); add('--relief', action='store_true'); add('--cel', action='store_true'); add('--pitch', type=float, default=0.); add('--out'); a = done()
         s = look.load(a.file)
         out = a.out or str(Path(a.file).with_suffix('.png'))
+        if a.relief or a.cel:
+            from forge import view
+            view.beside(out, [a.file], [look.VIEWS[v] for v in a.views.split(',')], a.pitch, a.px, [a.clay], frame=look.head(s) if a.head else None, cel=a.cel); return print(out)
         if a.pitch: look.row([look.label(look.draw(s, look.VIEWS[v], a.pitch, a.px, None, a.clay), v) for v in a.views.split(',')]).save(out)
         else: look.turnaround(s, a.views.split(','), a.px, a.clay, look.head(s) if a.head else None).save(out)
         print(f'{out}: {len(s)} pieces, {sum(len(x.t) for x in s)} faces')
@@ -229,6 +242,10 @@ def main():
         from forge import look
         add('file'); add('--head', action='store_true'); add('--clip'); add('--at', type=float, default=0.); add('--views', default='front,back'); add('--px', type=int, default=480); add('--out'); a = done()
         out = a.out or str(Path(a.file).with_suffix('.lights.png')); im, lines = look.lights(a.file, a.views.split(','), a.px, a.head, a.clip, a.at); im.save(out); show(lines); print(f'  {out}')
+    elif cmd == 'instead':
+        from forge import instead
+        add('old'); add('new'); add('--game', default=''); a = done(); lines, ok = instead.compare(a.old, a.new, scan=start.scan(a.game)['drawn'] if a.game else None); show(lines)
+        if not ok: raise SystemExit(1)
     elif cmd == 'versus':
         from forge import judge
         add('before'); add('after'); add('--out'); add('--head', action='store_true'); add('--clay', action='store_true'); add('--sheet'); a = done()
@@ -239,16 +256,10 @@ def main():
         lines, fine = judge.skeleton(a.mine, a.bank, meant); show(lines)
         for c in a.clips:
             lines, ok = judge.joints(a.mine, a.bank, c, meant=meant); show(lines); fine &= ok
-    elif cmd == 'workshop':
-        from forge import workshop
-        add('family', nargs='?'); a = done(); show(workshop.say(a.family))
     elif cmd == 'measure':
         from forge import measure
         add('file'); add('--thing'); add('--height', type=float); add('--meant', default=''); a = done()
         lines, fine = measure.ask(a.file, a.thing, a.height, [x.strip() for x in a.meant.split(',') if x.strip()]); show(lines)
-    elif cmd == 'blend':
-        from forge import workshop
-        add('script'); add('words', nargs=argparse.REMAINDER); add('--minutes', type=float, default=20); a = done(); sys.exit(workshop.run(a.script, a.words, a.minutes))
     elif cmd == 'tones':
         from forge import daylight, sheet
         from forge.daylight import SURFACE
@@ -346,5 +357,6 @@ if __name__ == '__main__':
         if hasattr(out, 'reconfigure'): out.reconfigure(encoding='utf-8', errors='replace')
     try: main()
     except ModuleNotFoundError as e:
-        if e.name != 'PIL': raise
-        raise SystemExit('this step needs Pillow, the only thing that Python lacks here: ask the user, then "python3 -m pip install pillow"')
+        need = {'PIL': ('Pillow', 'pillow'), 'numpy': ('numpy', 'numpy')}.get((e.name or '').split('.')[0])
+        if not need: raise
+        raise SystemExit(f'this step needs {need[0]}, which Python lacks here: ask the user, then "python3 -m pip install {need[1]}"')
