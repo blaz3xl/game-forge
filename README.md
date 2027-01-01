@@ -2,8 +2,6 @@
 
 **Describe your game. Say yes twice. Get its art: design sheets, 3D models, bones, movements, effects and sounds, all in one style.**
 
-![The first page: palette, one sheet of each kind, and two buttons](docs/page-1.png)
-
 Most of what makes a game look amateur is not one bad model. It is twenty good ones that do not belong together. Game Forge writes the style down first, makes every order from it, judges every piece against it, and remembers what you refused.
 
 [En español](README.es.md)
@@ -33,8 +31,6 @@ Only the skill, without the plugin: copy `skills/game-forge` into `.claude/skill
 2. **Page one: the general idea.** Palette, one sheet of each kind, the list of everything that will be made, the bones, the weight of the files and the amount of work. You press *Yes* or *Again*, and say what.
 3. **Page two: the trial.** One or two pieces finished for real, turning in 3D on their real bones, in your game's light and at the size they will be played.
 4. **Then it goes on alone**, in batches, criticising its own work, with one gallery kept up to date. It stops only if something would cost money or a piece does not reach its sheet.
-
-![The second page: the finished piece, moving](docs/page-2.png)
 
 *Again* is never lost: your words become a rule in `forge/memory.md`, and that rule goes inside every later order. Come back another day and it goes on from there: `/game-forge:resume`.
 
