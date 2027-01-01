@@ -55,7 +55,7 @@ An answer in the chat is worth the same: `$F answer idea yes`, `$F answer trial 
 
 1. **Say what it is** in `forge/things/<id>/thing.json`: idea, measures, pieces, what makes it unmistakable.
 2. **Have it drawn**: a design sheet with the views needed to build it. Measure the sheet.
-3. **Build it**, in named pieces, at true size, by a program you write. Where matter is seen: a DENSE model with every fold, seam and dent, a light one from it, the relief baked, and the paint out of that relief ([dense.md](references/dense.md)). Flat styles: light straight away ([modelling.md](references/modelling.md)). In both: clay, then hard poses, then hair and cloth, then paint.
+3. **Build it**, in named pieces, at true size, by a program you write. Where matter is seen: a DENSE model with every fold, seam and dent, a light one from it, the relief baked, and the paint out of that relief ([dense.md](references/dense.md)). Flat styles: light straight away ([modelling.md](references/modelling.md)). In both: clay, then the clay moving on its real bones (hard poses, standing, walking), then hair and cloth, then paint.
 4. **Turn against it.** Compare your picture with the sheet as somebody who wants to refuse it. Write down the three worst faults, correct
    ONLY those, and prove with `versus` that nothing else moved. [review.md](references/review.md)
 5. Write the verdict with `gate`, and only then the next step. A wrong jaw found after the paint costs the paint too.
@@ -92,7 +92,7 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 | Hair, fur, grass, leaves, moss; "the skin looks like plastic" | [living.md](references/living.md) | near or not, table of numbers, grow, bend, four lights, cost |
 | "It looks flat", light, reflections, halos, rays, colour of the whole | [light.md](references/light.md) | look at what there is, propose two to four in plain words, before and after with their cost |
 | "It is slow", a phone, a browser game, crowds | [economy.md](references/economy.md) | budget, measure, detail into paint, one picture for all |
-| "It looks polygonal", "it looks like plastic" | [dense.md](references/dense.md#7-the-judge) | `facets`, dense beside light, relief, paint again |
+| "It looks polygonal", "it looks like plastic" | [dense.md](references/dense.md#8-the-judge) | `facets`, dense beside light, relief, paint again |
 | "Is everything at the same level?" | [review.md](references/review.md#the-whole-cast-on-one-sheet) | the whole cast on one sheet: stays, touch up, make again |
 | Bars, icons, menus | [hud.md](references/hud.md) | picture, pieces, cut out, build |
 

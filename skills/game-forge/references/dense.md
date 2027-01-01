@@ -78,7 +78,24 @@ pictures = f.save('out/sack')                                                 # 
 - One story for each thing, not five: it has been rained on, OR it has been through a fire. `spot`, `thread`, `climb` and `settle` are for that.
 - Still laid on from the sheet: a face ([modelling.md](modelling.md#a-realistic-face)), a tattoo, an emblem, embroidery. What is unique, and only that.
 
-## 7. The judge
+## 7. Onto the bones, and moving in clay
+
+What came out of Blender stands still. Before any colour it is put on the real bones and moves: a coat that is beautiful standing and tears at the shoulder is not finished, and after the paint it costs the paint too.
+
+```python
+from forge import glb, rig, wear
+coat = wear.take('out/coat.glb', 'out/pictures')                    # net, directions and pictures, as Blender left them
+wear.follow(coat, bones, body, never=('hand', 'head'), loose=.06)   # the shares of the bones, read from the flesh under it
+glb.write('out/keeper.glb', body + coat, bones, ['Idle', 'Walk', 'Lift'])
+```
+
+- Cloth follows **the flesh under it**, not the nearest bone: a sleeve beside the hip would go with the leg. `never`: what it must not listen to (a cuff does not follow the fingers). Further off than `loose` it goes evenly, as what hangs does.
+- Layer by layer, from the skin outwards: the shirt on the body, the coat on body and shirt, the flap on the coat.
+- A buckle, a button, a sole: `part.bones = ['foot_l']`, one bone, whole.
+- What hangs by itself (coat tails, a scarf's end, a strap) gets a chain of its own, `bones.hang`, and `sway` ([animation.md](animation.md)).
+- Then, still in clay: the hard poses, `$F joints`, `$F through`, and a film of standing, walking and the gesture that this one will make most. Show that film: it is the step in which most is refused.
+
+## 8. The judge
 
 In this order, and each before the next: sizes (`$F measure`), outline and relief (`$F facets --thing`), what goes through what (`$F through`), and then your eyes.
 
@@ -88,10 +105,10 @@ In this order, and each before the next: sizes (`$F measure`), outline and relie
 - That all the checks pass does not mean that it is beautiful. Put it beside the sheet, or beside a photograph of the real thing, and write the three worst faults. If you cannot find three, look nearer.
 - Is the way you used to make it better? Keep the last one that was liked, and show both without saying which is which.
 
-## 8. Anything worn
+## 9. Anything worn
 
 Clothes, capes, packs, belts, in this order: (1) centimetres against the body; (2) a sheet of it WORN, side view included; (3) cloth fallen in Blender **on that very body, in the pose it stands in in the game**; (4) clay, still, from four sides; (5) limits from real life (how far off the back standing, walking, running);
-(6) movement, with its cost beside it; (7) the film stopped at its worst moment; (8) only then the user.
+(6) on the bones and moving, in clay, with its cost beside it; (7) the film stopped at its worst moment; (8) only then the user.
 
 - It has to know **everything that may be under it**: sashes, skirts, straps, other outfits, every body of the cast. When a cape came closer, what had always been wrong under it began to show.
 - Straps are fitted to the body, not to the loose cloth over it.

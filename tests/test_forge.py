@@ -456,6 +456,22 @@ class Packed(unittest.TestCase):
             floor, top = shape.box('floor', 2 * k, .1 * k, 2 * k, at=(0, -.05 * k, 0)), shape.box('top', .5 * k, .5 * k, .5 * k, at=(0, .25 * k, 0)); shape.shade([floor, top]); self.assertTrue(top.shade and min(min(c) for c in top.shade) < .8, k)
 
 
+class Worn(unittest.TestCase):
+    """What was made standing still is put on the bones, and follows the flesh under it."""
+    def test_a_sleeve_follows_the_arm_and_no_seam_opens(self):
+        from forge import glb, rig, wear
+        bones = rig.Rig(SKILL / 'assets' / 'bank' / 'starter-human.glb'); at = lambda n: bones.bind[bones.find(n)][12:15]; arm = next(n for n in bones.names if 'arm' in n.lower() and 'l' in n.lower() and 'fore' not in n.lower() and 'lower' not in n.lower())
+        i = bones.find(arm); j = next(c for c in bones.children(i)); a, b = bones.bind[i][12:15], bones.bind[j][12:15]; hip = [0, a[1] - .5, a[2]]
+        flesh = shape.tube('arm', [a, b], .05); trunk = shape.tube('trunk', [hip, [0, a[1], a[2]]], .15); sleeve = shape.tube('sleeve', [a, b], .065, sides=12, tone='#ffffff'); sleeve.uv = [[(0, 0), (1, 0), (1, 1)] for _ in sleeve.f]
+        with tempfile.TemporaryDirectory() as d:
+            glb.write(f'{d}/still.glb', [sleeve]); got = wear.take(f'{d}/still.glb')[0]; self.assertEqual((len(got.f), got.name), (len(sleeve.f), 'sleeve')); self.assertGreater(len(got.v), len(sleeve.v))           # split along the seams of its picture
+            wear.follow([got], bones, [flesh, trunk], never=('head',)); rows = bones.weights(got); by = {}
+            for p, r in zip(got.v, rows):
+                self.assertAlmostEqual(sum(x for _, x in r), 1, 6); self.assertEqual(by.setdefault(tuple(round(x, 5) for x in p), r), r)
+            mine = {n for r in rows for n, x in r if x > .5}; self.assertIn(bones.joints.index(i), mine); self.assertNotIn(next((n for n, k in enumerate(bones.joints) if 'head' in bones.names[k].lower()), -1), mine)
+            glb.write(f'{d}/worn.glb', [flesh, trunk, got], bones, []); self.assertEqual(len(glb.Glb(f'{d}/worn.glb').doc['meshes']), 3)
+
+
 class Tones(unittest.TestCase):
     def test_three_tones_are_read_from_one_piece_of_the_sheet(self):
         try: from PIL import Image
