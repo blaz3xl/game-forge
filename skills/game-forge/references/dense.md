@@ -9,7 +9,17 @@ sheet, worn and alone → centimetres → DENSE → light → relief baked → c
 
 It needs Blender (`$F workshop FAMILY`; free, no window, `$F blend build.py`). Flat styles (cel, toon, low-poly) do not: [modelling.md](modelling.md). Without Blender and without a yes to installing it: fewer, larger shapes made with the forge alone, and it is said beforehand that cloth and leather will be poorer.
 
-Contents: [Before](#1-before-the-first-shape) · [Dense](#2-the-dense-one) · [Cloth](#3-cloth-that-falls) · [Light](#4-the-light-one) · [Relief](#5-the-relief) · [Paint](#6-paint-out-of-the-relief) · [Judge](#7-the-judge) · [Anything worn](#8-anything-worn)
+Contents: [Before](#1-before-the-first-shape) · [Dense](#2-the-dense-one) · [Cloth](#3-cloth-that-falls) · [Light](#4-the-light-one) · [Relief](#5-the-relief) · [Paint](#6-paint-out-of-the-relief) · [Onto the bones](#7-onto-the-bones-and-moving-in-clay) · [Judge](#8-the-judge) · [Anything worn](#9-anything-worn)
+
+**Not everything in this style needs Blender.** Sheets tell the shape of a thing very well, and nothing of how its weight falls:
+
+| What | Made with |
+|---|---|
+| head, face, beard; iron, wood, stone, weapons, houses, rock | the sheets and code, dense where its matter is seen |
+| cloth and leather that hang, fold or are tied | Blender lets them fall; folds invented by code are always recognised |
+| flat styles, all of it | code, light straight away |
+
+**Three tries for each piece, with the sheet beside it, and then another way**, not a fourth: another cut of the cloth, a shape grown instead of dropped, a part taken from an earlier version that was liked. Numbers moved a little each time are not another way.
 
 ## 1. Before the first shape
 
