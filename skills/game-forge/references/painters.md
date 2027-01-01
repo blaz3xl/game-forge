@@ -58,7 +58,7 @@ What it prints, and what you do:
 
 Never drive these two services in any other way (your own script, another browser tool, a changed `browser.py`) to do what it refuses. It does not hide that it is a program, and neither do you.
 
-**What has been tried for real**: on 1 January 2027, in Brave on Windows from WSL, with both pages in Spanish: the temporary chat, attaching, writing and sending worked in both. Reading the answer failed in both, because the pages had changed the names of their parts; it was written anew not to depend on them, and since then it has been tried only against imitations of both pages in a headless Chromium. So look at the first picture with care. Chrome and Edge, macOS, and Claude Code on Windows itself use the folders those browsers document, but have not been tried: if `$F browser` does not see a browser that is there, say so and use another way.
+**What has been tried for real**: on 1 January 2027, in Brave on Windows from WSL, with both pages in Spanish: the temporary chat, attaching, writing and sending worked in both. In Gemini the whole way works: one sheet of four views, with a drawing as its reference, kept at 1344 x 756. In ChatGPT the answer was the refusal above, so taking a picture from it, which needs its normal chats, has been tried only against imitations of its page in a headless Chromium. The pages change the names of their parts every few months, and this does not depend on them, but look at the first picture with care. Chrome and Edge, macOS, and Claude Code on Windows itself use the folders those browsers document, but have not been tried: if `$F browser` does not see a browser that is there, say so and use another way.
 
 ### Together: `--mode together`
 

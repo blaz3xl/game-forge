@@ -52,7 +52,7 @@ It never types a password, never touches a captcha, never buys anything, never g
 - The [terms of OpenAI](https://openai.com/policies/row-terms-of-use/) and [of Google](https://policies.google.com/terms) speak against automatic use. The account that could be limited or closed is yours.
 - It works through your browser's remote debugging, which you switch on yourself (`chrome://inspect/#remote-debugging`, and the same in Brave and Edge). While it is on, a program that you allow to connect can reach that whole browser. This one keeps to the tabs it opens, at those two addresses, and [the code that says so](skills/game-forge/scripts/forge/browser.py) is short. Switch it off when you finish.
 
-Tried for real on 1 January 2027, in Brave on Windows from WSL: it opened the chats, attached, wrote and sent in both, and could not read the answer, because both pages had changed. That part is new and has so far been tried only against imitations of the pages. Chrome, Edge, macOS and Windows without WSL have not been tried: tell me how it went.
+Tried for real on 1 January 2027, in Brave on Windows from WSL: Gemini painted a sheet of four views from a small drawing, from the order to the file, without a hand on it. ChatGPT opened the temporary chat and took the order, and answered that it does not paint there; its normal chats have not been tried. Chrome, Edge, macOS and Windows without WSL have not been tried: tell me how it went.
 
 ## Where the bones come from
 

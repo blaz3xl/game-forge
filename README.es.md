@@ -52,7 +52,7 @@ Nunca escribe una contraseña, no toca un captcha, no compra nada y no se salta 
 - Las [condiciones de OpenAI](https://openai.com/policies/row-terms-of-use/) y [las de Google](https://policies.google.com/terms) hablan en contra del uso automático. La cuenta que podrían limitar o cerrar es la tuya.
 - Funciona con la depuración remota de tu navegador, que enciendes tú (`chrome://inspect/#remote-debugging`, y lo mismo en Brave y Edge). Mientras está encendida, un programa al que dejes conectarse llega a todo ese navegador. Este se queda en las pestañas que abre él, en esas dos direcciones, y [el código que lo dice](skills/game-forge/scripts/forge/browser.py) es corto. Apágala al terminar.
 
-Probado de verdad el 1 de enero de 2027, en Brave sobre Windows desde WSL: abrió los chats, adjuntó, escribió y envió en los dos, y no supo leer la respuesta, porque las dos páginas habían cambiado. Esa parte es nueva y de momento solo se ha probado con imitaciones de las páginas. En Chrome, Edge, macOS y Windows sin WSL no se ha probado: cuéntame qué tal.
+Probado de verdad el 1 de enero de 2027, en Brave sobre Windows desde WSL: Gemini pintó una lámina de cuatro vistas a partir de un dibujo pequeño, desde el encargo hasta el archivo, sin que nadie tocara nada. ChatGPT abrió el chat temporal y recibió el encargo, y contestó que ahí no pinta; con sus chats normales no se ha probado. En Chrome, Edge, macOS y Windows sin WSL no se ha probado: cuéntame qué tal.
 
 ## De dónde salen los huesos
 
