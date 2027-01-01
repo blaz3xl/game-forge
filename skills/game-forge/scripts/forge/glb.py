@@ -133,6 +133,12 @@ class Writer:
         Path(path).write_bytes(struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(text) + 8 + len(self.bin)) + struct.pack('<II', len(text), 0x4E4F534A) + text + struct.pack('<II', len(self.bin), 0x004E4942) + bytes(self.bin))
 
 
+def _shares(w):
+    """What each bone pulls, in whole numbers that together are exactly the whole."""
+    whole = sum(w) or 1.; out = [round(x / whole * 65535) for x in w]; out[out.index(max(out))] += 65535 - sum(out)
+    return tuple(out)
+
+
 def write(path, parts, rig=None, clips=None, name=None):
     """
     One node per piece, with the piece's name. With a rig (rig.py) the pieces hang from its bones, which keep their names, and the
@@ -147,17 +153,18 @@ def write(path, parts, rig=None, clips=None, name=None):
         doc['scenes'][0]['nodes'] += rig.tops
     doc['nodes'].append(top)
     doc['scenes'][0]['nodes'].append(len(doc['nodes']) - 1)
-    faces = 0
-    for part in parts:
-        e = expand(part)
+    faces, every = 0, [expand(part) for part in parts]
+    # Smaller numbers where nothing is lost by them, and the same kind in every piece, so that an engine can join them.
+    tinted = any(min(c) < 1 for e in every for c in e['c']); within = all(0 <= x <= 1 for e in every for p in e['uv'] or () for x in p); few = bool(rig) and len(rig.names) < 256
+    for part, e in zip(parts, every):
         faces += len(e['t'])
         at = {'POSITION': w.put(e['p'], 'VEC3', target=34962, span=True), 'NORMAL': w.put(e['n'], 'VEC3', target=34962)}
-        at['COLOR_0'] = w.put([(*(round(linear(min(1., x)) * 65535) for x in c), 65535) for c in e['c']], 'VEC4', 'H', 34962, norm=True)
-        if e['uv']: at['TEXCOORD_0'] = w.put(e['uv'], 'VEC2', target=34962)
+        if tinted: at['COLOR_0'] = w.put([(*(round(linear(min(1., x)) * 65535) for x in c), 65535) for c in e['c']], 'VEC4', 'H', 34962, norm=True)
+        if e['uv']: at['TEXCOORD_0'] = w.put([tuple(round(x * 65535) for x in p) for p in e['uv']], 'VEC2', 'H', 34962, norm=True) if within else w.put(e['uv'], 'VEC2', target=34962)
         if rig:
             ws = rig.weights(part)
-            at['JOINTS_0'] = w.put([tuple(j for j, _ in ws[i]) for i in e['from']], 'VEC4', 'H', 34962)
-            at['WEIGHTS_0'] = w.put([tuple(x for _, x in ws[i]) for i in e['from']], 'VEC4', target=34962)
+            at['JOINTS_0'] = w.put([tuple(j for j, _ in ws[i]) for i in e['from']], 'VEC4', 'B' if few else 'H', 34962)
+            at['WEIGHTS_0'] = w.put([_shares([x for _, x in ws[i]]) for i in e['from']], 'VEC4', 'H', 34962, norm=True)
         small = len(e['p']) < 65536
         idx = w.put([i for t in e['t'] for i in t], 'SCALAR', 'H' if small else 'I', 34963)
         doc['meshes'].append({'name': part.name, 'primitives': [{'attributes': at, 'indices': idx, 'material': w.material(part, images)}]})

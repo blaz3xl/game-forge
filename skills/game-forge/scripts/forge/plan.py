@@ -19,7 +19,7 @@ STEPS = {
     'creature': ['creature', 'clay', 'poses', 'paint', 'bones', 'clips', 'effects', 'sounds', 'game'],
     'object': ['object', 'clay', 'paint', 'hold', 'clips', 'effects', 'sounds', 'game'],
     'skill': ['card', 'clip', 'effects', 'sounds', 'game'],
-    'place': ['place', 'plan', 'blocks', 'kit', 'dressing', 'light', 'sounds', 'game'],
+    'place': ['place', 'plan', 'blocks', 'kit', 'clay', 'dressing', 'light', 'sounds', 'game'],
     'hud': ['hud', 'hudkit', 'pieces', 'game'],
     'music': ['found', 'proposal', 'tunes', 'game'],
 }

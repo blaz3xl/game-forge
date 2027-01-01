@@ -87,7 +87,7 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 | A monster, a boss | the same + [creatures.md](references/creatures.md) | creature sheet, clay, paint, bones, attacks that warn |
 | A weapon, an item | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) (hands) | object sheet, model, hold, draw and put away |
 | Effects for blows and skills, combos | [effects.md](references/effects.md) | skill cards, code, film |
-| A map, a level, scenery | [maps.md](references/maps.md) | picture for colour, plan for measures, blocks, kit, dressing |
+| A map, a level, scenery, rock | [maps.md](references/maps.md) | picture for colour, plan for measures, blocks, kit, dressing |
 | Sounds, voices, music | [sound.md](references/sound.md) | tell the scene second by second, find / make / order, cut, lay |
 | Hair, fur, grass, leaves, moss; "the skin looks like plastic" | [living.md](references/living.md) | near or not, table of numbers, grow, bend, four lights, cost |
 | "It looks flat", light, reflections, halos, rays, colour of the whole | [light.md](references/light.md) | look at what there is, propose two to four in plain words, before and after with their cost |

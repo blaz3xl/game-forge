@@ -343,9 +343,9 @@ def loft(name, rings, sides=28, steps=4, caps=True, tone=CLAY):
     return closed(Part(name, v, _skin(len(rows), sides, caps), tone))
 
 
-def lathe(name, outline, sides=32, tone=CLAY):
-    """(radius, height) pairs turned round the y axis: goblets, columns, shield bosses, hammer heads."""
-    return loft(name, [{'y': y, 'w': r} for r, y in outline], sides, 1, True, tone)
+def lathe(name, outline, sides=32, tone=CLAY, caps=True):
+    """(radius, height) pairs turned round the y axis: goblets, columns, shield bosses, hammer heads. caps=False leaves both ends open: a tower that stands on something, a band, a railing."""
+    return loft(name, [{'y': y, 'w': r} for r, y in outline], sides, 1, caps, tone)
 
 
 def tube(name, path, r, sides=10, steps=5, flat=1., p=2., out=None, tip=False, tone=CLAY):
@@ -657,12 +657,16 @@ class Noise:
         return out
 
 
-def shade(parts, light=(-.35, .8, .5), dark=(.42, .36, .46), reach=.12, cell=.012, bands=0, strength=1.):
+def shade(parts, light=(-.35, .8, .5), dark=(.42, .36, .46), reach=None, cell=None, bands=0, strength=1.):
     """
     Paints light and shadow INTO the pieces, so that they look drawn before any lamp of the game touches them: the side away from the
     light, what lies under something (hair over the brow, belt over the vest) and what is deep in a fold.
     dark = what the shadow multiplies the colour by: tinted, never grey. bands = 2 or 3 gives the hard steps of a cel, 0 a soft paint.
+    reach is how far something throws its shade, cell how fine it is looked for. Unsaid, they go by the size of the whole: 12 cm and 1.2 cm for a person, a metre and 10 cm for a house.
     """
+    if cell is None or reach is None:
+        every = [q for p in parts if not p.hull for q in p.v] or [(0., 0., 0.)]; whole = max(max(q[i] for q in every) - min(q[i] for q in every) for i in range(3))
+        cell = cell or (reach / 10 if reach else max(.012, whole / 160)); reach = reach or cell * 10
     lit, full = unit(light), set()
     for p in parts:
         if p.hull: continue
