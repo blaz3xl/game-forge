@@ -36,7 +36,7 @@ def made(pieces, pictures=None, rig=None):
             rows = []
             for r in p.w[of]:
                 top = sorted(((int(j), float(r[j])) for j in r.nonzero()[0] if r[j] > .004), key=lambda x: -x[1])[:4]; whole = sum(x for _, x in top) or 1.; rows.append([(j, x / whole) for j, x in top] + [(0, 0.)] * (4 - len(top)))
-            rig.told[id(q)] = rows
+            rig.told[id(q)] = (q, rows)
         out.append(q)
     return out
 
@@ -145,5 +145,5 @@ def follow(parts, rig, body, never=(), loose=.06, soft=8, near=5):
         four = []
         for r in rows:
             top = sorted(((n, x) for n, x in r.items() if x > .004), key=lambda q: -q[1])[:4]; whole = sum(x for _, x in top); four.append([(n, x / whole) for n, x in top] + [(0, 0.)] * (4 - len(top)))
-        rig.told[id(part)] = [four[i] for i in back]
+        rig.told[id(part)] = (part, [four[i] for i in back])
     return parts

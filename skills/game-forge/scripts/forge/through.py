@@ -277,11 +277,11 @@ def _meet(A, PA, allA, linksA, B, PB, allB, sheet, known=frozenset(), surface=No
     mid = [(lo + hi) / 2 for lo, hi in both]
 
     def within(g, far, box_, pad):
-        """The corners of a piece that are in the body. One of them tells for all, unless the piece came in where the part is open (a leg at the hip) and no edge was cut: then each is asked."""
+        """The corners of a piece that are in the body. The one farthest from the cut tells for all, unless the piece came in where the part is open (a leg at the hip): then each is asked."""
         inside = lambda i, bx, by: all(lo - by <= x <= hi + by for x, (lo, hi) in zip(PA(i), bx)) and _inside(PA(i), allB, PB) > .5
         if inside(far, box_, pad): return set(g)
         here = [i for i in g if all(lo <= x <= hi for x, (lo, hi) in zip(PA(i), both))]
-        if not here or not inside(min(here, key=lambda i: size(sub(PA(i), mid))), both, 0.): return set()
+        if not here or not any(inside(i, both, 0.) for i in (min(here, key=lambda i: size(sub(PA(i), mid))), *here[::max(1, len(here) // 9)])): return set()      # some, spread over it: one alone may be the one that is out
         return {i for i in here[::max(1, len(here) // 60)] if inside(i, both, 0.)}
     wrong = set()
     for group in whole if whole is not None else _pieces(linksA, linksA):
