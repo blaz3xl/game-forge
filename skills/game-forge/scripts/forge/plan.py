@@ -236,6 +236,12 @@ def cost(forge, batch=6):
             'batches': math.ceil(len(models) / batch), 'batch': batch, 'helpers': int((forge.style.get('rules') or {}).get('helpers', 0)), 'todo': todo}
 
 
+def to_paint(forge, ids=()):
+    """The sheets still to be painted that may be painted now: before the first yes, only the first sheet of each sample."""
+    may = lambda i, s: forge.approved('idea') or forge.row(i).get('sample') and s in FIRST_SHEET.get(forge.kind(i), ())
+    return [(i, s) for i, s in cost(forge)['todo'] if (i in ids if ids else may(i, s))]
+
+
 # --- skills -------------------------------------------------------------------------------------------------------------------------
 CARD = ('id', 'who', 'idea', 'element', 'mood', 'motion', 'shape', 'palette', 'objects', 'clip', 'beats', 'warning', 'impact', 'mark', 'sound')
 

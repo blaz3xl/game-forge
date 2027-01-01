@@ -35,7 +35,7 @@ Python 3 and Pillow are enough. If something is missing, say so and ask; install
 
 1. **Start.** `scan`, then ask in ONE message only what it could not find, each with its proposal; `init --lang .. --family ..`; fill `forge/style.json`. [start.md](references/start.md)
 2. **Plan.** Everything that will be made goes into `forge/plan.json`, with one sample of each kind. [plan.md](references/plan.md)
-3. **Who paints, which bones.** `painters`, `painter WAY`, `bone-ways`. [painters.md](references/painters.md), [bones.md](references/bones.md)
+3. **Who paints, which bones.** `painters`, `painter WAY`, `bone-ways`. ChatGPT or Gemini in the user's browser only after showing them `browser --ask`. [painters.md](references/painters.md), [bones.md](references/bones.md)
 4. **One sheet of each kind**, measured and looked at by you. [sheets.md](references/sheets.md)
 5. **Page 1, the general idea**: `$F show idea --open`, run in the background; it ends when they answer. One yes covers the whole list. [pages.md](references/pages.md)
 6. **One or two pieces finished for real**, the cheapest that prove the most: model, paint, real bones, three or four movements.
@@ -76,7 +76,7 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 |---|---|---|
 | A whole game, or to begin | [start.md](references/start.md), [pages.md](references/pages.md) | the road above |
 | A look, a style guide, "make it look like X" | [style.md](references/style.md) | look at the game, propose, write `style.json` |
-| To know who can paint, "I have no Codex" | [painters.md](references/painters.md) | `painters`, ask, `painter` |
+| To know who can paint, "I have no Codex" | [painters.md](references/painters.md) | `painters`, ask, `painter`, `browser` |
 | Bones, a rig, movements, "where do I get animations" | [bones.md](references/bones.md), [animation.md](references/animation.md) | `bone-ways`, choose, fit, film |
 | A list of what is missing, a whole game | [plan.md](references/plan.md) | inventory, order, clips per thing |
 | A character, an NPC, clothes | [sheets.md](references/sheets.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, hair, paint, bones, clips |
@@ -111,7 +111,8 @@ Read only the ones you need.
 - **Ask before** downloading anything (say which, from where, how large, which licence), creating an account, or spending money or credits. If the
   service needs a login (Mixamo), the user signs in and downloads. If something costs, look for the free way first.
 - **Say what is not checked.** "I have not seen it on a phone" is worth more than a promise.
-- **The user's accounts are theirs.** They sign in themselves. Never type a password or a code, never answer a captcha, never get round a limit.
+- **The user's accounts are theirs.** They sign in themselves. Never type a password or a code, never answer a captcha, never get round a limit. Their browser is used only
+  after their own yes, only through `paint`, and they are reminded to switch remote debugging off at the end.
 - If the project has a rule about AI credits, follow it in everything made here, file metadata included.
 
 ## Which way to build: be honest about it

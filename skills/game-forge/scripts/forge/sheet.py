@@ -118,7 +118,7 @@ def references(forge, id_, kind):
     return [forge.at / 'things' / thing['worn_by'] / 'sheets' / 'turnaround.png'] if kind == 'turnaround' and thing.get('worn_by') else []
 
 
-def paint(text, out, refs=(), model=None, wait=0):
+def paint(text, out, refs=(), model=None):
     """
     Has Codex paint it. It runs shut in an empty folder, read-only, without the user's configuration (which may carry wide permissions
     and paid connections) and it is told nothing but the order.

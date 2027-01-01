@@ -3,6 +3,7 @@ Who paints. Says what there is on this computer, in the order in which it is to 
 forge/painter.json; and, when nobody here can paint, hands over the orders and takes the pictures back from a folder.
 
 Nothing here signs in, pays, or goes round a limit. What costs money, or uses the user's own browser, needs the user's own words.
+How the browser is driven is in browser.py.
 """
 import html
 import json
@@ -16,6 +17,7 @@ import time
 from pathlib import Path
 
 WAYS = ('codex', 'tool', 'browser', 'hand')
+MODES = ('debug', 'together')
 SERVICES = {'chatgpt': 'https://chatgpt.com/', 'gemini': 'https://gemini.google.com/app'}
 TERMS = {                                                 # read on this day, in these places: read them again before quoting them
     'read': '2027-01-01',
@@ -76,26 +78,32 @@ def find(project='.'):
             except (ValueError, AttributeError): names = []
             here += [f'the project connects "{n}", which sounds like pictures' for n in names]
     out.append({'way': 'tool', 'ready': bool(here), 'why': '; '.join(here) or 'nothing seen from here', 'also': 'Claude: look in your own list of tools for one that makes pictures (Higgsfield or any other). If it spends credits, ask first'})
-    found = browsers()
-    why = ('found: ' + ', '.join(found) if found else 'no Chrome, Brave or Edge found where they usually are')
-    if wsl(): why = 'Claude in Chrome does not work from WSL (code.claude.com/docs/en/chrome): open Claude Code on Windows itself for this way, or use the next one'
-    out.append({'way': 'browser', 'ready': bool(found) and not wsl(), 'ask': True, 'why': why})
+    from . import browser
+    rows = browser.look(); on = [r['browser'] for r in rows if r['port']]; found = sorted({r['browser'] for r in rows} | set(browsers()))
+    why = f"remote debugging is on in {', '.join(on)}: after a yes, ChatGPT or Gemini paint by themselves (--mode debug)" if on else f"found {', '.join(found)}, with remote debugging off: forge.py browser says how to switch it on, if the user says yes" if found else 'no Chrome, Brave or Edge found where they usually are'
+    also = 'the question to ask, in the user\'s language: forge.py browser --ask --service chatgpt|gemini'
+    if wsl(): also += '. The other mode, together, needs Claude in Chrome, which does not work from WSL (code.claude.com/docs/en/chrome)'
+    out.append({'way': 'browser', 'ready': bool(found), 'ask': True, 'why': why, **({'also': also} if found else {})})
     out.append({'way': 'hand', 'ready': True, 'why': 'always possible: the orders come on a page with a button to copy each, and the pictures are taken from a folder'})
     return out
 
 
-def agree(forge, way, service='', words='', tool=''):
+def agree(forge, way, service='', words='', tool='', mode='', browser=''):
     """
     Writes down who paints and what the user said about it. For the browser the user's own words are needed, after they have been told what
-    the terms say. It is done together: Claude writes the order in the box, the user presses send and saves the picture. Claude never sends nor
-    saves by itself, for the terms of both services speak against it.
+    it does, what the terms say and what remote debugging opens (browser.question). mode: 'debug' = the program writes, sends and keeps the
+    picture by itself, through the browser's remote debugging; 'together' = Claude writes the order, the user sends it and saves the picture.
     """
     if way not in WAYS: raise SystemExit('the ways are: ' + ', '.join(WAYS))
     row = {'way': way, 'when': time.strftime('%Y-%m-%d'), 'words': ' '.join(words.split())}
     if way == 'browser':
+        from . import browser as b
         if service not in SERVICES: raise SystemExit('say with which: --service ' + ' or '.join(SERVICES))
-        if not row['words']: raise SystemExit(f"this uses the user's own account and browser: ask them first, tell them what the terms say, and write their answer down with --words\n  {TERMS[service]['says']}\n  " + '\n  '.join(TERMS[service]['where']))
-        row |= {'service': service, 'mode': 'together', 'address': SERVICES[service], 'terms_read': TERMS['read']}
+        if (mode := mode or 'together') not in MODES: raise SystemExit('--mode is ' + ' or '.join(MODES))
+        if not row['words']: raise SystemExit(f"this uses the user's own account and browser: ask them first and write their answer down with --words. The question, ready to be shown: forge.py browser --ask --service {service}\n  {TERMS[service]['says']}\n  " + '\n  '.join(TERMS[service]['where']))
+        if why := b.paused(forge, service): raise SystemExit(why)
+        row |= {'service': service, 'mode': mode, 'address': SERVICES[service], 'terms_read': TERMS['read']}
+        if mode == 'debug': row |= {'seal': b.seal(forge), **({'browser': browser} if browser else {})}
     if way == 'tool':
         if not tool: raise SystemExit('say which tool: --tool NAME')
         row['tool'] = tool
