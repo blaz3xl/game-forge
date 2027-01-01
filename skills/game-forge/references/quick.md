@@ -4,7 +4,7 @@ The ordinary way for a person, a creature, a garment, a weapon, a thing, an effe
 
 ## 1. Its pictures
 
-Only those that this thing needs, in the game's style, in one order if the painter can. **First showing.** The user says yes (`$F answer idea yes`) or what to change.
+Only those that this thing needs, in the game's style, in one order if the painter can. **First showing.** Show them with `$F show sheets ID` (below).
 
 | What | Pictures |
 |---|---|
@@ -37,9 +37,17 @@ An anime person step by step, eyes, outline and the two tones included: [cel.md]
 
 **One look at the end of the clay**: `$F beside ID FILE.glb` puts it under each of its sheets, in the same views and attitudes. Mend what is worst, and on.
 
-## 3. What is worn is made apart
+## 3. Fixed, or to be dressed
 
-A body is a body, in its linen. Clothes, armour, packs and weapons are things of their own with their own pictures, made as everything else is, and then put on it. Each has the weight that it has:
+| | **Fixed**: one look for ever (a hero, an NPC, a boss, a figure to be shown) | **To be dressed**: the player changes armour, a creator of characters, many people out of a few bodies |
+|---|---|---|
+| Sheets | of the person DRESSED: turnaround, head, attitudes, hands, and the detail of the clothes | of the body in its linen, and of each garment |
+| Model | still in **named parts** (a part can be mended, a lump cannot), dressed from the start | the body whole; each garment a thing of its own, fitted to it; hair and faces that can be changed |
+| For the game | `$F join FILE.glb --fixed`: skin that the clothes hide is taken out, what can is one draw; the triangles saved go to face, hands and folds | `$F join` each file by itself; nothing hidden is taken out, and `--keep` what is shown or hidden |
+
+**When nothing in the game changes clothes, Fixed is the default.** Read it from the game first (inventory, equipment, outfit, skins, a creator of characters, in code or notes). If it cannot be read: for one thing asked quickly, take Fixed without asking and say it in one sentence («its clothes do not come off; tell me if they should»); for a whole game, one line inside the first question of the one message, with that proposal. Write it: `"look": "fixed"` or `"dressed"` in thing.json (if it says nothing: `"person_look"` of style.json, and if that says nothing, fixed).
+
+In both: **what has a movement of its own stays with its bones** (hair, cape, skirt, straps), and **what is held in the hand is always a thing apart**, with its grip. From fixed to dressed later, the parts keep their names in `build.py`, so only what was taken out is made again: say so when they ask.
 
 | | How it follows |
 |---|---|
@@ -56,14 +64,24 @@ Real ones that exist already, chosen by their effort, put on as they are: standi
 - **More**: Mesh2Motion, 250 clips for people and a hundred for beasts, free, CC0, no account: https://github.com/Mesh2Motion/mesh2motion-app. Say what, from where and how large, and download it only after their yes. Others: [bones.md](bones.md).
 - **None that fits, or they say no**: the nearest one of the starter bank, and say which movement is missing. Never one made up.
 
-## 5. Show it: in grey and moving, then painted
+## 5. Show it: one window each time
 
-In 3D, so that they turn it with the mouse and press its movements: `$F through FILE.glb` once, and `$F show trial --open`, with this one thing in `trial.json` ([pages.md](pages.md)).
+Each of the three showings is one command, run in the background; it ends when they answer.
 
-- **Second showing: the model in grey, moving.** Say that the colour comes next. Folds, hands and shoulders are seen here, and mended for little. Arms and feet go where those of the bank's own figure go.
-- **Third showing: painted**, the same page with the finished file.
+| Showing | Command | What is in the window |
+|---|---|---|
+| its pictures | `$F show sheets ID` | its sheets |
+| the model in grey, moving | `$F show clay ID` (or with the file: `... ID FILE.glb`) | the `.glb` without colour, turned with the mouse, with its clips |
+| finished | `$F show done ID` | the same file with its paint |
 
-What you see wrong and can mend at once, mend. The rest is **said**, not hidden nor polished for an hour.
+Three answers: **Accept**, **Again** (and what they would change), **Talk in the chat**. Accept and Again are written down by themselves. Talk, or a closed window, writes nothing and is not a yes: go on in the chat. **A yes to the grey is not a yes to the paint.** Nothing of the two pages of a whole game is asked for, and nothing holds the window back: what `through` finds is only a note under it.
+
+Several things to show at once: `$F show sheets ID a.png="Short hair" b.png="Long hair" --choose`. A place has several files: `$F show done ID house.glb=House tree.glb=Tree`. `--say "one line under the title"`, in their language.
+
+**No browser or desktop** (a server, a session from far away): the command says `NO WINDOW`. Show them the files and ask the same three with your question card; then `$F answer clay ID yes`, or `... again "their words"`. Talk: write nothing.
+
+- **Second showing: say that the colour comes next.** Folds, hands and shoulders are seen here, and mended for little. Arms and feet go where those of the bank's own figure go.
+- What you see wrong and can mend at once, mend. The rest is **said**, not hidden nor polished for an hour.
 
 ## 6. Mend what they say, and only that
 

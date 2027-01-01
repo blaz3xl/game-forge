@@ -35,10 +35,12 @@ let now = null, bones = null, playing = false;
 const steps = new THREE.DataTexture(new Uint8Array([120, 120, 255, 255]), 4, 1, THREE.RedFormat); steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
 const drawn = (m) => (m.isMeshStandardMaterial ? new THREE.MeshToonMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, alphaTest: m.alphaTest, transparent: m.transparent, opacity: m.opacity, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, gradientMap: steps }) : m);
 
+const clay = new THREE.MeshStandardMaterial({ color: '#b9b4ac', roughness: .85, side: THREE.DoubleSide });
 async function put(piece) {
   note.textContent = told.say.loading;
   const hung = [], file = await loader.loadAsync(piece.file), root = new THREE.Group(); root.add(file.scene);
   file.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (told.cel) o.material = drawn(o.material); } });
+  if (told.grey) file.scene.traverse((o) => { if (o.isMesh) { if (o.material.isMeshBasicMaterial) o.visible = false; else o.material = clay; } }); // the shape and its movement, no colour: lines and what is drawn are left out
   for (const w of piece.with ?? []) { // what it carries hangs from a bone, as hold.json says
     const thing = (await loader.loadAsync(w.file)).scene, h = w.hold, bone = file.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(h.hand));
     if (!bone) throw new Error('no bone ' + h.hand);

@@ -42,7 +42,7 @@ One person or creature that moves, two at most, **finished for real**: the same 
 
 Before showing it: `joints` and `film` of every clip, `gesture` of the one that is most its own, `look` beside the sheet, the three worst faults corrected. The faults that stay go to `doubts`, said plainly: finding them there gives trust, finding them alone takes it away.
 
-**In grey first.** The model in clay, already moving, opens in this same page: for one thing alone, show it so, and then again painted. Within a whole game show the grey one by its films in the chat (`$F film`), for a yes on this page is a yes to making all the rest.
+**One thing alone never goes by these two pages**: it has one window, `$F show sheets|clay|done ID` ([quick.md](quick.md#5-show-it-one-window-each-time)), which is also how the grey model of anything is shown. Within a whole game the grey one is shown there too, for a yes on page 2 is a yes to making all the rest.
 
 ## Yes, and again
 

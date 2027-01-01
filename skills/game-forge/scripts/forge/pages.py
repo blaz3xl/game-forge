@@ -67,7 +67,7 @@ def lacks(forge, page):
     """What is missing before this page may be shown. A page with holes is not shown."""
     told, out = _told(forge, page), []
     if page == 'idea':
-        code, what = forge.next()
+        code, what = forge.next(whole=True)
         if code in ('style', 'plan', 'samples', 'painter', 'sheets', 'learn'): out.append(what)
         bank = forge.plan['bank']
         if {'person', 'creature'} & {t['kind'] for t in forge.plan['things']} and not (bank.get('from') and bank.get('licence')): out.append('plan.json, "bank": say from where the bones come and under which licence')

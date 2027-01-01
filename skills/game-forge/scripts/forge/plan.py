@@ -11,6 +11,8 @@ from .memory import Memory
 from .shape import box, join, rgb
 
 PAGES, DONE = ('idea', 'trial'), ('pass', 'skip')
+# The three showings of one thing, and the steps that a yes to each closes: the grey is not the paint.
+SHOWN = {'sheets': (), 'clay': ('clay', 'poses', 'bones'), 'done': ('clay', 'poses', 'bones', 'clips', 'hair', 'paint')}
 FIRST_SHEET = {'person': ('turnaround', 'crowd'), 'outfit': ('turnaround',), 'creature': ('creature',), 'object': ('object',), 'place': ('place',), 'hud': ('hud',)}
 
 # The clay moves before it is painted: what tears or goes through itself is found while it costs nothing but clay.
@@ -106,6 +108,36 @@ class Forge:
         else: self.memory.refuse(f'page {page}', words)
         return self.last(page)
 
+    def shown(self, id_, what, verdict, words='', by='chat'):
+        """What the user said of one thing that was shown: its sheets, its grey model, or the finished one."""
+        if not self.row(id_): raise SystemExit(f'{id_} is not in plan.json')
+        if what not in SHOWN or verdict not in ('yes', 'again'): raise SystemExit('show sheets|clay|done, and the verdict is yes or again')
+        words = ' '.join(str(words).split())
+        if verdict == 'again' and not words: raise SystemExit('again, but what? ask for one sentence, or there is nothing to change')
+        self.note(thing=id_, show=what, verdict=verdict, who='user', by=by, note=words)
+        have = [*self.steps(id_), *self.more_sheets(id_)]
+        if what == 'sheets': steps = [s for s in have if (self.at / 'things' / id_ / 'sheets' / f'{s}.png').exists()]
+        else: steps = [s for s in SHOWN[what] if s in have]
+        if verdict == 'yes':
+            self.memory.approve(id_, f'{what}: {words or "yes"}')
+            for s in steps: self.note(id=id_, step=s, verdict='pass', who='user', note=f'shown: {what}')
+        else:
+            self.memory.refuse(id_, f'{what}: {words}')
+            for s in ([steps[-1]] if what == 'done' and steps else steps[:1]): self.note(id=id_, step=s, verdict='redo', who='user', note=words)
+
+    def showings(self): return [e for e in self.log() if 'show' in e]
+
+    def _one_thing(self, shows):
+        """What comes next by the quick way: it goes by what was shown, not by the two pages of a whole game."""
+        e = shows[-1]; i, what = e['thing'], e['show']
+        if e['verdict'] == 'again': return 'remake', f'{i}: make its {what} again with the rule, and show it: forge.py show {what} {i}'
+        if what == 'sheets': return 'model', f'{i}: build it in grey, moving, and show it: forge.py show clay {i}'
+        if what == 'clay': return 'paint', f'{i}: give it its colour and show it: forge.py show done {i} (the yes was to the grey, not to the paint)'
+        had = {x['thing'] for x in shows if x['show'] == 'done' and x['verdict'] == 'yes'}
+        left = next((t['id'] for t in self.plan['things'] if t['id'] not in had), None)
+        if left: return 'sheets', f'{left}: its pictures, then forge.py show sheets {left}'
+        return 'finished', 'what was made is accepted; put it in the game if it is not there yet (references/improve.md, "Replace in place")'
+
     def _seen(self, page):
         """A yes also closes the steps that were on that page, so that nobody makes them twice: the sheets, and later the pieces of the trial."""
         if page == 'idea': rows = [(t['id'], f.stem) for t in self.samples() for f in self.sheets_shown(t)]
@@ -141,7 +173,10 @@ class Forge:
             lines.append(f"{t['id']:<18} {t['kind']:<9} {' '.join(row)}   next: {nxt or 'finished'}")
         if not lines: lines = ['the plan has no things yet']
         lines += ['', '+ approved by the user   o passed my own review   - left out, with a reason   x sent back   . not begun', '']
-        for p in PAGES:
+        said = {}
+        for e in self.showings(): said.setdefault(e['thing'], {})[e['show']] = e['verdict']
+        lines += [f"shown  {i:<12} " + ', '.join(f'{k} {v}' for k, v in d.items()) for i, d in said.items()]
+        for p in PAGES if not said or any(self.last(p) for p in PAGES) else ():
             e = self.last(p)
             lines.append(f'page {p:<6} ' + ('not answered yet' if not e else f"{e['verdict']} ({e['when']}, round {e['round']})" + (f": {e['note']}" if e['note'] else '')))
         code, words = self.next()
@@ -165,9 +200,11 @@ class Forge:
         head = next((here / f'head{x}' for x in ('.png', '.jpg', '.webp') if (here / f'head{x}').exists()), None)
         return [f for f in (first, head) if f]
 
-    def next(self):
-        """The one thing to do now: (a short code, a sentence). This is how a session that begins another day knows where it is."""
+    def next(self, whole=False):
+        """The one thing to do now: (a short code, a sentence). This is how a session that begins another day knows where it is. whole: of a whole game, whatever was shown by itself."""
         if self.memory.rows['open']: return 'learn', 'the user sent something back: write the rule that comes out of it (forge.py learn), make it again, show it again'
+        shows = self.showings()
+        if shows and not whole and not self.last('idea'): return self._one_thing(shows)
         lack = style_lacks(self.style)
         if lack: return 'style', 'style.json lacks: ' + ', '.join(lack)
         if not self.plan['things']: return 'plan', 'write in plan.json everything that will be made'
