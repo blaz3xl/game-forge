@@ -28,7 +28,9 @@ One flat net, and a picture that the card reads: white lifts it, black sinks it.
 | circles of songs, rains and warnings | all in one drawing of the ground |
 | auras and spells | few sheets of light that turn, seen edge-on by a formula; not a thousand sparks |
 
-Others: far people move one frame in two or three, shared out; shadows only for what is near; two cheap layers that slide over each other instead of one that is computed.
+What grows out of a surface (hair, fur, grass, moss) and what changes on a skin go the same way: [living.md](living.md). Light and the whole picture: [light.md](light.md).
+
+Others: far people take a new pose less often, shared out, but never whoever walks near: with the ground going by at every frame and the legs at every second one, they stumble; shadows only for what is near; two cheap layers that slide over each other instead of one that is computed.
 Whoever is within reach of a blow always moves whole: a trick of drawing never decides a fight.
 
 ## Traps

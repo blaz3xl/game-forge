@@ -89,6 +89,9 @@ def lacks(forge, page):
             for of, what in (('face', 'the face from near'), ('gesture', 'its own gesture at its height')):
                 if not any(x.get('of') == of for x in looks): out.append(f'{p.get("thing")}: "looks" lacks {what}: {{"of": "{of}", "clip": "...", "at": seconds}}')
         out += [f"{p.get('thing')}: a look asks for the clip {x.get('clip')!r}, which the file has not" for x in looks if x.get('clip') not in got['clips']]
+        if p.get('clips') and got['bones'] and not any(c['name'] not in got['clips'] for c in p['clips']):
+            try: from .through import lacking; out += [f"{p.get('thing')}: {x}" for x in lacking(f, clips=[c['name'] for c in p['clips']])]
+            except (ImportError, SystemExit): pass                                           # without Pillow nobody can ask
         out += [f"{p.get('thing')}: there is no {forge.at / w['file']}" for w in p.get('with', ()) if not (forge.at / w['file']).is_file()]
     return out
 

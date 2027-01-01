@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from .glb import Glb, emission
 from .mat import apply, chain, turnv, world
-from .shape import Part, add, cross, expand, mul, size, sub, unit
+from .shape import Part, add, cross, dot, expand, mul, size, sub, unit
 
 VIEWS = {'front': 0, 'three': 35, 'side': 90, 'back': 180, 'other': -90}
 
@@ -21,7 +21,7 @@ class Surface:
     """What is drawn: places, normals, colours or a picture, triangles; and the bones that move it, if it has them."""
     def __init__(self, name, p, n, c, t, uv=None, image=None, unlit=False, hull=False, glow=None, skin=None, cut=0., clear=0., double=False, matter=None):
         self.cut, self.clear, self.double = cut, clear, double       # from which share of its picture on it is solid; how much is seen through; both faces
-        self.matter = matter or {}                                   # what it is made of, to be compared
+        self.matter, self.maps = matter or {}, {}                    # what it is made of, to be compared; maps = its relief and its roughness, as pictures
         self.name, self.p, self.n, self.c, self.t, self.uv, self.image = name, p, n, c, t, uv, image
         self.unlit, self.hull, self.glow, self.skin = unlit, hull, glow, skin      # glow = the colour it gives, or None
 
@@ -116,6 +116,9 @@ def load(path, only=None):
             out.append(Surface(node.get('name', f'node{i}'), p, n, c, t, uv, pic if uv else None, 'KHR_materials_unlit' in mat.get('extensions', {}), mat.get('name') == 'line',
                                _shine(mat.get('emissiveFactor', [0, 0, 0]), mat.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.)), skin,
                                mat.get('alphaCutoff', .5) if mat.get('alphaMode') == 'MASK' else 0., 1. - base[3] if mat.get('alphaMode') == 'BLEND' else 0., mat.get('doubleSided', False), _matter(g, mat)))
+            if out[-1].uv or 'TEXCOORD_0' in at:
+                out[-1].uv = out[-1].uv or g.read(at['TEXCOORD_0'])
+                out[-1].maps = {k: picture(x['index']) for k, x in (('relief', mat.get('normalTexture')), ('map of roughness and metal', pbr.get('metallicRoughnessTexture'))) if x}
     return out
 
 
@@ -173,10 +176,11 @@ def _camera(yaw, pitch):
     return right, up, back
 
 
-def draw(surfaces, yaw=0., pitch=0., px=640, frame=None, clay=False, back=(58, 54, 60), fine=2, wide=None):
+def draw(surfaces, yaw=0., pitch=0., px=640, frame=None, clay=False, back=(58, 54, 60), fine=2, wide=None, light=None):
     """
     A picture px high. frame = (x0, y0, x1, y1) in metres as the camera sees them; None = whatever fits. clay = one matt tone with a
     strong side light, which hides nothing. fine = how many times larger it is drawn before it is shrunk.
+    light = one of LIGHTS: a place in the world instead of the lamp that goes with the camera.
     """
     right, up, eye = _camera(yaw, pitch)
     if frame is None:
@@ -203,6 +207,8 @@ def draw(surfaces, yaw=0., pitch=0., px=640, frame=None, clay=False, back=(58, 5
             if clay: L.append(max(.12, .2 + .8 * max(0., d)) + .12 * e)
             elif s.unlit: L.append(1.)
             else: L.append(.5 + .62 * max(0., .5 + .5 * d))
+        tint = None
+        if light and not clay and not s.unlit: tint, L = [tuple(x * y for x, y in zip(c, _lit(p, n, light, s.double))) for p, n, c in zip(s.p, s.n, s.c)], [1.] * len(s.p)
         for a, b, c in s.t:
             x0, y0, z0 = X[a]; x1, y1, z1 = X[b]; x2, y2, z2 = X[c]
             area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
@@ -214,7 +220,7 @@ def draw(surfaces, yaw=0., pitch=0., px=640, frame=None, clay=False, back=(58, 5
             le, ri = max(0, math.ceil(min(x0, x1, x2) - .5)), min(W - 1, math.floor(max(x0, x1, x2) - .5))
             if lo > hi or le > ri: continue
             la, lb, lc = L[a], L[b], L[c]
-            ca, cb, cc = ((.72, .69, .65),) * 3 if clay else (s.c[a], s.c[b], s.c[c])
+            ca, cb, cc = ((.72, .69, .65),) * 3 if clay else (tint[a], tint[b], tint[c]) if tint else (s.c[a], s.c[b], s.c[c])
             q = 1 / area
             du, dv = (y2 - y0) * q, -(y1 - y0) * q
             for y in range(lo, hi + 1):
@@ -257,6 +263,45 @@ def draw(surfaces, yaw=0., pitch=0., px=640, frame=None, clay=False, back=(58, 5
                         o = out[x, y]; r_, g_, b_ = o[0] + (r_ - o[0]) * thick, o[1] + (g_ - o[1]) * thick, o[2] + (b_ - o[2]) * thick
                     out[x, y] = (min(255, int(r_)), min(255, int(g_)), min(255, int(b_)))
     return im.resize((max(1, W // fine), px), Image.LANCZOS) if fine > 1 else im
+
+
+# Four places that every game has. sun: from where (x to the left of the character, y up, z before it) and how much of each colour; or a fire, which stands somewhere
+# and weakens with distance. sky and ground: what comes from above and from below without any sun.
+LIGHTS = {
+    'noon': {'sun': ((.45, 1., .55), (1.05, 1., .9)), 'sky': (.3, .34, .4), 'ground': (.16, .15, .13), 'back': (126, 142, 158)},
+    'against the sun': {'sun': ((-.35, .45, -1.), (1.15, .95, .7)), 'sky': (.34, .38, .46), 'ground': (.17, .16, .15), 'back': (196, 188, 170)},
+    'shade': {'sun': None, 'sky': (.5, .55, .64), 'ground': (.2, .2, .2), 'back': (88, 94, 100)},
+    'by a fire': {'fire': ((.9, .5, 1.2), (1.25, .68, .3)), 'sky': (.08, .1, .17), 'ground': (.07, .05, .04), 'back': (18, 20, 28)},
+}
+
+
+def _lit(p, n, light, double=False):
+    up = .5 + .5 * n[1]; got = [a * up + b * (1 - up) for a, b in zip(light['sky'], light['ground'])]
+    if light.get('fire'): at, tone = light['fire']; way = sub(at, p); far = size(way); much = 1.6 / (.6 + far * far)
+    elif light['sun']: (way, tone), much = light['sun'], 1.
+    else: return got
+    d = dot(n, unit(way)); d = max(0., abs(d) * (1. if d > 0 else .6) if double else d) * much
+    return [g + t * d for g, t in zip(got, tone)]
+
+
+def lights(file, views=('front', 'back'), px=480, near=False, clip=None, at=0.):
+    """One thing in four lights, and how bright it is in each. It shows paint that carries its own light, tones that burn or drown, and faces turned inwards; no cast shadows, no shine."""
+    s = load(file)
+    if clip:
+        from .rig import Rig
+        rig = Rig(file)
+        if clip not in rig.clips: raise SystemExit(f'there is no clip {clip!r}: ' + ', '.join(rig.clips))
+        pal = rig.palette(w=rig.world(clip, at)); s = [x.posed(pal) for x in s]
+    for v in views:
+        if v not in VIEWS: raise SystemExit(f'there is no view {v!r}: ' + ', '.join(VIEWS))
+    frame = head(s) if near else None; rows, lines = [], []
+    if near and not frame: raise SystemExit('no piece is called face, head or skull: leave --head out')
+    for name, light in LIGHTS.items():
+        ims = [draw(s, VIEWS[v], 0., px, frame, back=light['back'], fine=1, light=light) for v in views]
+        seen = [p for im in ims for p in im.getdata() if max(abs(a - b) for a, b in zip(p, light['back'])) > 3]; n = max(1, len(seen)); shine = [.3 * r + .59 * g + .11 * b for r, g, b in seen]
+        lines.append(f'  {name:<16} mean {sum(shine) / n / 2.55:3.0f} %, drowned in black {100 * sum(x < 10 for x in shine) / n:.0f} %, burnt {100 * sum(min(p) > 250 for p in seen) / n:.0f} %')
+        rows.append(label(row(ims), name, 28))
+    return (column([row(rows[:2]), row(rows[2:])]) if len(views) < 3 else column(rows)), ['the eyes judge, the numbers help; no cast shadows and no shine here, so look in the game too'] + lines
 
 
 def label(im, text, tall=26):

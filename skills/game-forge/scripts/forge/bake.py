@@ -84,21 +84,29 @@ class Brush:
         return R, G, B
 
 
-def behind(part, over, views=('front', 'side', 'back'), cell=.004, margin=.006):
+def behind(part, over, views=('front', 'side', 'back'), cell=.004, margin=.018, soft=.020):
     """
     For Brush(fix=): keeps off a piece what lies over it on the sheet. A beard painted on the collar, a hand on the coat, a belt: where one of
     the pieces 'over' stands before it, seen from that side, the paint is taken from the other half of the body if that is free there, or
-    else from just beside, mirrored at the edge, so that the cloth goes on without a seam. The model itself says where: all of them have to
-    be in the pose of the sheet (or carry .look, their places as they were in it). 'over' is a little smaller than what is painted: margin.
+    else from beside: the whole covered patch from ONE place, moved as little as possible, so that weave and folds stay whole. Its rim melts
+    into the cloth round it over 'soft' metres. The model itself says where: all of them have to be in the pose of the sheet, or carry .look,
+    their places in metres as they were in it (a .look in pixels, as hand_sheet leaves it, is not used here).
+      margin   how much wider than the model a thing may be painted. If some of its colour stays on the cloth, give it more: a pair
+               (piece, .03) in 'over' for that one alone
     """
-    place = lambda p: [q[:3] for q in (getattr(p, 'look', None) or p.v)]
+    place = lambda p: [tuple(q) for q in p.look] if len((getattr(p, 'look', None) or [()])[0]) == 3 else [q[:3] for q in p.v]
+    over = [o if isinstance(o, tuple) else (o, margin) for o in over]
     flat = {'front': lambda q: (q[0], q[1], q[2]), 'back': lambda q: (-q[0], q[1], -q[2]), 'side': lambda q: (-q[2], q[1], abs(q[0])), 'other': lambda q: (q[2], q[1], abs(q[0]))}
     turned = {'front': lambda x, y, q: (x, y, q[2]), 'back': lambda x, y, q: (-x, y, q[2]), 'side': lambda x, y, q: (q[0], y, -x), 'other': lambda x, y, q: (q[0], y, x)}
+    for p in [part] + [o for o, _ in over]:
+        v = place(p); far = max(max(q[a] for q in v) - min(q[a] for q in v) for a in range(3))
+        if far / cell > 4000: raise SystemExit(f'behind: {p.name} is {far:.0f} metres large. Is its .look, or are its corners, in pixels instead of metres?')
 
-    def cover(parts, v, wide):
-        """How near to the eye these pieces come, cell by cell."""
-        deep, r = {}, math.ceil(wide / cell)
-        for p in parts:
+    def cover(parts, v):
+        """How near to the eye these pieces come, cell by cell, each grown by its margin."""
+        out = {}
+        for p, wide in parts:
+            deep, r = {}, math.ceil(wide / cell)
             V = [flat[v](q) for q in place(p)]
             for t in p.f:
                 a, b, c = (V[i] for i in t); area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
@@ -110,40 +118,64 @@ def behind(part, over, views=('front', 'side', 'back'), cell=.004, margin=.006):
                         if min(s, u, 1 - s - u) < -.05: continue
                         z = a[2] + (b[2] - a[2]) * s + (c[2] - a[2]) * u
                         if z > deep.get((i, j), -1e9): deep[i, j] = z
-        if not r: return deep
-        out = dict(deep)
-        for (i, j), z in deep.items():
-            for a in range(-r, r + 1):
-                for b in range(-r, r + 1):
-                    if a * a + b * b <= r * r and z > out.get((i + a, j + b), -1e9): out[i + a, j + b] = z
+            ring = [(a, b) for a in range(-r, r + 1) for b in range(-r, r + 1) if a * a + b * b <= r * r]
+            for (i, j), z in deep.items():
+                inner = all((i + a, j + b) in deep for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                for a, b in ring if not inner else ((0, 0),):                       # only its rim grows
+                    if z > out.get((i + a, j + b), -1e9): out[i + a, j + b] = z
         return out
-    above, own, known = {v: cover(over, v, margin) for v in views}, {v: cover([part], v, 0.) for v in views}, {}
-    at = lambda x, y: (round(x / cell), round(y / cell))
+    R = math.ceil(soft / cell)
 
-    def hidden(v, x, y, z): return above[v].get(at(x, y), -1e9) > z + .002
-
-    def free(v, x, y):
-        z = own[v].get(at(x, y))
-        return z is not None and not hidden(v, x, y, z)
+    def moves(v):
+        """{cell: (cell it takes its paint from, share of it)} for what is covered in this view."""
+        above, own, out = cover(over, v), cover([(part, 0.)], v), {}
+        hid = {k for k, z in own.items() if above.get(k, -1e9) > z + .002}
+        free = own.keys() - hid
+        # A little inside the free cloth, where there is enough: its very rim is half painted with what covers it.
+        left = set(hid)
+        while left:
+            todo = [left.pop()]; group = list(todo)
+            while todo:
+                i, j = todo.pop()
+                for k in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                    if k in left: left.discard(k); todo.append(k); group.append(k)
+            rest = group
+            for _ in range(6):
+                if not rest: break
+                few = rest[::max(1, len(rest) // 220)]; best = None
+                ways = [('mirror', 0, 0)] if v in ('front', 'back') else []
+                top = max(8, round(.45 / cell)); step = max(1, round(.008 / cell))
+                ways += [(None, round(math.cos(math.tau * w / 24) * d), round(math.sin(math.tau * w / 24) * d)) for d in range(step, top, step) for w in range(24)]
+                for way, a, b in ways:
+                    n = sum(((-i, j) if way else (i + a, j + b)) in free for i, j in few) / len(few)
+                    cost = 1 - n + (.0 if way else .25 * math.hypot(a, b) / top)
+                    if best is None or cost < best[0]: best = (cost, n, way, a, b)
+                _, n, way, a, b = best
+                if n <= 0: break
+                to = (lambda i, j: (-i, j)) if way else (lambda i, j, a=a, b=b: (i + a, j + b))
+                done = {k for k in rest if to(*k) in free}
+                for k in done: out[k] = (to(*k), 1.)
+                if len(rest) == len(group):                             # the rim of the first, largest piece melts into the cloth round it
+                    edge, seen = done, set(done)
+                    for d in range(1, R + 1):
+                        edge = {(i + x, j + y) for i, j in edge for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1))} - seen; seen |= edge
+                        for k in edge:
+                            if k in free and to(*k) in free and out.get(k, (0, 0.))[1] < 1 - d / (R + 1): out[k] = (to(*k), 1 - d / (R + 1))
+                rest = [k for k in rest if k not in done]
+        return out, hid
+    moved = {v: moves(v) for v in views}
 
     def fix(p, n, v):
-        if v not in above: return p
-        x, y, z = flat[v](p)
-        if not hidden(v, x, y, z): return p
-        if v in ('front', 'back') and free(v, -x, y): return turned[v](-x, y, p)
-        k = at(x, y)
-        if k not in known.setdefault(v, {}):
-            best = None
-            for w in range(16):                              # the nearest way out of what covers it
-                a = math.tau * w / 16; u = (math.cos(a), math.sin(a)); d = 0.
-                while d < .4 and not free(v, x + u[0] * d, y + u[1] * d): d += cell
-                if d < .4 and (best is None or d < best[0]): best = (d, u)
-            known[v][k] = best
-        if not known[v][k]: return p
-        d, u = known[v][k]
-        for far in (2 * d + cell, 1.5 * d + cell, d + 2 * cell, d + cell, d):
-            if free(v, x + u[0] * far, y + u[1] * far): return turned[v](x + u[0] * far, y + u[1] * far, p)
-        return p
+        if v not in moved: return p
+        x, y, _ = flat[v](p); k = (round(x / cell), round(y / cell)); to, hid = moved[v]; got = to.get(k)
+        if not got: return p
+        (i, j), share = got
+        q = (-x, y) if i == -k[0] and j == k[1] and i != k[0] and v in ('front', 'back') else (x + (i - k[0]) * cell, y + (j - k[1]) * cell)
+        q = turned[v](*q, p)
+        if k not in hid:                                     # between four cells, or the melting shows its steps
+            a, b = math.floor(x / cell), math.floor(y / cell); s, t = x / cell - a, y / cell - b
+            share = sum(w * to.get(c, (0, 0.))[1] for c, w in (((a, b), (1 - s) * (1 - t)), ((a + 1, b), s * (1 - t)), ((a, b + 1), (1 - s) * t), ((a + 1, b + 1), s * t)))
+        return q if share >= .999 else (p, q, share)
     return fix
 
 

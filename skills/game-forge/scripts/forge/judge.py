@@ -34,7 +34,9 @@ def joints(mine, bank, clip, frames=16, meant=()):
     skin = [s for s in look.load(mine) if s.skin and not s.hull]
     if not skin: raise SystemExit(f'{mine} has bones and no body: there are no joints to look at. For its clips: film')
     if clip not in a.clips: raise SystemExit(f'{mine} has no clip {clip!r}: ' + ', '.join(a.clips))
-    source = clip if clip in b.clips else None
+    note = a.notes.get(clip) or {'from': clip, 'did': []}
+    source = note['from'] if note['from'] in b.clips else None
+    if source and note['did']: b = _as_bent(mine, b, source, note['did'])
     end = a.length(clip)
     stamps = [end * k / (frames - 1) for k in range(frames)]
     where = {}
@@ -79,6 +81,8 @@ def joints(mine, bank, clip, frames=16, meant=()):
                 if hi > bad[g][0]: bad[g][0], bad[g][2] = hi, t
                 bad[g][1] = min(bad[g][1], lo)
     lines, fine = [f'{clip}: {end:.2f} s, {frames} moments looked at'], True
+    if not source: lines.append(f'  --   the bank has no clip of that name ({note["from"]}): its way of moving was compared with nothing. Clips made with rig.bend(clip, name) or rig.reach remember where they come from')
+    if source and note['did']: lines.append(f'  --   compared with the bank\'s {source} bent in the same way: ' + '; '.join(f'{what} ' + ', '.join(f'{k}={x!r}' for k, x in how.items() if k != 'when') for what, how in note['did']))
     if source:
         on_purpose = lambda n: any(plain(m) in plain(n) for m in meant)
         say = lambda some: ', '.join(f'{n} {d:.0f} at {t:.2f} s' for n, (d, t) in sorted(some.items(), key=lambda x: -x[1][0])[:5]) + (f' and {len(some) - 5} more' if len(some) > 5 else '')
@@ -97,6 +101,21 @@ def joints(mine, bank, clip, frames=16, meant=()):
         ok = hi < 1.8 and lo > .2; fine &= ok
         lines.append(f'  {"ok  " if ok else "LOOK"} {g}: the skin stretches to {hi:.2f} and folds to {lo:.2f} of its length (worst at {t:.2f} s)')
     return lines, fine
+
+
+def _as_bent(mine, bank, source, did):
+    """The bank's own clip on the bones of the finished file, bent as the file says that it was: what it should look like now."""
+    c = Rig(mine); at = {plain(n): i for i, n in enumerate(c.names)}; rows = []
+    for i, way, ts, vs, how in bank.clips[source]:
+        j = at.get(plain(bank.names[i]))
+        if j is None: continue
+        if way == 'translation': k = size(c.t[j]) / max(1e-9, size(bank.t[i])) if size(bank.t[i]) > 1e-6 else 1.; vs = [mul(v, k) for v in vs]
+        rows.append((j, way, ts, vs, how))
+    c.clips[source] = rows; c.notes.pop(source, None)
+    for what, how in did:
+        if what not in ('bend', 'reach'): raise SystemExit(f'{mine} says that its clip was made with {what!r}, which is no movement of this skill: not done')      # a file may come from anybody
+        getattr(c, what)(source, **{k: v for k, v in how.items() if k != 'name'})
+    return c
 
 
 def _weapon(path, spec, rig, w):
@@ -335,18 +354,18 @@ def _named(surfaces):
     return out
 
 
-def _paint_changed(a, b):
+def _paint_changed(a, b, pic=lambda s: s.image, plain_=False):
     """How much of a piece (0 to 1) has another colour than before, and by how much at most (0 to 255). Asked point by point on its faces."""
     def at(s, t, u, v, w):
         x, y, z = t
-        c = [s.c[x][k] * u + s.c[y][k] * v + s.c[z][k] * w for k in range(3)]
-        if s.image and s.uv:
-            (p, q), (r, o), (m, n) = s.uv[x], s.uv[y], s.uv[z]; W, H = s.image.size
+        c = [1.] * 3 if plain_ else [s.c[x][k] * u + s.c[y][k] * v + s.c[z][k] * w for k in range(3)]
+        if s.px and s.uv:
+            (p, q), (r, o), (m, n) = s.uv[x], s.uv[y], s.uv[z]; W, H = pic(s).size
             d = s.px[int(clamp(p * u + r * v + m * w, 0, .999999) * W), int(clamp(q * u + o * v + n * w, 0, .999999) * H)]
             c = [e * f / 255 for e, f in zip(c, d)] + [d[3] / 255 if s.cut else 1.]
         return c
     for s in (a, b):
-        s.px = s.image.load() if s.image else None
+        s.px = pic(s).load() if pic(s) else None
     # Large faces are asked at more places than small ones: a blot in the middle of a wall counts as well.
     area = lambda s, t: size(cross(sub(s.p[t[1]], s.p[t[0]]), sub(s.p[t[2]], s.p[t[0]])))
     every = [area(a, t) for t in a.t]; mean = sum(every) / max(1, len(every)) or 1.
@@ -407,6 +426,9 @@ def versus(before, after, out=None, px=520, views=('front', 'side'), near=None, 
             share, much = _paint_changed(a[n], b[n])
             if share > .002: now.append(f'  repainted {n} ({max(1, round(share * 100))} % of it, by up to {much:.0f} of 255)')
         what = [k for k in a[n].matter if a[n].matter[k] != b[n].matter.get(k)]
+        # One picture often serves for all the pieces: only those are named on whose own patch of it something changed.
+        for k in [k for k in what if a[n].maps.get(k) and b[n].maps.get(k)]:
+            if a[n].t != b[n].t or _paint_changed(a[n], b[n], lambda s: s.maps[k], True)[0] <= .002: what.remove(k)
         if what: now.append(f'  other matter {n} ({", ".join(what)})')
         if now: other.add(n); said += now
     said += _clips_changed(before, after)

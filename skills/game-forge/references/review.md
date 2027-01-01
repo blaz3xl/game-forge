@@ -44,6 +44,8 @@ If helper agents were agreed (`rules.helpers`), give one ONLY the sheet, the pic
 ## Before it is called finished
 
 - **Hard poses, in clay**: a strike, a crouch or a run, a fall. Armpits, groin, elbows and hems fail there and not at rest.
+- **Nothing goes through the body**: `$F through FILE.glb`, every clip, with what it holds (`--held hammer.glb:hold.json`). Forearms in the trunk, a foot in the other leg, a boot through the hem; and the flesh that each joint loses. `gate` does not pass bones or clips of a body, nor does page 2 open, before it was asked. What is meant is said with its reason: `--meant "hand l:hip:he leans on his belt"`. It does not see cloth against cloth, nor what hangs on chains; look at those.
+- **Four lights**: `$F lights FILE.glb`, and again with `--head`. Noon, against the sun, in the shade, by a fire. In the shade: is there light painted into the colour? By the fire: is the face lost? Against the sun: do hair and cloth still have an outline? It has no cast shadows and no shine: the last word is the game's.
 - **Judge the saved file**, not what is in memory: read the `.glb` back, photograph that one.
 - **Build it all once more from its source** and compare: what only exists in one file will be lost.
 - By program: open edges where there should be none, pieces inside out, faces and weight against the budget. By eye: everything else.

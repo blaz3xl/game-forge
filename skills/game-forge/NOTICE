@@ -1,0 +1,15 @@
+Game Forge
+Copyright 2027 blaz3xl
+
+The official art plugin of Bellum Online, a dark fantasy MMORPG played in the
+browser: https://www.bellumonline.com
+
+The licence covers this software. It gives no right to the names "Bellum Online"
+and "blaz3xl" nor to the logo, art or world of the game, beyond what is needed
+to say where this work comes from. What you make with Game Forge is yours.
+
+Versions up to 1.1.1 were published under the MIT License.
+
+Includes work of others under their own licences, listed in
+vendor/README.md: three.js and meshoptimizer (MIT), Archivo
+(SIL Open Font License 1.1), bones and movements of Mesh2Motion (CC0 1.0).

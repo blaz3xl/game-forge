@@ -6,6 +6,8 @@ Most of what makes a game look amateur is not one bad model. It is twenty good o
 
 [En español](README.es.md)
 
+> **The official art plugin of [Bellum Online](https://www.bellumonline.com)**, a dark fantasy MMORPG that is played in the browser. It was made to make that game, and everybody may use it for theirs. Nothing of the game's own art is inside.
+
 ## Install
 
 In Claude Code:
@@ -90,4 +92,4 @@ tests/               python3 -m unittest discover tests   (GAME_FORGE_CHROME=/pa
 
 ## Licence
 
-[MIT](LICENSE). What was made by others keeps its own, written in [vendor](skills/game-forge/vendor/README.md): three.js (MIT), Archivo (SIL OFL), the bones of Mesh2Motion (CC0). What you make with it is yours.
+[Apache 2.0](LICENSE): use it for any game, also one that is sold. If you pass it on, changed or not, the [notice](NOTICE) goes with it. Versions up to 1.1.1 were MIT. What was made by others keeps its own, written in [vendor](skills/game-forge/vendor/README.md): three.js (MIT), Archivo (SIL OFL), the bones of Mesh2Motion (CC0). What you make with it is yours.

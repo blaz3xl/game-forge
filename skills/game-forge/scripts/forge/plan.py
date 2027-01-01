@@ -75,9 +75,21 @@ class Forge:
         more = self.more_sheets(id_)
         if step not in self.steps(id_) and step not in more: raise SystemExit(f'{id_} has no step {step!r}: ' + ', '.join([*self.steps(id_), *more]))
         if verdict == 'skip' and not note: raise SystemExit('a step that is left out needs its reason')
+        if who == 'me' and verdict == 'pass' and step in ('bones', 'clips') and kind in ('person', 'creature', 'outfit'):
+            gone = self.through(id_)
+            if gone: raise SystemExit(f'{id_} does not pass {step} yet:\n  ' + '\n  '.join(gone))
         self.note(id=id_, step=step, verdict=verdict, who=who, note=note)
         if who == 'user' and verdict == 'pass': self.memory.approve(id_, f'{step}: {note or "yes"}')
         if who == 'user' and verdict == 'redo': self.memory.refuse(id_, note)
+
+    def through(self, id_):
+        """What nobody has looked at, or is wrong, in the newest moving file of this thing: does it go through itself?"""
+        try: from .through import lacking
+        except (ImportError, SystemExit): return []                                          # without Pillow nobody can ask
+        from .glb import Glb
+        for f in sorted((self.at / 'things' / id_ / 'out').glob('*.glb'), key=lambda f: -f.stat().st_mtime):
+            if Glb(f).doc.get('animations'): return lacking(f)
+        return []
 
     def answer(self, page, verdict, words='', by='page'):
         """What the user said of one of the two pages: yes or again, and their words. It is worth the same from the page and from the chat."""

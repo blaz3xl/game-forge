@@ -1,0 +1,35 @@
+# Light and the last picture
+
+Good pieces under poor light look poor. This is what joins them, and nobody has to know its names to ask for it: **you propose, in plain words**, and they say yes to a picture.
+
+## How to propose
+
+1. Look at the style, the camera, the weakest machine and **what the game already has**. Count what is there before adding.
+2. Choose the **two to four** that give this style most, in the order of the table. Say what each will look like, not what it is called: "rays between the trees in the morning; cheap".
+3. One place of the game, before and after, same camera, with the milliseconds of each. By day, by night, and with people.
+4. They choose. What they did not choose is not put in by the back door.
+
+Do them from top to bottom: each needs the one above it. Rays and halos over flat light are make-up on a grey wall.
+
+## What there is
+
+| Name, if they use it | What is seen | The cheap way | What it costs | Not when |
+|---|---|---|---|---|
+| **Directional light** | one sun or moon: all shadows fall one way, warm side and cold side | one light with a shadow map round the hero; the sky as a second, soft and of another tone | the shadows: everything that casts is drawn again | never leave it out; in cel style its edge is hard |
+| **Ambient occlusion** | corners, feet of walls and folds go dark; things stand on the ground | painted in (`shade`) for what does not move, a soft blot under what does; on the whole screen only on strong machines | painted: nothing | flat styles |
+| **PBR textures** (colour, roughness, metal, relief) | iron looks like iron and wet like wet without being painted so | relief and roughness from the dense model, in two small sheets beside the colour; **the colour without light in it**, or it is lit twice | memory and download | cel, toon, low-poly: one tone is the style |
+| **Tone and colour grading** | the whole picture is of one world: cold shadows, held-back reds, no burnt whites | a few lines at the very end, one set for each hour and place, blended | almost nothing: the best value of the table | never; but it does not mend a poor palette |
+| **Emissive and bloom** | flames, runes and eyes give light; a soft halo | only what is marked as light, drawn small and blurred; a real light only for the few that matter | one pass over part of the screen | over everything: it looks like fog and hides the modelling. Runes on all things are neon |
+| **Fog and distance** | depth, air, a mood; hides where the world ends | by height and distance, in the colour of the sky behind it | almost nothing | where the player has to see far |
+| **Volumetric light** | rays through trees, windows, dust | a few slanted sheets of light that fade as one looks along them, and moving dust; marching through the air only if the style lives on it | sheets: little. Marched: dear | at noon, in the open, everywhere |
+| **Instancing** | a full world: thousands of stones, plants, candles | one model drawn many times, each with its own turn, size and tint; those out of sight left out; scattered by rule, not by hand | the processor goes down, not up | less than some dozens of the same |
+| **Planar reflections** | still water, polished floor | first wet ground that shows the sky, or a mirrored picture of the few large things; the true one at half size, one plane at a time, only when in sight | the true one draws the scene a second time | waves, mud, floors of rough stone; phones |
+| **Depth of field, motion blur, grain** | cinema | in a scene that one watches | one pass each | in play: they hide what the player must see |
+
+## Rules
+
+- **The light tells where to go** ([maps.md](maps.md#5-dress-it)): the brightest is the goal or the danger.
+- **One ceiling for all of it**, in milliseconds, in the style's `budget`, beside that of living things ([living.md](living.md#what-it-costs)). Each has a switch, and a weak machine loses them from the bottom of the table upwards: the sun and the grading stay.
+- **Skin, cloth, metal and hair are judged in four lights** before they are given for good: noon, against the sun, shade, and night by a fire. What looks right in one only was made for that one.
+- A fair game: fog, halo and grading may not hide a blow that is coming. Look at a fight with each of them.
+- **Say what was not tried**: another card, a phone, a crowd.

@@ -301,7 +301,7 @@ class Made(unittest.TestCase):
     def test_joints_names_the_bones(self):
         from forge import body, glb, judge
         from forge.rig import Rig
-        r = Rig(self.BANK); glb.write(self.at / 'a.glb', [body.arm(r, 'l'), body.leg(r, 'l')], r, clips=['Idle']); r.bend('Idle', rest='l'); glb.write(self.at / 'b.glb', [body.arm(r, 'l'), body.leg(r, 'l')], r, clips=['Idle'])
+        r = Rig(self.BANK); glb.write(self.at / 'a.glb', [body.arm(r, 'l'), body.leg(r, 'l')], r, clips=['Idle']); r.bend('Idle', rest='l'); r.notes.clear(); glb.write(self.at / 'b.glb', [body.arm(r, 'l'), body.leg(r, 'l')], r, clips=['Idle'])
         lines, _ = judge.joints(self.at / 'a.glb', self.BANK, 'Idle', 4); self.assertIn('ok   the bones of the body', ' '.join(lines))
         lines, fine = judge.joints(self.at / 'b.glb', self.BANK, 'Idle', 4); said = ' '.join(lines); self.assertFalse(fine); self.assertIn('upperarm_l', said); self.assertRegex(said, r'fingers that are not.*_l')
         lines, _ = judge.joints(self.at / 'b.glb', self.BANK, 'Idle', 4, ['_l']); self.assertNotIn("original's do, in degrees", ' '.join(lines)); self.assertIn('on purpose', ' '.join(lines))
@@ -347,6 +347,176 @@ class Made(unittest.TestCase):
         for fix in (None, behind(coat, [beard], ('front',))):
             b = Brush(self.at / 's.png', {'front': (100, 200, 200, None)}, fix=fix); red[fix is None] = sum(b((i / 50 - .49, j / 50 + .01, 0), (0, 0, 1))[0] > 150 for i in range(50) for j in range(50))
         self.assertGreater(red[True], 100); self.assertEqual(red[False], 0)
+
+
+    def test_a_piece_measured_in_pixels_does_not_fill_the_memory(self):
+        from forge.bake import behind
+        coat, hand = self.square(), self.square().scale(.15, .2, 1).move(y=.3, z=.05); hand.look = [(1000. * x + 90, 1000. * y, 2000. * x, 1000. * y) for x, y, _ in hand.v]     # hand_sheet: pixels of its front and of its back
+        fix = behind(coat, [hand], ('front',)); self.assertNotEqual(fix((0, .4, 0), (0, 0, 1), 'front'), (0, .4, 0), 'the hand is not found'); self.assertEqual(fix((.3, .9, 0), (0, 0, 1), 'front'), (.3, .9, 0))
+        coat.v = [(x * 900, y * 900, z) for x, y, z in coat.v]
+        with self.assertRaises(SystemExit) as no: behind(coat, [hand], ('front',))
+        self.assertIn('metres', str(no.exception))
+
+    def test_cloth_from_beside_comes_whole_and_wide_enough(self):
+        from PIL import Image, ImageDraw
+        from forge.bake import Brush, behind
+        im = Image.new('RGB', (400, 400)); d = im.load()
+        for x in range(400):
+            for y in range(400): d[x, y] = (x // 2, 90, y // 2)
+        ImageDraw.Draw(im).ellipse((140, 60, 260, 260), fill=(250, 250, 250)); im.save(self.at / 's.png')     # painted 15 mm wider than it is modelled; it covers the middle, so that no half is free
+        import math
+        from forge.shape import Part
+        coat = self.square(); ring = [(.135 * math.cos(math.tau * k / 24), .6 + .235 * math.sin(math.tau * k / 24), .05) for k in range(24)]; beard = Part('beard', ring, [(0, k, k + 1) for k in range(1, 23)])
+        fix = behind(coat, [beard], ('front',)); b = Brush(self.at / 's.png', {'front': (200, 400, 400, None)}, fix=fix); white = torn = all_ = 0
+        for i in range(-45, 45):
+            row = [b((i / 250, j / 250, 0), (0, 0, 1)) for j in range(80, 220)]; white += sum(c[1] > 110 for c in row)
+            if abs(i) < 32:                                                          # inside what is covered, places side by side take their paint from places side by side
+                here = [q for q in (fix((i / 250, j / 250, 0), (0, 0, 1), 'front') for j in range(100, 200)) if not isinstance(q[0], tuple)]; all_ += len(here); torn += sum(math.hypot(p[0] - q[0], p[1] - q[1]) > .012 for p, q in zip(here, here[1:]))
+        self.assertEqual(white, 0, 'the beard is on the cloth'); self.assertLess(torn / all_, .03, 'a mosaic of pieces from everywhere')
+
+    def test_the_weight_on_one_leg(self):
+        from forge.rig import Rig
+        from forge.shape import dot, sub, unit
+        r = Rig(self.BANK); r.bend('Idle', 'Waits', feet=.6, stagger=.3, weight='l'); at = lambda w, *what: w[r.role(*what)][12:15]
+        for t in (0., 1.3):
+            w, old = r.world('Waits', t), r.world('Idle', t); side = sub(at(w, 'thigh'), at(w, 'thigh', 'r')); side = unit((side[0], 0., side[2])); mid = [(x + y) / 2 for x, y in zip(at(w, 'thigh'), at(w, 'thigh', 'r'))]
+            wide = dot(sub(at(w, 'foot'), at(w, 'foot', 'r')), side); self.assertGreater(dot(sub(mid, at(w, 'foot', 'r')), side) / wide, .62, 'the hips are not over the foot that carries'); self.assertGreater(at(w, 'thigh')[1], at(w, 'thigh', 'r')[1] + .008)
+            bent = lambda s: dot(unit(sub(at(w, 'shin', s), at(w, 'thigh', s))), unit(sub(at(w, 'foot', s), at(w, 'shin', s)))); self.assertGreater(bent('l'), bent('r') + .02, 'the free knee is not the loose one')
+            for s in 'lr': self.assertAlmostEqual(at(w, 'foot', s)[1], at(old, 'foot', s)[1], delta=.01)
+
+    def test_a_resting_thumb_lies_by_the_forefinger(self):
+        import math
+        from forge.rig import Rig
+        from forge.shape import dot, sub, unit
+        r = Rig(self.BANK); r.bend('Idle', 'Rests', rest='l'); w, f = r.world('Rests', .5), lambda n: w[r.find(n)][12:15]
+        self.assertLess(math.degrees(math.acos(dot(unit(sub(f('thumb_03_l'), f('thumb_01_l'))), unit(sub(f('index_02_l'), f('thumb_01_l')))))), 24)
+
+    def test_what_the_hand_holds_does_not_lie_down(self):
+        import math
+        from forge.mat import split, trs, turnv
+        from forge.rig import Rig
+        from forge.shape import dot
+        turned = lambda r, clip, t: turnv(trs(q=split(r.world(clip, t)[r.role('hand', 'r')])[1]), (1, 0, 0))
+        r = Rig(self.BANK); r.reach('Idle', 'r', name='Up', wrist=0); r.reach('Idle', 'r', name='Kept'); before = turned(r, 'Idle', 1.)
+        self.assertGreater(dot(turned(r, 'Kept', 1.), before), dot(turned(r, 'Up', 1.), before) + .05)
+        r.reach('Idle', 'r', name='Level', grip=(1, 0, 0)); self.assertLess(abs(turned(r, 'Level', 1.)[1]), .02, 'the grip is aslant')
+
+    def test_a_bent_clip_is_compared_with_the_same_bend(self):
+        from forge import body, glb, judge
+        from forge.rig import Rig
+        r = Rig(self.BANK); r.bend('Idle', feet=.5, stand=.6, shoulders=6, lean=8, rest='l'); r.reach('Idle', 'r', when=[(0, 0), (1, 1), (3, 0)]); glb.write(self.at / 'a.glb', [body.leg(r, 'l')], r, clips=['Idle'])
+        lines, _ = judge.joints(self.at / 'a.glb', self.BANK, 'Idle', 4); said = ' '.join(lines); self.assertNotIn('--meant', said); self.assertIn('feet=0.5', said); self.assertIn('ok   the bones of the body', said)
+        r.clips['Idle'] = [(i, w, t, [(v[1], v[0], v[2], v[3]) if i == r.role('shin') and w == 'rotation' else v for v in vs], h) for i, w, t, vs, h in r.clips['Idle']]; glb.write(self.at / 'b.glb', [body.leg(r, 'l')], r, clips=['Idle'])
+        lines, _ = judge.joints(self.at / 'b.glb', self.BANK, 'Idle', 4); self.assertIn('LOOK these bones', ' '.join(lines), 'a broken knee hides behind the bend')
+        r.clips['Mine'] = r.clips['Idle']; glb.write(self.at / 'c.glb', [body.leg(r, 'l')], r, clips=['Mine']); self.assertIn('no clip of that name', ' '.join(judge.joints(self.at / 'c.glb', self.BANK, 'Mine', 4)[0]))
+
+    def test_a_file_cannot_ask_for_anything_else(self):
+        from forge import body, glb, judge
+        from forge.rig import Rig
+        r = Rig(self.BANK); r.bend('Idle', rest='l'); r.notes['Idle']['did'] = [['world', {}]]; glb.write(self.at / 'x.glb', [body.leg(r, 'l')], r, clips=['Idle'])
+        with self.assertRaises(SystemExit) as no: judge.joints(self.at / 'x.glb', self.BANK, 'Idle', 3)
+        self.assertIn('no movement of this skill', str(no.exception))
+
+    def test_one_picture_for_all_accuses_only_who_changed(self):
+        from PIL import Image, ImageDraw
+        from forge import glb, judge
+        flat, other = Image.new('RGB', (64, 64), (128, 128, 255)), Image.new('RGB', (64, 64), (128, 128, 255)); ImageDraw.Draw(other).rectangle((40, 8, 56, 56), fill=(220, 90, 200)); Image.new('RGB', (64, 64), (90, 90, 90)).save(self.at / 'c.png')
+        for name, im in (('a', flat), ('b', other)):
+            im.save(self.at / f'{name}.png'); two = [self.square(image=str(self.at / 'c.png'), normal=str(self.at / f'{name}.png')) for _ in '12']
+            for p, n, x in zip(two, ('hat', 'boot'), (0., .5)): p.name = n; p.uv = [tuple((u / 2 + x, v) for u, v in t) for t in p.uv]
+            glb.write(self.at / f'{name}.glb', two)
+        said = ' '.join(judge.versus(self.at / 'a.glb', self.at / 'b.glb')); self.assertIn('boot', said); self.assertNotIn('hat', said); self.assertIn('relief', said)
+
+    def test_a_closed_coat_is_asked_once_for_each_leg(self):
+        """The way out of a leg is worked out, not felt for centimetre by centimetre."""
+        import random
+        from forge.rig import way_out
+        from forge.shape import add, clamp, dot, mul, size, sub
+        R = random.Random(4); near = lambda p, a, b: size(sub(p, add(a, mul(sub(b, a), clamp(dot(sub(p, a), sub(b, a)) / dot(sub(b, a), sub(b, a)))))))
+        for _ in range(300):
+            a, b, p = ([R.uniform(-.3, .3) for _ in range(3)] for _ in range(3)); u = (1., 0., 0.) if R.random() < .5 else (.6, 0., .8); r = R.uniform(.03, .15); d = .36
+            while d > 0 and near(add(p, mul(u, d)), a, b) > r: d -= .002
+            self.assertAlmostEqual(way_out(p, u, a, b, r, .36), max(0., d), delta=.0045)
+
+
+class Through(unittest.TestCase):
+    """A body made here, with a hand where no hand can be."""
+    BANK = Made.BANK
+
+    @classmethod
+    def setUpClass(cls):
+        try: import PIL                                                            # noqa: F401
+        except ImportError: raise unittest.SkipTest('no Pillow')
+        from forge import body, glb
+        from forge.rig import Rig
+        t = tempfile.TemporaryDirectory(); cls.addClassCleanup(t.cleanup); cls.at = Path(t.name)
+        r = Rig(cls.BANK); r.bend('Idle', 'Good', rest='l', apart=6)
+        cls.rig = r; glb.write(cls.at / 'a.glb', [f(r, s) for s in 'lr' for f in (body.arm, body.leg)], r, clips=['Good'])
+
+    def deep(self, move):
+        """The same file, its right arm carried across by so many metres at the hand."""
+        from forge import through
+        b = through.Body(self.at / 'a.glb'); real = b.rig.world
+
+        def world(name, t):
+            w = [list(m) for m in real(name, t)]; j = b.rig.role('arm', 'r'); below = [i for i in range(len(w)) if j in b.rig._line(i)]
+            to = w[b.rig.role('thigh', 'r')]; knee = w[b.rig.role('shin', 'r')]; hand = w[b.rig.role('hand', 'r')]
+            for i in below:
+                for k in range(3): w[i][12 + k] += move * (.5 * (to[12 + k] + knee[12 + k]) - hand[12 + k])
+            return w
+        b.rig.world = world; return through.clip(b, 'Good')
+
+    def test_a_hand_in_the_thigh_is_found_and_one_beside_it_is_not(self):
+        from forge import through
+        bad, good = self.deep(1.), self.deep(0.)
+        self.assertEqual([f for f in good['faults'] if f['what'].startswith('hand')], []); self.assertGreater(good['moments'], 9)
+        f = next(f for f in bad['faults'] if (f['what'], f['in']) == ('hand_r', 'leg_r')); self.assertGreater(f['deep'], .02)
+        lines, fine = through.told(bad); self.assertFalse(fine); self.assertIn('right', ' '.join(lines)); self.assertIn('leg', ' '.join(lines))
+
+    def test_what_was_not_looked_at_is_not_well(self):
+        from forge import through
+        lines, fine = through.told(self.deep(0.)); self.assertFalse(fine); self.assertIn('not looked at', ' '.join(lines)); self.assertIn('left hand in head', ' '.join(lines))
+
+    def test_a_joint_is_looked_at_before_it_is_refused(self):
+        from forge import through
+        r = {'clip': 'C', 'seconds': 1., 'moments': 12, 'asked': 9, 'moved': 1., 'faults': [], 'blind': []}; of = lambda left: through.told({**r, 'flesh': [{'joint': 'left knee', 'at': .5, 'degrees': 80, 'left': left}]})
+        self.assertNotIn('LOOK', ' '.join(of(.8)[0])); lines, fine = of(.6); self.assertTrue(fine); self.assertIn('LOOK', ' '.join(lines)); self.assertFalse(of(.45)[1])
+
+    def test_a_reason_stays_and_a_new_file_is_asked_again(self):
+        from forge import glb, through
+        import shutil
+        f = self.at / 'b.glb'; shutil.copy(self.at / 'a.glb', f); self.assertIn('nobody asked', through.lacking(f)[0])
+        bad = {'clip': 'Good', 'seconds': 1., 'moments': 12, 'asked': 9, 'moved': 1., 'blind': [], 'flesh': [], 'faults': [{'clip': 'Good', 'what': 'hand_r', 'in': 'leg_r', 'at': .5, 'deep': .04, 'from': .4, 'to': .6, 'place': [0, 0, 0]}]}
+        through.keep(f, [bad]); self.assertIn('leg', through.lacking(f)[0]); through.keep(f, [bad], meant=[{'what': 'hand', 'in': 'leg', 'why': 'on his knee'}]); self.assertEqual(through.lacking(f), [])
+        glb.write(f, self.parts(), self.rig, clips=['Good']); self.assertIn('newer', through.lacking(f)[0]); through.keep(f, [bad]); self.assertEqual(through.lacking(f), [], 'the reason is forgotten')
+
+    def parts(self):
+        from forge import body
+        return [body.arm(self.rig, 'l'), body.leg(self.rig, 'l'), body.leg(self.rig, 'r')]
+
+    def test_the_command(self):
+        r = run('through', 'a.glb', cwd=self.at, fine=False); self.assertEqual(r.returncode, 1); self.assertIn('Good:', r.stdout); self.assertTrue((self.at / 'a.through.json').exists())
+        r = run('through', 'a.glb', '--meant', 'hand:leg', cwd=self.at, fine=False); self.assertIn('WHAT:IN:why', r.stdout + r.stderr); self.assertNotIn('Traceback', r.stderr)
+        r = run('through', 'a.glb', '--held', 'nothing.glb:hold.json', cwd=self.at, fine=False); self.assertIn('both of them there', r.stdout + r.stderr)
+
+    def test_four_lights(self):
+        from forge import look
+        r = run('lights', 'a.glb', '--px', '120', '--out', 'l.png', cwd=self.at); self.assertIn('by a fire', r.stdout); self.assertTrue((self.at / 'l.png').exists())
+        s = look.load(self.at / 'a.glb'); grey = (0, 0, 0)
+
+        def bright(light, yaw): im = look.draw(s, yaw, 0., 120, back=grey, fine=1, light=look.LIGHTS[light]); got = [sum(p) for p in im.getdata() if p != grey]; return sum(got) / len(got)
+        self.assertGreater(bright('noon', 0), bright('noon', 180)); self.assertGreater(bright('against the sun', 180), bright('against the sun', 0)); self.assertGreater(bright('shade', 0), bright('by a fire', 180))
+
+
+class Gate(Folder):
+    def test_bones_do_not_pass_unasked(self):
+        try: import PIL                                                            # noqa: F401
+        except ImportError: self.skipTest('no Pillow')
+        from forge import body, glb
+        from forge.rig import Rig
+        f = self.forge([ONE]); out = f.at / 'things' / 'keeper' / 'out'; out.mkdir(parents=True, exist_ok=True); r = Rig(Made.BANK); glb.write(out / 'k.glb', [body.leg(r, 'l')], r, clips=['Idle'])
+        with self.assertRaises(SystemExit) as no: f.gate('keeper', 'bones', 'pass', 'me')
+        self.assertIn('through', str(no.exception)); f.gate('keeper', 'bones', 'redo', 'me', 'x'); f.gate('keeper', 'bones', 'pass', 'user'); f.gate('keeper', 'paint', 'pass', 'me')
 
 
 class Server(Folder):

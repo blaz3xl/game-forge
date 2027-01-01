@@ -28,10 +28,12 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
 
   bones BANK.glb [--all]                bones and clips of a motion file
   look FILE.glb [--clay] [--views front,side,back,three] [--px N] [--pitch DEG] [--head] [--out PNG]
+  lights FILE.glb [--head] [--clip CLIP --at S] [--views front,back] [--out PNG]   the same thing at noon, against the sun, in the shade and by a fire
   versus BEFORE.glb AFTER.glb [--out PNG] [--head] [--clay] [--sheet FILE]
-  bend FILE.glb CLIP [--feet .5] [--stand .7] [--shoulders 6] [--arms 8] [--rest l] ...   the clip as this body would do it, before and after, and the line for build.py
+  bend FILE.glb CLIP [--feet .5] [--stand .7] [--shoulders 6] [--arms 8] [--rest l] [--weight l] ...   the clip as this body would do it, before and after, and the line for build.py
   gesture MINE.glb CLIP --for light|call|threaten|point|show|give [--hand l] [--at S] [--weapon FILE.glb --hold hold.json]   is it high enough, away from the body, and read as a shadow
   joints MINE.glb BANK.glb CLIP... [--meant BONE,BONE]   does it move as the original, do the joints hold (meant: turned on purpose)
+  through MINE.glb [CLIP...] [--held FILE.glb:hold.json]... [--meant "WHAT:IN:why"]... [--out PNG]   does it go through itself, and how much flesh its joints lose; in clay already
   film MINE.glb BANK.glb CLIP [--out NAME] [--frames N] [--weapon FILE.glb --hold hold.json]   a bank beside itself is drawn as sticks
   aim MINE.glb hold.json CLIP [--face=-x] [--ground WEAPON.glb] [--write]   how the weapon must lie in the hand; the second of the strike
   carry MINE.glb hold.json CLIP...      does the weapon follow the hands, when may it change place
@@ -216,6 +218,10 @@ def main():
         if a.pitch: look.row([look.label(look.draw(s, look.VIEWS[v], a.pitch, a.px, None, a.clay), v) for v in a.views.split(',')]).save(out)
         else: look.turnaround(s, a.views.split(','), a.px, a.clay, look.head(s) if a.head else None).save(out)
         print(f'{out}: {len(s)} pieces, {sum(len(x.t) for x in s)} faces')
+    elif cmd == 'lights':
+        from forge import look
+        add('file'); add('--head', action='store_true'); add('--clip'); add('--at', type=float, default=0.); add('--views', default='front,back'); add('--px', type=int, default=480); add('--out'); a = done()
+        out = a.out or str(Path(a.file).with_suffix('.lights.png')); im, lines = look.lights(a.file, a.views.split(','), a.px, a.head, a.clip, a.at); im.save(out); show(lines); print(f'  {out}')
     elif cmd == 'versus':
         from forge import judge
         add('before'); add('after'); add('--out'); add('--head', action='store_true'); add('--clay', action='store_true'); add('--sheet'); a = done()
@@ -225,12 +231,17 @@ def main():
         add('mine'); add('bank'); add('clips', nargs='+'); add('--meant', default=''); a = done()
         for c in a.clips:
             lines, ok = judge.joints(a.mine, a.bank, c, meant=[x.strip() for x in a.meant.split(',') if x.strip()]); show(lines); fine &= ok
+    elif cmd == 'through':
+        from forge import through
+        add('mine'); add('clips', nargs='*'); add('--held', action='append', default=[], metavar='FILE.glb:hold.json'); add('--meant', action='append', default=[], metavar='WHAT:IN:why'); add('--out'); a = done()
+        lines, fine, out = through.ask(a.mine, a.clips, a.held, a.meant, a.out); show(lines)
+        if out: print(f'  {out}')
     elif cmd == 'bend':
         from forge import judge
-        add('file'); add('clip'); add('--out'); add('--yaw', type=float, default=0.); add('--frames', type=int, default=4); add('--rest', default='', choices=('', 'l', 'r', 'lr'))
-        how = {'feet': 1., 'stagger': 1., 'toes': 0., 'stand': 0., 'shoulders': 0., 'arms': 0., 'elbows': 0., 'lean': 0., 'head': 0., 'swing': .35, 'apart': 0.}
+        add('file'); add('clip'); add('--out'); add('--yaw', type=float, default=0.); add('--frames', type=int, default=4); add('--rest', default='', choices=('', 'l', 'r', 'lr')); add('--weight', default='', choices=('', 'l', 'r'))
+        how = {'feet': 1., 'stagger': 1., 'toes': 0., 'stand': 0., 'shoulders': 0., 'arms': 0., 'elbows': 0., 'lean': 0., 'head': 0., 'swing': .35, 'apart': 0., 'tip': 5.}
         for k, x in how.items(): add(f'--{k}', type=float, default=x)
-        a = done(); said = {k: getattr(a, k) for k, x in how.items() if getattr(a, k) != x} | ({'rest': a.rest} if a.rest else {})
+        a = done(); said = {k: getattr(a, k) for k, x in how.items() if getattr(a, k) != x} | ({'rest': a.rest} if a.rest else {}) | ({'weight': a.weight} if a.weight else {})
         if not said: raise SystemExit('bend: say at least one number, such as --feet .5 --stand .7 --shoulders 6 --arms 8 --rest l')
         print(judge.bent(a.file, a.clip, said, a.out or f'{a.clip}_bent.png', a.frames, a.yaw))
         print(f"for build.py:  rig.bend({a.clip!r}, {', '.join(f'{k}={x!r}' for k, x in said.items())})")

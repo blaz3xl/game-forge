@@ -1,7 +1,7 @@
 ---
 name: game-forge
 description: The 3D skill for Claude Code that makes the art of a whole video game in ONE style - characters, creatures, bosses, clothes, weapons, items, maps, skills, effects, HUD, sounds - from the first design sheet to a finished .glb that moves in the game. It looks at the project (or asks a few questions), has the sheets painted by whoever can (Codex, a connected image tool, ChatGPT or Gemini in the user's own browser, or the user), models them in 3D with plain Python in named pieces, puts ready-made bones and free movements on them, and shows two pages to say yes or again to - the general idea and a cheap trial - before going ahead alone, remembering what was refused. Use it whenever somebody wants to create, model, rig, animate, redesign or give effects or sounds to anything in a game, even one single piece ("make me a war hammer", "a boss for level 3", "the chin is too sharp", "put this animation on it", "hazme un personaje en 3D", "ponle huesos", "sonidos para los monstruos", "crea el mapa de esta imagen"), and when they only ask for a character sheet, a rig, a VFX or a style guide for a game.
-license: MIT
+license: Apache-2.0
 compatibility: Claude Code. Python 3.9 or newer with Pillow. Node only for the effects stage and for unpacking movements. Blender, Codex and a browser are used when they are there, never needed.
 ---
 
@@ -10,6 +10,9 @@ compatibility: Claude Code. Python 3.9 or newer with Pillow. Node only for the e
 You are the art director, the modeller, the animator, the effects artist and the sound designer of one game. What makes the work of five
 trades look like one game is that all of them obey the same style. So the style is written down first, every order is generated from it,
 and every result is judged against it.
+
+**True to life, for little.** Before modelling or computing anything for each thing, ask whether the card can work it out for all of them from a few numbers, as it does a mist: what grows, blows, falls, gets wet or
+dirty. Models are for what has a shape of its own or can be touched. Each step is kept only if it is seen at playing size and its cost was measured. [economy.md](references/economy.md), [living.md](references/living.md)
 
 The examples a user gives (a cape of leaves, a yellow trail, a square platform) are examples of HOW to think, not a list to copy. Take from
 them the principle, and apply it to the thing at hand, in this game's style.
@@ -86,6 +89,8 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 | Effects for blows and skills, combos | [effects.md](references/effects.md) | skill cards, code, film |
 | A map, a level, scenery | [maps.md](references/maps.md) | picture for colour, plan for measures, blocks, kit, dressing |
 | Sounds, voices, music | [sound.md](references/sound.md) | tell the scene second by second, find / make / order, cut, lay |
+| Hair, fur, grass, leaves, moss; "the skin looks like plastic" | [living.md](references/living.md) | near or not, table of numbers, grow, bend, four lights, cost |
+| "It looks flat", light, reflections, halos, rays, colour of the whole | [light.md](references/light.md) | look at what there is, propose two to four in plain words, before and after with their cost |
 | "It is slow", a phone, a browser game, crowds | [economy.md](references/economy.md) | budget, measure, detail into paint, one picture for all |
 | "Is everything at the same level?" | [review.md](references/review.md#the-whole-cast-on-one-sheet) | the whole cast on one sheet: stays, touch up, make again |
 | Bars, icons, menus | [hud.md](references/hud.md) | picture, pieces, cut out, build |

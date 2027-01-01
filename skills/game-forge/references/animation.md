@@ -28,6 +28,7 @@ The `Idle` of a bank is nearly always a fighter's: legs apart, one foot ahead, a
 
 - `feet`, `stagger`: how far apart they are, sideways and front to back, beside the clip (.5 is half). `stand`: how much of the bend of the knees is taken away. The soles stay where the ground is.
 - `shoulders` lowers them, `arms` brings the upper arms in, `elbows` opens them, `lean` and `head` tilt forwards: all in degrees.
+- `weight='l'`: the weight on that leg, the hip out to its side and the other knee loose. It is how everybody waits who is not about to fight.
 - `rest='l'`: that arm hangs and swings a little, its fingers half closed. An empty hand held open in the air says "fight" or "dummy". Over a wide coat add `apart=8`.
 
 ### What a gesture is for
@@ -68,6 +69,8 @@ What to do with a LOOK:
 | elbow or knee like a hose | joint is not in the middle of the limb | move the limb over the bone, one more ring on each side |
 | hand passes through the hip | character wider than the mannequin | wider `shoulder`, or open the arms a few degrees |
 | foot in the ground or floating | legs changed without the hips | let `fit` do it; check the sole's thickness |
+| something goes through the body | nobody looked at every moment | `$F through MINE.glb`, with `--held` what is in the hand; it names the clip, the second and the place |
+| shoulder or elbow goes thin when it bends | one ring of faces, or weights that change at a line | `$F through` says how much; then [the joint](modelling.md#3-clay), not the clip |
 | skirt goes through the thigh | weights only from the spine | let it take them from the legs too, or hang it in chains and `sway(closed=...)` |
 | helmet bends | soft weights | `part.bones = ['head']`: metal and wood belong to ONE bone, cloth and skin to several |
 | forearm like a wrung cloth | the whole turn of the hand falls on one bone | a helper bone half way that takes half the turn; the same at shoulder, hip and knee, always by a rule, never by hand |
@@ -84,7 +87,7 @@ beginning by itself; in a clip that does not loop, the chains hang for `settle` 
 
 - **Loose strips** (a torn cape, braids): as above.
 - **One garment that goes round the legs**, modelled as strips (a closed coat, a skirt): `rig.sway(clip, closed='skirt', keep_out=[('thigh_l', 'calf_l', .11), ...])`. The strips move together; one by one they part, and the knee comes out between two of them.
-- **What only hangs** (a lantern on its ring, a key, a pendant): `stiff=0`. With any stiffness it stays lying as the hand lay when it was modelled.
+- **What only hangs** (a lantern on its ring, a pendant): `stiff=0`. With any stiffness it stays lying as the hand lay when it was modelled. But what hangs before a cloth that widens downwards (keys before a coat) would go into it, for `keep_out` knows legs and not cloth: there `stiff=.45`.
 
 Then look at it from the front at the widest step. 
 

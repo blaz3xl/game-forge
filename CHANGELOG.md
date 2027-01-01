@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.2 - 2027-01-01
+
+What a second round with the same character showed.
+
+**Licence: from this version on, Apache 2.0** with a [notice](NOTICE), instead of MIT. It can still be used for any game, also one that is sold.
+
+New:
+- **Nothing goes through the body**: `through` follows every clip against the real triangles. It names hand, foot, leg or weapon that goes into something, where, when and how deep, and how much flesh shoulders, elbows, seat and knees lose where they bend. A picture of the worst moments. What was not looked at is said, not passed. Use it on the clay already, with the game's own movements.
+- `gate` passes the bones and the clips of a body only after that was asked, and page 2 waits for it. What is meant is said with its reason (`--meant`).
+- **Four lights**: `lights` shows a thing at noon, against the sun, in the shade and by a fire.
+- [living.md](skills/game-forge/references/living.md): hair, fur, grass, leaves, moss and skin worked out by the graphics card from a few numbers, when that pays, what it costs, and what to keep to.
+- [light.md](skills/game-forge/references/light.md): sun, shadows, materials, halo, rays, reflections, colour of the whole. The skill proposes two to four in plain words, with before, after and their cost; nobody has to know their names.
+- The premise on the first page: true to life, for little.
+
+Mended:
+- `bake.behind` filled the whole memory with a piece measured in pixels (`hand_sheet`). Cloth taken from beside comes whole and no longer like a mosaic, and the margin is wide enough.
+- `sway(closed=...)` asks once for each leg, and no longer centimetre by centimetre.
+- `bend`: the weight on one leg (`weight`), and a resting thumb beside the forefinger.
+- `reach` keeps what the hand holds as it was held.
+- `joints` compares a bent clip with the bank's own clip bent the same way.
+- `versus` accuses only the pieces whose own patch of a shared picture changed.
+- The guide: keys before a coat, and hair with fewer faces instead of fewer locks.
+
 ## 1.1.1 - 2027-01-01
 
 What the first whole character made with the plugin showed.

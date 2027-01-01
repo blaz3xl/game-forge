@@ -16,6 +16,23 @@ GIRTH = [('finger', .012), ('thumb', .014), ('index', .012), ('middle', .012), (
 ROLES = {'hips': ('hips', 'pelvis'), 'neck': ('neck',), 'head': ('head',), 'arm': ('upperarm', 'arm'), 'fore': ('forearm', 'lowerarm'), 'hand': ('hand', 'wrist'), 'thigh': ('thigh', 'upperleg', 'upleg'), 'shin': ('shin', 'calf', 'lowerleg', 'leg'), 'foot': ('foot',), 'toe': ('toe', 'toes', 'ball', 'toebase')}
 
 
+def way_out(p, u, a, b, r, most=.36):
+    """How far one goes from p along u until one has left for good the capsule a-b of radius r: 0 if it is not in the way, never more than most."""
+    far, ab, ap = 0., sub(b, a), sub(p, a)
+    L = dot(ab, ab)
+    for c in (a, b):                                            # its round ends
+        d = sub(p, c); h = dot(d, u); q = h * h - dot(d, d) + r * r
+        if q >= 0: far = max(far, -h + math.sqrt(q))
+    if L > 1e-12:                                               # its wall, between them
+        m, n = sub(u, mul(ab, dot(u, ab) / L)), sub(ap, mul(ab, dot(ap, ab) / L)); A, B, C = dot(m, m), dot(m, n), dot(n, n) - r * r
+        if A > 1e-12 and B * B - A * C >= 0:
+            t = (-B + math.sqrt(B * B - A * C)) / A; s = (dot(ap, ab) + t * dot(u, ab)) / L
+            if 0 <= s <= 1: far = max(far, t)
+    if far <= most: return far
+    c = add(p, mul(u, most)); ac = sub(c, a); c = sub(ac, mul(ab, clamp(dot(ac, ab) / max(1e-12, L))))
+    return most if dot(c, c) < r * r else 0.                     # outside there: it only begins farther out
+
+
 def plain(name): return ''.join(c for c in name.lower() if c.isalnum())
 
 
@@ -45,7 +62,7 @@ class Rig:
         self.t, self.q, self.s = [list(x) for x in zip(*rest)]
         self.k = [1.] * len(order)
         self.joints = [at[j] for j in skin['joints']]
-        self.clips = {}
+        self.clips, self.notes = {}, {}        # notes: {clip: {'from': the bank's clip, 'did': [[what, how], ...]}}, what was bent on purpose
         for a in doc.get('animations', ()):
             tracks = []
             for c in a['channels']:
@@ -55,7 +72,10 @@ class Rig:
                 values, how = g.read(smp['output']), smp.get('interpolation', 'LINEAR')
                 if how == 'CUBICSPLINE': values, how = values[1::3], 'LINEAR'
                 tracks.append((at[n], way, g.read(smp['input']), values, how))
-            self.clips[a.get('name', f'clip{len(self.clips)}')] = tracks
+            name = a.get('name', f'clip{len(self.clips)}'); self.clips[name] = tracks
+            if isinstance(a.get('extras'), dict) and isinstance(a['extras'].get('forge'), dict): self.notes[name] = a['extras']['forge']
+        self.own = dict(self.clips)
+        self.hanging = {i for i, n in enumerate(order) if isinstance(nodes[n].get('extras'), dict) and nodes[n]['extras'].get('hangs')}     # of a file made here: bones that are no body's
         self.bind = self.world()
         if 'inverseBindMatrices' in skin:
             for j, m in zip(self.joints, g.read(skin['inverseBindMatrices'])): self.bind[j] = inverse(m)
@@ -253,12 +273,21 @@ class Rig:
     def bend(self, clip, name=None, **how):
         """The clip as this body does it: feet closer, shoulders down, an arm at rest... See pose.bend; `forge.py bend` shows it first."""
         from .pose import bend
-        return bend(self, clip, name, **how)
+        was = self._origin(clip); bend(self, clip, name, **how); self._note(was, name or clip, 'bend', how)
+        return self
+
+    def _origin(self, clip): return self.notes.get(clip) or {'from': next((n for n, c in self.own.items() if c is self.clips.get(clip)), clip), 'did': []}
+
+    def _note(self, was, name, what, how):
+        """The file remembers what was bent on purpose, so that joints can do the same to the bank's clip and compare like with like."""
+        self.notes[name] = {'from': was['from'], 'did': was['did'] + [[what, how]]}
 
     def reach(self, clip, hand='r', at=(.15, .14, .27), of='eyes', when=None, **how):
         """Brings a hand to a place of the body, for a gesture that has to be read: see pose.reach. Gives what the arm lacks, in metres."""
         from .pose import reach
-        return reach(self, clip, hand, at, of, when, **how)
+        was = self._origin(clip); short = reach(self, clip, hand, at, of, when, **how)
+        self._note(was, how.get('name') or clip, 'reach', {'hand': hand, 'at': list(at), 'of': of, **({'when': [list(r) for r in when]} if when else {}), **{k: list(x) if isinstance(x, tuple) else x for k, x in how.items() if k != 'name'}})
+        return short
 
     def grasp(self, clip, spec, at, arm=('upper_arm.L', 'forearm.L', 'hand.L'), fist=None, when=None, fps=30):
         """
@@ -411,7 +440,7 @@ class Rig:
             t, r, s = split(times(inverse(self.bind[p]), m))
             self.names.append(f'{name}_{k + 1:02d}'); self.parent.append(p)
             self.t.append(t); self.q.append((0., 0., 0., 1.)); self.s.append((1., 1., 1.)); self.k.append(1.)
-            self.bind.append(m); self.joints.append(i); ids.append(i)
+            self.bind.append(m); self.joints.append(i); ids.append(i); self.hanging.add(i)
             p = i
         self.chains.append({'name': name, 'ids': ids, 'points': [tuple(q) for q in points]})
         self.told = {}
@@ -421,8 +450,10 @@ class Rig:
         """
         Lets the hanging chains swing with a clip and writes it into the clip. wind blows on them: a run on the spot needs the air that
         comes against it, about (0, 0, -6). keep_out: (bone, bone, radius) capsules of the body they must not enter.
-          stiff   how much a chain holds the pose it was modelled in: cloth .1, a stiff coat .3; 0 for what only hangs (a lantern on its ring, a
-                  key, a pendant): with more than that it would stay lying as the hand lay when it was modelled
+          stiff   how much a chain holds the pose it was modelled in: cloth .1, a stiff coat .3; 0 for what hangs free in the air (a
+                  lantern on its ring): with more than that it would stay lying as the hand lay when it was modelled. What hangs AGAINST
+                  something (a key before a coat that widens downwards) needs .3 to .5: keep_out knows the body's capsules, not the cloth, and
+                  straight down is into it
           closed  beginning of the names of the strips of ONE garment that goes round the legs (a coat, a skirt), hung in their order round the
                   body. Those do not swing one by one, or two of them would part and let the knee out between them: see _round
           settle  seconds it hangs in the first pose before the clip begins, so that it does not fall in its first moments
@@ -536,9 +567,8 @@ class Rig:
                     far = 0.
                     for x, f in [(i, 0.)] + [(x, f) for x in beside(i) for f in (.25, .5)]:
                         for g in (0., .5):                                       # at this height, and half way to the one above
-                            p = mix(mix(rest[i][l], rest[i][l - 1], g), mix(rest[x][l], rest[x][l - 1], g), f); p = apply(w[home], p); d = .36
-                            while d > far and all(near(add(p, mul(u, d)), a, b) > r for a, b, r in legs): d -= .01
-                            far = max(far, d)
+                            p = mix(mix(rest[i][l], rest[i][l - 1], g), mix(rest[x][l], rest[x][l - 1], g), f); p = apply(w[home], p)
+                            far = max(far, *(way_out(p, u, a, b, r, .36) for a, b, r in legs))
                     row.append(max(far, .55 * row[-1]))
                 rows.append(row)
             for _ in range(2): rows = [[max([r[l]] + [along * rows[x][l] for x in beside(i)]) for l in range(levels)] for i, r in enumerate(rows)]
@@ -650,6 +680,7 @@ class Rig:
             n = {'name': name, 'translation': list(self.t[i]), 'rotation': list(self.q[i]), 'scale': list(self.s[i])}
             kids = self.children(i)
             if kids: n['children'] = [c + base for c in kids]
+            if i in self.hanging: n['extras'] = {'hangs': True}
             nodes.append(n)
         self.tops = [i + base for i, p in enumerate(self.parent) if p < 0]
         ibm = w.put([inverse(self.bind[j]) for j in self.joints], 'MAT4')
@@ -657,6 +688,7 @@ class Rig:
         for name in clips if clips is not None else self.clips:
             if name not in self.clips: raise KeyError(f'no clip {name!r}; there are: ' + ', '.join(self.clips))
             a, seen = {'name': name, 'channels': [], 'samplers': []}, {}
+            if name in self.notes: a['extras'] = {'forge': self.notes[name]}
             for i, way, ts, vs, how in self.clips[name]:
                 if way == 'scale' and all(abs(x - y) < 1e-4 for v in vs for x, y in zip(v, self.s[i])): continue
                 if way == 'translation': vs = [mul(v, self.k[i]) for v in vs]

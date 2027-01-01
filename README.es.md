@@ -6,6 +6,8 @@ Lo que hace que un juego parezca de aficionado casi nunca es un modelo malo. Son
 
 [In English](README.md)
 
+> **El plugin de arte oficial de [Bellum Online](https://www.bellumonline.com)**, un MMORPG de fantasía oscura que se juega en el navegador. Se hizo para crear ese juego, y cualquiera puede usarlo para el suyo. Dentro no va nada del arte del juego.
+
 ## Instalar
 
 En Claude Code:
@@ -80,4 +82,4 @@ Probado en Linux. En Windows y macOS debería funcionar, pero aún no se ha prob
 
 ## Licencia
 
-[MIT](LICENSE). Lo que hicieron otros conserva la suya, escrita en [vendor](skills/game-forge/vendor/README.md): three.js (MIT), Archivo (SIL OFL), los huesos de Mesh2Motion (CC0). Lo que hagas con ella es tuyo.
+[Apache 2.0](LICENSE): úsala para cualquier juego, también para venderlo. Si la repartes, cambiada o no, el [aviso](NOTICE) va con ella. Hasta la versión 1.1.1 era MIT. Lo que hicieron otros conserva la suya, escrita en [vendor](skills/game-forge/vendor/README.md): three.js (MIT), Archivo (SIL OFL), los huesos de Mesh2Motion (CC0). Lo que hagas con ella es tuyo.

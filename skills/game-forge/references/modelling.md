@@ -43,7 +43,9 @@ Bevel everything that is not a blade: a sharp 90 degree edge catches no light an
 ## 3. Clay
 
 One plain colour, no hair, no paint: only then are proportions seen. Order: the large masses, then the outline, then planes, then details; head and body, then garments as volumes, then hands. Half of the time goes to the head: expression and proportion before wrinkles, comparing crops of the same size.
-Then the same clay in hard poses (`rig.stance({...})`: a strike, a crouch, a fall), before any paint.
+Then the same clay in hard poses (`rig.stance({...})`: a strike, a crouch, a fall), before any paint. If the game has its movements already, give them to the clay (`glb.write(..., rig, clips=[...])`) and ask `$F through out/clay.glb`: what goes through the body, and how much flesh shoulders, elbows, seat and knees lose where they bend most. Here a wrong shoulder costs a shoulder; after the paint it costs the paint and the bones too.
+
+What a joint needs: three rings of faces or more across the bend, closer together than on the bone; weights that go from one bone to the next over the width of the limb, not at a line; the shoulder shared between collar bone, arm and the helper that turns half as much; cloth over it with the weights of the skin below (`wrap`). Ready-made bones do not save a joint with one ring.
 
 **Do not start from nothing.** `forge.body` builds a person round the bones of the bank, in named pieces: `head(lm)`, `eyes(lm)`, `ears(lm)`, `neck`, `torso`, `arm`, `hand`, `leg`; `place(rig, pieces_of_the_head)` sets the head on the neck. The head is one smooth skin that passes through about fifty named landmarks
 (`body.HEAD`: `'jaw corner'`, `'chin'`, `'cheekbone'`, `'nose tip'`...). Measure them on the `head` sheet, front and profile, and write only what differs: `lm = body.marks({'jaw corner': (.006, -.008, 0), 'chin side': (.004, 0, 0)})`. `body.WOMAN`, `body.OLD`, `body.CEL` are such lists too, to be combined.
@@ -78,7 +80,7 @@ beard = hair.grow('beard', mass, lambda p, n: p[1] < top(p[0]) and p[2] > .004, 
 ```
 
 1. **The mass first**, in clay: it gives the outline, the locks only its surface. Dark, because it is seen only between them.
-2. **Three layers, from under to over**: wide and dark, the body of it, a few loose thin ones. They are `hair.LAYERS`; for the light version use fewer roots (`every`), never fewer layers.
+2. **Three layers, from under to over**: wide and dark, the body of it, a few loose thin ones. They are `hair.LAYERS`; for the light version keep the layers and the roots, and give each lock fewer faces: `across=1, steps=4` is 8 faces a lock instead of 20. Only then fewer roots (`every`).
 3. **Short and thin where hair begins, long below**: `line` is that edge. Without it a beard looks stuck on.
 4. **The fall**: `flow` says how it is combed at each place. Beard: down, and inwards at the sides. Moustache: from the middle outwards, then down, on a mass of the face alone, with `short=.55, reach=.009`. Long hair: away from the parting and back, on a mass of skull, neck and shoulders, `weight=.9, hug=.5, steps=8`, locks twice as wide.
 5. **Closer together along an upper edge that no other hair covers** (under the lip, the parting, the top of the moustache): `every` may be a function of the place.
@@ -118,7 +120,7 @@ Leave the lit part of the work to the game: if its renderer has real lights, use
    look like a mask. `Fitted` does the same for arms and garments, which never lie exactly as drawn.
 3. Hair, beard and brows by `forge.hair` ([above](#4-hair)), in the colours of the head sheet. A sheet of loose locks (`$F paint ID locks`) is only needed for hair of a special kind; never cut curls with gaps out of it: that is what looks like felt.
 4. Extra sheets pay for themselves, each with its name in `"extra"` of thing.json ([sheets.md](sheets.md#the-sheets)): without the cape, upper and lower half close, four hands back and palm. What the painter never drew, the model cannot have.
-5. **What lies over the cloth on the sheet must not be painted on the cloth**: the beard on the collar, a hand on the coat, a strap. `bake.behind(coat, [beard, hand_l, hand_r])` is the `fix` of a `Brush`: it finds those places from the pieces themselves and takes the paint from the free half, or from just beside. The pieces have to be in the pose of the sheet. If half of a garment is covered, order it alone as an extra sheet instead.
+5. **What lies over the cloth on the sheet must not be painted on the cloth**: the beard on the collar, a hand on the coat, a strap. `bake.behind(coat, [beard, hand_l, hand_r])` is the `fix` of a `Brush`: it finds those places from the pieces themselves and takes the paint from the free half, or from just beside. The pieces have to be in the pose of the sheet. If half of a garment is covered, order it alone as an extra sheet instead. `margin` is how much wider the painted thing is than the modelled one (.018; raise it if red of a scarf is left round its edge).
 
 ### The light version
 

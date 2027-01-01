@@ -38,11 +38,11 @@ Put the blocks in the game and walk: from the entrance to the goal, at running s
 2. **Break the grid**: turn, tilt, sink and leave out one of every five; heaps against walls; what falls gathers in corners.
 3. **Three scales**: one large thing that is seen from afar and says where one is; middle ones that make the ways; small ones only where one stops.
 4. **Traces of somebody**: a table with a dinner half eaten says more than ten columns.
-5. **Light**: leads the way. The brightest is the goal or the danger. One warm source against cold surroundings is enough for a dark place.
+5. **Light** ([light.md](light.md)): leads the way. The brightest is the goal or the danger. One warm source against cold surroundings is enough for a dark place.
 6. **Paint** `shade` over the whole: corners and feet of walls darker, tops lighter. This is what joins separate pieces into one place.
 
 ## 6. Check
 
-Reachable (again, with the real collisions), no gaps to see the sky through, no place one cannot leave, seen by day and by night, from the lowest and highest camera; how many draws, how many faces, on the weakest machine. Repeated pieces drawn as instances.
+Reachable (again, with the real collisions), no gaps to see the sky through, no place one cannot leave, seen by day and by night, from the lowest and highest camera; how many draws, how many faces, on the weakest machine. Repeated pieces drawn as instances. Grass, moss and leaves: [living.md](living.md).
 
 Open country is made the same way with another plan: heights as numbers per cell instead of letters, what is seen from each high point (something should call from every one), and a place worth stopping at every minute of walking.
