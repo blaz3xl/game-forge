@@ -520,7 +520,7 @@ def sight(piece, others=(), rays=48):
 
 def swaps(few, dense, rows=320, edge=2):
     """Where another piece comes through: what share of each piece, seen from twelve sides, shows something else in the light ones than in the dense ones. A hole counts too: there a face is seen from behind, and only in the light one. Borders are
-    not asked: `edge` rays on each side, and a ray goes every size / rows, so what is narrower than about four of them, a cord or a hook, is not judged, and is said."""
+    not asked: `edge` rays on each side, and a ray goes every size / rows, so what is narrower than about four of them, a cord or a hook, is not judged, and is said. Said aloud: every hole, and another piece when it fills a lump of more than 3 in a thousand."""
     base = {d.name: d.name if any(p.name == d.name for p in few) else next((p.name for p in few if p.name in d.over), d.name) for d in dense}; names = sorted({*base.values(), *(p.name for p in few)}); v = np.concatenate([p.v for p in few]); mid = (v.min(0) + v.max(0)) / 2; r = np.linalg.norm(v - mid, axis=1).max() * 1.02; total, bad, lump = np.zeros(len(names)), np.zeros(len(names)), np.zeros(len(names), int); rays, where = [], {}
     for group, name in ((few, lambda p: p.name), (dense, lambda p: base[p.name])): all_ = Piece().add(*group); t = all_.tris(); rays.append((BVHTree.FromPolygons(all_.v.tolist(), t.tolist()), np.concatenate([np.full(len(p.v), names.index(name(p))) for p in group])[t[:, 0]]))
     for tilt in (-15, 12, 40):
@@ -532,13 +532,13 @@ def swaps(few, dense, rows=320, edge=2):
                 for ax in (0, 1): same &= (np.roll(f, s, ax) == f) & (np.roll(f, -s, ax) == f)
             for i in range(len(names)): m = same & (f == i); w = m & (l >= 0) & ((l != i) | hole); total[i] += m.sum(); bad[i] += w.sum(); c = w & np.roll(w, 1, 0) & np.roll(w, -1, 0) & np.roll(w, 1, 1) & np.roll(w, -1, 1); lump[i] += c.sum(); [where.setdefault(i, []).append((np.array(o[j]) - w_ * hit[j], 'a face from behind: a hole' if hole.flat[j] else names[l.flat[j]])) for j in np.flatnonzero(c)]
     out = {n: float(b / t) for n, b, t in zip(names, bad, total) if t >= 200}; thin_ = [n for n, t in zip(names, total) if t < 200]
-    print(f'  swaps, a ray every {2000 * r / rows:.1f} mm: ' + ', '.join(f'{n} {x * 100:.2f} %' for n, x in out.items()) + ' shows another piece than the dense one; ' + (', '.join(f'LOOK {n}: {k} rays of it in lumps (a hole, or something that comes through), at ' + ' '.join(f'{x:.3f}' for x in np.median([a for a, _ in where[names.index(n)]], 0)) + ': there one sees ' + ', '.join(sorted({b for _, b in where[names.index(n)]})) for n, k in zip(names, lump) if k and n in out) or 'nowhere in a lump') + (f'; too thin to be judged: {", ".join(thin_)}' if thin_ else '')); return out
+    print(f'  swaps, a ray every {2000 * r / rows:.1f} mm: ' + ', '.join(f'{n} {x * 100:.2f} %' for n, x in out.items()) + ' shows another piece than the dense one; ' + (', '.join(f'LOOK {n}: {k} rays of it in lumps (a hole, or something that comes through), at ' + ' '.join(f'{x:.3f}' for x in np.median([a for a, _ in where[names.index(n)]], 0)) + ': there one sees ' + ', '.join(sorted({b for _, b in where[names.index(n)]})) for n, k, t in zip(names, lump, total) if n in out and k and (k > .003 * t or any('behind' in b for _, b in where[names.index(n)]))) or 'nowhere in a lump') + (f'; too thin to be judged: {", ".join(thin_)}' if thin_ else '')); return out
 
 
 def light(piece, faces, keep=None, near=(), unseen=True, lift=0., iron=3, hide=None, even=2):
     """
     The same outline with few faces. Its small relief is ironed out first (iron: how often), for that goes into the picture.
-    keep    0 to 1 for each corner: where faces are to stay (an outline, a hand); near: the pieces round it, and with unseen=True the faces that nobody can see behind them go
+    keep    0 to 1 for each corner: where faces are to stay (a joint, a hand; not the rim of a sheet, which comes out jagged); near: the pieces round it, and with unseen=True the faces that nobody can see behind them go
     hide    a mask of corners that go in any case; lift: metres outwards, for what lies over another piece: with few faces the one below would come through
     even    how often its corners are spread more evenly over the dense skin afterwards: a long straight piece in an outline is what the eye finds
     """
