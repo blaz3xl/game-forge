@@ -42,7 +42,7 @@ Quien tengas, en este orden:
 |---|---|
 | **Codex CLI** | con la sesión de tu plan de ChatGPT |
 | **Una herramienta de imágenes conectada a Claude Code** | Higgsfield o cualquier otra; si gasta créditos, pregunta antes |
-| **ChatGPT o Gemini en tu propio Chrome o Brave** | solo si dices que sí. Abre un chat temporal en una pestaña propia, envía el encargo, guarda la imagen y cierra la pestaña. O juntos: escribe el encargo y *tú* pulsas enviar y guardas |
+| **ChatGPT o Gemini en tu propio Chrome o Brave** | solo si dices que sí. Abre un chat temporal en una pestaña propia, envía el encargo, guarda la imagen y cierra la pestaña. ChatGPT no pinta en los chats temporales: con él, solo si además dices que sí a los normales, que se quedan en tu historial. O juntos: escribe el encargo y *tú* pulsas enviar y guardas |
 | **Tú** | una página con cada encargo y un botón para copiarlo; dejas las imágenes en una carpeta |
 
 Nunca escribe una contraseña, no toca un captcha, no compra nada y no se salta un límite.
@@ -52,7 +52,7 @@ Nunca escribe una contraseña, no toca un captcha, no compra nada y no se salta 
 - Las [condiciones de OpenAI](https://openai.com/policies/row-terms-of-use/) y [las de Google](https://policies.google.com/terms) hablan en contra del uso automático. La cuenta que podrían limitar o cerrar es la tuya.
 - Funciona con la depuración remota de tu navegador, que enciendes tú (`chrome://inspect/#remote-debugging`, y lo mismo en Brave y Edge). Mientras está encendida, un programa al que dejes conectarse llega a todo ese navegador. Este se queda en las pestañas que abre él, en esas dos direcciones, y [el código que lo dice](skills/game-forge/scripts/forge/browser.py) es corto. Apágala al terminar.
 
-Se ha probado con imitaciones de las dos páginas y desde WSL. En macOS, en Windows sin WSL y en Edge no se ha probado todavía: cuéntame qué tal.
+Probado de verdad el 1 de enero de 2027, en Brave sobre Windows desde WSL: abrió los chats, adjuntó, escribió y envió en los dos, y no supo leer la respuesta, porque las dos páginas habían cambiado. Esa parte es nueva y de momento solo se ha probado con imitaciones de las páginas. En Chrome, Edge, macOS y Windows sin WSL no se ha probado: cuéntame qué tal.
 
 ## De dónde salen los huesos
 
@@ -72,7 +72,7 @@ Construye *Salt Lantern*, un juego pequeño e inventado, y escribe la orden que 
 
 Bien: estilos de dibujo animado, anime, pocas caras y pintado con formas gruesas; armaduras, armas, objetos, edificios, criaturas de concha o de piedra, gente con capucha o casco. Los modelos se hacen con Python, en piezas con nombre, así que *«la mandíbula un poco más ancha»* es un número, y no se mueve nada más.
 
-Más difícil: las caras realistas descubiertas. Lo dice, y ofrece partir de un cuerpo base libre en vez de prometer.
+Más difícil: las caras realistas descubiertas. Las construye a partir de una lámina grande de la cabeza, que pinta sobre el modelo, y las juzga al tamaño al que se juega. Si no aguantan, lo dice y ofrece partir de un cuerpo base libre.
 
 Hace archivos `.glb`, con las medidas de three.js, Babylon.js, PlayCanvas, Godot, Unity, Unreal y Bevy. Los efectos están escritos para three.js; para otros motores explica cómo llevarlos.
 

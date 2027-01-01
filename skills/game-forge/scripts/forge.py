@@ -7,12 +7,12 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
   status                                where each thing is, what the user said, and the one thing to do now
   cost                                  how much work the plan is, before it is begun
   gate ID STEP pass|redo|skip [--user] [NOTE]   write down a verdict (--user: it is the user's own)
-  learn WHERE "RULE" [--number N]       the rule that comes out of what was sent back (WHERE: all, a kind, a sheet or an id)
+  learn WHERE "RULE" [--number N]       the rule that comes out of what was sent back, by the user or by you (WHERE: all, a kind, a sheet, an id, or ID.SHEET; several with commas)
   memory [WHERE...]                     the rules that hold there
   brief ID STEP                         everything a helper agent has to know for one step of one thing
 
   painters                              who can paint here, in order, and what the terms of the services say
-  painter WAY [--service chatgpt|gemini] [--mode debug|together] [--browser NAME] [--tool NAME] [--words "..."]   write down what was agreed (codex tool browser hand)
+  painter WAY [--service chatgpt|gemini] [--mode debug|together] [--browser NAME] [--tool NAME] [--words "..."] [--normal-chats "..."]   write down what was agreed (codex tool browser hand)
   browser [--ask --service chatgpt|gemini] [--lang L]   whether the user's browser is ready to paint, and how to get it ready; --ask: the question to put to them first
   bone-ways                             where the bones can come from, for this plan and this computer
 
@@ -21,8 +21,8 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
   orders [ID...]                        every order still to be painted, on a page to copy from
   take [FILE ID SHEET]                  put a picture in its place; without more, all that is in forge/inbox
 
-  order ID SHEET                        the painter's order for a sheet (turnaround faces head pieces object creature crowd place kit hud hudkit icons effect)
-  paint ID SHEET [--ref FILE]...        have it painted into things/ID/sheets/SHEET.png, by Codex or by the browser in the mode debug
+  order ID SHEET                        the painter's order for a sheet (turnaround faces head locks pieces object creature crowd place kit hud hudkit icons effect, or an "extra" one of its thing.json)
+  paint ID SHEET [--ref FILE]...        have it painted into things/ID/sheets/SHEET.png, by Codex or by the browser in the mode debug; the one before is kept
   paint --all [ID...] [--many 6]        the next batch of what is still to be painted, one after another
   sheet FILE [--want N]                 measure a sheet: figures, heights, ground
 
@@ -107,8 +107,8 @@ def main():
             done(); show(painters.told(painters.find()))
         elif cmd == 'painter':
             from forge import painters
-            add('way', choices=painters.WAYS); add('--service', default=''); add('--mode', default=''); add('--browser', default='', choices=('', 'chrome', 'brave', 'edge')); add('--tool', default=''); add('--words', default=''); a = done()
-            print(json.dumps(painters.agree(plan.Forge(a.forge), a.way, a.service, a.words, a.tool, a.mode, a.browser), ensure_ascii=False))
+            add('way', choices=painters.WAYS); add('--service', default=''); add('--mode', default=''); add('--browser', default='', choices=('', 'chrome', 'brave', 'edge')); add('--tool', default=''); add('--words', default=''); add('--normal-chats', default='', metavar='WORDS'); a = done()
+            print(json.dumps(painters.agree(plan.Forge(a.forge), a.way, a.service, a.words, a.tool, a.mode, a.browser, a.normal_chats), ensure_ascii=False))
         elif cmd == 'browser':
             from forge import browser
             add('--ask', action='store_true'); add('--service', default='chatgpt', choices=tuple(browser.SITES)); add('--lang', default=''); a = done()

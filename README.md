@@ -42,7 +42,7 @@ Whoever you have, in this order:
 |---|---|
 | **Codex CLI** | signed in with your ChatGPT plan |
 | **An image tool connected to Claude Code** | Higgsfield or any other; if it spends credits, it asks first |
-| **ChatGPT or Gemini in your own Chrome or Brave** | only if you say yes. It opens a temporary chat in a tab of its own, sends the order, keeps the picture and closes the tab. Or together: it writes, *you* press send and save |
+| **ChatGPT or Gemini in your own Chrome or Brave** | only if you say yes. It opens a temporary chat in a tab of its own, sends the order, keeps the picture and closes the tab. ChatGPT does not paint in temporary chats: with it, only if you also say yes to normal ones, which stay in your history. Or together: it writes, *you* press send and save |
 | **You** | a page with every order and a button to copy it; drop the pictures in a folder |
 
 It never types a password, never touches a captcha, never buys anything, never gets round a limit.
@@ -52,7 +52,7 @@ It never types a password, never touches a captcha, never buys anything, never g
 - The [terms of OpenAI](https://openai.com/policies/row-terms-of-use/) and [of Google](https://policies.google.com/terms) speak against automatic use. The account that could be limited or closed is yours.
 - It works through your browser's remote debugging, which you switch on yourself (`chrome://inspect/#remote-debugging`, and the same in Brave and Edge). While it is on, a program that you allow to connect can reach that whole browser. This one keeps to the tabs it opens, at those two addresses, and [the code that says so](skills/game-forge/scripts/forge/browser.py) is short. Switch it off when you finish.
 
-It was tried against imitations of both pages, and from WSL. macOS, Windows without WSL, and Edge have not been tried yet: tell me how it went.
+Tried for real on 1 January 2027, in Brave on Windows from WSL: it opened the chats, attached, wrote and sent in both, and could not read the answer, because both pages had changed. That part is new and has so far been tried only against imitations of the pages. Chrome, Edge, macOS and Windows without WSL have not been tried: tell me how it went.
 
 ## Where the bones come from
 
@@ -72,7 +72,7 @@ It builds *Salt Lantern*, a small made-up game, and prints the command that open
 
 Good: toon, cel, low-poly and chunky painted styles; armour, weapons, props, buildings, creatures of shell or stone, hooded and helmeted people. Models are made with plain Python in named pieces, so *"the jaw a little wider"* is one number and nothing else moves.
 
-Harder: bare realistic faces. It says so, and offers a free base body instead of promising.
+Harder: bare realistic faces. It builds them from a large sheet of the head, painted onto the model, and judges them at playing size. If that does not hold, it says so and offers to start from a free base body.
 
 It makes `.glb` files, with sizes for three.js, Babylon.js, PlayCanvas, Godot, Unity, Unreal and Bevy. The effects are written for three.js; for other engines it explains how to carry them over.
 

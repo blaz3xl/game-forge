@@ -26,7 +26,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_forge import CLI, ONE, TWO, Folder, run                                    # noqa: E402  (it also finds the skill)
+from test_forge import CLI, ONE, SKILL, TWO, Folder, run                                    # noqa: E402  (it also finds the skill)
 from forge import browser, painters                                                 # noqa: E402
 
 try: from PIL import Image
@@ -41,14 +41,14 @@ def picture(w=1024, h=1024, kind='PNG'):
 class Page:
     """What the false service shows. Each test changes what it needs."""
     def __init__(self, url, **how):
-        self.url, self.text, self.asked, self.files, self.temp, self.did = url, '', 0, [], 'temporary-chat=true' in url, []
-        self.how = {'login': False, 'human': False, 'limit': None, 'send': 'pressed', 'temporary': 'pressed', 'data': b'', 'goes': '', 'stays': True, **how}
+        self.url, self.text, self.asked, self.files, self.temp, self.did = url, '', False, [], 'temporary-chat=true' in url, []
+        self.how = {'login': False, 'human': False, 'limit': None, 'refused': None, 'found': True, 'shown': 700, 'there': [], 'send': 'pressed', 'temporary': 'pressed', 'data': b'', 'goes': '', 'stays': True, **how}
 
     def look(self):
         h, size = self.how, (0, 0)
         if h['data'] and self.asked: size = Image.open(io.BytesIO(h['data'])).size
-        return {'loaded': True, 'login': h['login'], 'human': h['human'], 'window': False, 'limit': h['limit'] if self.asked else None, 'editor': True, 'text': self.text, 'send': True, 'busy': False, 'temporary': self.temp and h['stays'],
-                'temporaryButton': True, 'files': 1, 'previews': len(self.files), 'loading': 0, 'asked': self.asked, 'said': 'I would rather talk', 'pictures': [{'src': 'https://files.test/one.png', 'w': size[0], 'h': size[1], 'whole': True}] if size[0] else []}
+        return {'loaded': True, 'login': h['login'], 'human': h['human'], 'window': False, 'limit': h['limit'] if self.asked else None, 'refused': h['refused'] if self.asked else None, 'there': h['there'], 'editor': True, 'text': self.text, 'send': True, 'busy': False, 'temporary': self.temp and h['stays'],
+                'temporaryButton': True, 'files': 1, 'previews': len(self.files), 'loading': 0, 'asked': self.asked and h['found'], 'said': 'I would rather talk', 'pictures': [{'src': 'https://files.test/one.png', 'w': size[0], 'h': size[1], 'shown': h['shown'], 'whole': True}] if size[0] else []}
 
 
 class DevTools(threading.Thread):
@@ -108,7 +108,7 @@ class DevTools(threading.Thread):
         if what == 'focus': return {'result': {'value': {'did': 'pressed'}}}
         did = page.how[what]
         if what == 'temporary' and did == 'pressed': page.temp = True
-        if what == 'send' and did == 'pressed': page.asked, page.text, page.url = 1, '', page.how['goes'] or page.url
+        if what == 'send' and did == 'pressed': page.asked, page.text, page.url, page.temp = True, '', page.how['goes'] or page.url, page.temp and not page.how.get('button goes')
         return {'result': {'value': {'did': did}}}
 
     def sent(self): return [q for q in self.seen if q['method'] == 'Input.insertText']
@@ -202,6 +202,21 @@ class Order(Quick):
             with self.assertRaises(browser.Lost) as e: go()
             self.assertEqual(e.exception.step, 'keeping the picture')
 
+    def test_the_temporary_button_may_go_away_after_sending(self):
+        if Image is None: self.skipTest('no Pillow')
+        d, b, go = self.paint('gemini', data=picture(), **{'button goes': True}); self.assertTrue(go())
+
+    def test_what_was_attached_is_never_the_answer(self):
+        if Image is None: self.skipTest('no Pillow')
+        ref = self.at / 'ref.png'; ref.write_bytes(picture())
+        for how in ({'there': ['https://files.test/one.png'], 'data': picture()}, {'shown': 110, 'data': picture()}, {'data': ref.read_bytes()}):
+            d, b, go = self.paint(refs=[ref], **how)
+            with self.assertRaises(browser.Lost) as e: go()
+            self.assertEqual(e.exception.step, 'the picture')
+
+    def test_it_says_when_its_own_order_is_not_found(self):
+        d, e, _ = self.refused(browser.Lost, found=False); self.assertIn('the order among', e.step); self.assertEqual(len(d.pressed('send')), 1)
+
     def refused(self, error, **how):
         said = []; d, b, go = self.paint(say=said.append, **how)
         with self.assertRaises(error) as e: go()
@@ -254,6 +269,22 @@ class Batch(Quick):
         rows = [json.loads(x) for x in (self.f.at / 'browser-notes.jsonl').read_text('utf-8').splitlines()]
         self.assertEqual([set(r) for r in rows], [{'when', 'service', 'browser', 'step'}] * 2); self.assertEqual(rows[0]['step'], 'the picture')
 
+    def test_no_pictures_in_temporary_chats_is_not_a_way_to_normal_ones(self):
+        says = 'Image generation is unavailable in this temporary chat.'
+        d, made, left, why = self.work(refused=says); self.assertEqual((made, len(left), len(d.sent())), ([], 3, 1))
+        for x in (says, '--normal-chats', 'Codex'): self.assertIn(x, why)
+        self.assertEqual({q['params']['url'] for q in d.seen if q['method'] == 'Target.createTarget'}, {browser.SITES['chatgpt']['start']}); self.assertFalse((self.f.at / 'browser-pause.json').exists())
+        with self.assertRaises(PermissionError): self.open()[1].call('Target.createTarget', {'url': browser.SITES['chatgpt']['normal']})
+
+    def test_normal_chats_with_their_own_yes(self):
+        if Image is None: self.skipTest('no Pillow')
+        f = self.forge([ONE]); a = painters.agree(f, 'browser', 'chatgpt', words='yes', mode='debug', normal='normal chats too'); self.assertEqual(a['normal_chats']['words'], 'normal chats too')
+        d, b = self.open(data=picture()); made, _, why = browser.work(f, a, [('a', 'object')], lambda i, s: ('paint', []), lambda *x: 'there', lambda *_: None, b)
+        self.assertEqual((len(made), why), (1, '')); self.assertEqual({q['params']['url'] for q in d.seen if q['method'] == 'Target.createTarget'}, {'https://chatgpt.com/'})
+        self.assertNotIn('normal_chats', painters.agree(f, 'browser', 'chatgpt', words='yes', mode='debug'))
+        for bad in (('browser', 'gemini', 'debug'), ('browser', 'chatgpt', 'together'), ('codex', '', '')):
+            with self.assertRaises(SystemExit): painters.agree(f, bad[0], bad[1], words='yes', mode=bad[2], normal='yes')
+
     def test_a_yes_from_another_folder_is_not_this_users(self):
         a = self.agreed(); d, b = self.open()
         with self.assertRaises(SystemExit): browser.work(self.f, {**a, 'seal': 'of somebody else'}, [('a', 'b')], None, None, browser=b)
@@ -304,6 +335,12 @@ class Words(Quick):
                 q = browser.question(service, lang, rows)
                 for x in (*needs, *painters.TERMS[service]['where'], 'brave://inspect/#remote-debugging', '1.', '2.', '3.'): self.assertIn(x, q)
 
+    def test_normal_chats_are_asked_apart_and_only_of_chatgpt(self):
+        rows = [{'browser': 'Brave', 'port': (1, '/devtools/browser/x')}]
+        for lang, needs in (('es', ('chats NORMALES', 'historial', 'ajustes de datos', 'Codex')), ('en', ('NORMAL chats', 'history', 'data settings', 'Codex'))):
+            for x in needs: self.assertIn(x, browser.question('chatgpt', lang, rows)); self.assertNotIn(x, browser.question('gemini', lang, rows))
+        self.assertEqual(browser.WAIT['allow'], 5); self.assertIn("'allow': 900", (SKILL / 'scripts' / 'forge' / 'browser.py').read_text('utf-8'))
+
     def test_what_is_said_of_each_browser(self):
         off = {'browser': 'Edge', 'folder': self.at, 'via': 'direct', 'port': None}
         self.assertIn('edge://inspect/#remote-debugging', browser.told('es', [off])[0]); self.assertIn('apagado', browser.told('es', [off])[0]); self.assertIn('orders', browser.told('en', [])[0])
@@ -315,35 +352,53 @@ class Words(Quick):
         for t in ('Upgrade to Go', 'Get Plus', 'Mejorar el plan', 'Comprar créditos', 'Start free trial'): self.assertTrue(like('buy', t), t)
         limit = lambda t: any(re.search(x, t, re.I) for x in browser.LABELS['limit'])
         for t in ("You've hit the free plan limit for image generation.", 'Has alcanzado el límite de creación de imágenes', "I can't create more images for you today", 'No puedo generar más imágenes hasta mañana', 'Your limit resets at 6:00 PM'): self.assertTrue(limit(t), t)
+        refused = lambda t: any(re.search(x, t, re.I) for x in browser.LABELS['refused'])
+        for t in ('Image generation is unavailable in this temporary chat. Switch to a regular chat to create images.', "I can't create images in a temporary chat", "Temporary chats don't support image generation", 'La generación de imágenes no está disponible en este chat temporal. Cambia a un chat normal.', 'No puedo crear imágenes en un chat temporal', 'Los chats temporales no permiten crear imágenes'): self.assertTrue(refused(t), t)
+        for t in ('This temporary chat will not appear in your history.', 'Este chat temporal no aparecerá en tu historial', 'Here is the image you asked for.'): self.assertFalse(refused(t), t)
         for t in ('Here is the sheet with the four views.', 'Aquí tienes la lámina con las cuatro vistas.'): self.assertFalse(limit(t), t)
 
 
 CHROME = os.environ.get('GAME_FORGE_CHROME', '')
-IMITATION = '''<!doctype html><meta charset="utf-8"><title>%(name)s</title><body style="font:16px sans-serif"><div id="talk"></div>
-%(head)s<form onsubmit="return false"><div id="shown"></div>%(box)s<input type="file" accept="image/*" style="display:none" id="file">%(send)s</form>
-<a href="/pay"><button aria-label="Upgrade your plan">Upgrade</button></a>
-<script>
+SCRIPT = '''<script>
 const q = (s) => document.querySelector(s), how = '%(how)s', box = q('[contenteditable]'); let ref = null;
 q('#file').onchange = async (e) => { ref = e.target.files[0]; const i = new Image(40, 40); i.src = URL.createObjectURL(ref); q('#shown').append(i); };
-const t = q('[data-test-id="temp-chat-button"]'); if (t) t.onclick = () => { if (how !== 'notemp') t.setAttribute('aria-pressed', 'true'); };
+const t = q('#temp'); if (t) t.onclick = () => { if (how !== 'notemp') t.setAttribute('aria-pressed', 'true'); };
+const words = { limit: 'You have reached your image limit. It resets at 18:40.', refused: 'Image generation is unavailable in this temporary chat. Switch to a regular chat to create it.' };
 q('#send').onclick = async () => {
-  const said = box.innerText; box.innerText = ''; const bytes = ref ? (await ref.arrayBuffer()).byteLength : 0;
-  q('#talk').insertAdjacentHTML('beforeend', `%(user)s`.replace('TEXT', said)); await fetch('/sent', { method: 'POST', body: JSON.stringify({ said, bytes, where: location.href }) });
+  const said = box.innerText; box.innerText = ''; const bytes = ref ? (await ref.arrayBuffer()).byteLength : 0, drawn = ref ? `<div><img src="${URL.createObjectURL(ref)}" width="110"></div>` : '';
+  for (const e of document.querySelectorAll('.title')) e.textContent = e.dataset.whole ? said : said.slice(0, 40);
+  q('#talk').insertAdjacentHTML('beforeend', `%(user)s`.replace('DRAWN', drawn).replace('TEXT', said.trim().split(', ').join(',</span> <span>'))); q('#shown').replaceChildren(); if (t) t.remove();
+  await fetch('/sent', { method: 'POST', body: JSON.stringify({ said, bytes, where: location.href }) });
   q('#send').style.display = 'none'; q('#stop').style.display = 'inline-block';
-  setTimeout(() => { q('#talk').insertAdjacentHTML('beforeend', `%(answer)s`.replace('ANSWER', how === 'limit' ? 'You have reached your image limit. It resets at 18:40.' : '<img src="/small.png" width="300"><p>Here it is</p>'));
-    if (how !== 'limit') setTimeout(() => { q('#talk img:last-of-type').src = '/whole.png'; }, 500);
+  setTimeout(() => { q('#talk').insertAdjacentHTML('beforeend', `%(answer)s`.replace('ANSWER', words[how] || '<img id="made" src="/small.png" width="300"><p>Here it is: ' + said + '</p>'));
+    if (!words[how]) setTimeout(() => { q('#made').src = '/whole.png'; }, 500);
     q('#stop').style.display = 'none'; q('#send').style.display = 'inline-block'; }, 600);
 };
 if (how === 'check') document.body.insertAdjacentHTML('beforeend', '<div class="cf-turnstile" style="width:300px;height:65px">Are you human?</div>');
 if (how === 'login') document.body.insertAdjacentHTML('beforeend', '<button data-testid="login-button">Log in</button>');
 if (how === 'money') q('#send').setAttribute('aria-label', 'Upgrade to Plus to send');
 </script>'''
+HEAD = '<!doctype html><meta charset="utf-8"><title>A page</title><body style="font:16px sans-serif;margin:0">'
+FILE = '<input type="file" accept="image/*" style="display:none" id="file">'
+# As the two pages were: parts with names.
+OLD = HEAD + '''<div id="talk"></div>%(head)s<form onsubmit="return false"><div id="shown"></div>%(box)s''' + FILE + '''%(send)s</form><a href="/pay"><button aria-label="Upgrade your plan">Upgrade</button></a>''' + SCRIPT
+# As they are since the first trial: no part of the conversation has a name; the title on top and the side list begin like the order, and the drawing lies over the text.
+NOW = HEAD + '''<div style="display:flex;height:100vh"><nav style="width:180px"><p class="title"></p><p class="title" data-whole="1"></p><p>PRIVATE limit of images reached</p><img src="/whole.png?side" width="170"></nav>
+<div style="flex:1;overflow:auto"><div><h1 class="title" data-whole="1" style="font-size:16px"></h1><div class="title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:200px" data-whole="1"></div></div>
+<div id="talk"></div>%(head)s<form onsubmit="return false"><div id="shown"></div>%(box)s''' + FILE + '''%(send)s</form></div></div>''' + SCRIPT
+# And as they may be tomorrow: not even the side list or the box where one writes say what they are.
+NEXT = HEAD + '''<section style="display:flex;height:100vh"><section style="width:180px;height:100vh;overflow:auto"><div><b class="title" data-whole="1"></b></div><div>PRIVATE limit of images reached</div><img src="/whole.png?side" width="170"></section>
+<section style="flex:1;overflow:auto"><section id="talk"></section>%(head)s<section><section id="shown"></section>%(box)s''' + FILE + '''%(send)s<small>Images may reach no limit of beauty</small></section></section></section>''' + SCRIPT
+ROW = '<div style="display:flex;justify-content:flex-end"><div>DRAWN<div><div><span>TEXT</span></div></div><button>Copy</button></div></div>'
 PAGES = {
-    'chatgpt': dict(name='One', head='', box='<div id="prompt-textarea" class="ProseMirror" contenteditable="true" style="min-height:40px;border:1px solid"></div>', send='<button id="send" data-testid="send-button">^</button><button id="stop" data-testid="stop-button" style="display:none">o</button>',
-                    user='<div data-message-author-role="user"><p>TEXT</p></div>', answer='<div data-message-author-role="assistant">ANSWER</div>'),
-    'gemini': dict(name='Two', head='<button data-test-id="temp-chat-button" aria-label="x">t</button>', box='<rich-textarea><div class="ql-editor" contenteditable="true" style="min-height:40px;border:1px solid"></div></rich-textarea>', send='<button id="send" class="send-button">^</button><button id="stop" class="send-button stop" style="display:none">o</button>',
-                   user='<user-query style="display:block"><p>TEXT</p></user-query>', answer='<model-response style="display:block">ANSWER</model-response>'),
+    'chatgpt': dict(head='', box='<div id="prompt-textarea" class="ProseMirror" contenteditable="true" style="min-height:40px;border:1px solid"></div>', send='<button id="send" data-testid="send-button">^</button><button id="stop" data-testid="stop-button" style="display:none">o</button>',
+                    user='<div data-message-author-role="user">DRAWN<p><span>TEXT</span></p></div>', answer='<div data-message-author-role="assistant">ANSWER</div>'),
+    'gemini': dict(head='<button id="temp" data-test-id="temp-chat-button" aria-label="x">t</button>', box='<rich-textarea><div class="ql-editor" contenteditable="true" style="min-height:40px;border:1px solid"></div></rich-textarea>', send='<button id="send" class="send-button">^</button><button id="stop" class="send-button stop" style="display:none">o</button>',
+                   user='<user-query style="display:block">DRAWN<p><span>TEXT</span></p></user-query>', answer='<model-response style="display:block">ANSWER</model-response>'),
 }
+BARE = dict(user=ROW, answer='<div><div>ANSWER</div></div>')
+PLAIN = dict(box='<section contenteditable="true" style="min-height:40px;border:1px solid"></section>', send='<button id="send" aria-label="Enviar">^</button><button id="stop" aria-label="Detener" style="display:none">o</button>')
+LOOKS = {'old': (OLD, {}), 'now': (NOW, BARE), 'next': (NEXT, {**BARE, **PLAIN})}
 
 
 @unittest.skipUnless(CHROME and Image, 'GAME_FORGE_CHROME does not say where a headless Chromium is')
@@ -351,7 +406,7 @@ class Real(Folder):
     """The protocol as a browser speaks it, and eyes.js in a real page."""
     @classmethod
     def setUpClass(cls):
-        cls.how, cls.sent, cls.whole, small = 'fine', [], picture(1254, 1254), picture(200, 200)
+        cls.how, cls.look, cls.sent, cls.whole, small = 'fine', 'now', [], picture(1254, 1254), picture(200, 200)
 
         class Service(http.server.BaseHTTPRequestHandler):
             def log_message(self, *a): pass
@@ -360,7 +415,7 @@ class Real(Folder):
                 p = self.path.partition('?')[0]
                 if p == '/whole.png': self.give(cls.whole, 'image/png')
                 elif p == '/small.png': self.give(small, 'image/png')
-                elif p in ('/chatgpt', '/gemini'): self.give((IMITATION % {**PAGES[p[1:]], 'how': cls.how}).encode(), 'text/html')
+                elif p in ('/chatgpt', '/gemini'): self.give((LOOKS[cls.look][0] % {**PAGES[p[1:]], **LOOKS[cls.look][1], 'how': cls.how}).encode(), 'text/html')
                 else: self.give(b'another page', 'text/html')
             def do_POST(self): cls.sent.append(json.loads(self.rfile.read(int(self.headers['Content-Length'])))); self.give(b'{}', 'application/json')
         cls.web = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Service); threading.Thread(target=cls.web.serve_forever, daemon=True).start()
@@ -378,20 +433,23 @@ class Real(Folder):
         for p in cls.patches: p.stop()
         cls.p.terminate(); cls.p.wait(10); cls.web.shutdown(); cls.web.server_close(); cls.home.cleanup()
 
-    def paint(self, service, how='fine', refs=(), via='direct'):
-        type(self).how = how; self.sent.clear(); self.said = []
+    def paint(self, service, how='fine', refs=(), via='direct', look='now'):
+        type(self).how, type(self).look = how, look; self.sent.clear(); self.said, self.saw = [], []
         row = {'browser': 'Chrome', 'folder': Path(self.home.name), 'via': via, 'port': browser.port_of(Path(self.home.name))}
         self.assertTrue(browser.answers(row)); b = browser.connect(row, self.said.append)
+        eyes = b.eyes; b.eyes = lambda *a, **k: self.saw.append(got := eyes(*a, **k)) or got
         try: return browser.Hand(b, service, self.said.append).paint('A jug,\nin four views', refs)
         finally: b.close(); self.tabs = [t['url'] for t in json.load(urllib.request.urlopen(f"http://127.0.0.1:{row['port'][0]}/json/list")) if t['type'] == 'page']
 
-    def test_both_services(self):
-        ref = self.at / 'ref.png'; ref.write_bytes(picture(300, 300))
-        for service in PAGES:
-            with self.subTest(service):
-                self.assertEqual(hashlib.sha256(self.paint(service, refs=[ref])).digest(), hashlib.sha256(self.whole).digest())
-                self.assertEqual([(x['said'].strip(), x['bytes']) for x in self.sent], [('A jug, in four views', ref.stat().st_size)])
-                self.assertEqual(len(self.tabs), 1); self.assertTrue(self.tabs[0].endswith('/users-own'))
+    def test_both_services_in_every_page(self):
+        ref = self.at / 'ref.png'; ref.write_bytes(picture(768, 768))
+        for look in LOOKS:
+            for service in PAGES:
+                with self.subTest(f'{service} {look}'):
+                    self.assertEqual(hashlib.sha256(self.paint(service, refs=[ref], look=look)).digest(), hashlib.sha256(self.whole).digest())
+                    self.assertEqual([(x['said'].strip(), x['bytes']) for x in self.sent], [('A jug, in four views', ref.stat().st_size)])
+                    self.assertEqual(len(self.tabs), 1); self.assertTrue(self.tabs[0].endswith('/users-own'))
+                    self.assertNotIn('PRIVATE', json.dumps(self.saw)); self.assertNotIn('?side', json.dumps(self.saw)); self.assertIn('Here it is', self.saw[-1]['said'])
 
     @unittest.skipUnless(browser.wsl(), 'the bridge is only for WSL')
     def test_the_bridge_of_wsl(self):
@@ -400,12 +458,14 @@ class Real(Folder):
         self.assertEqual(len(self.tabs), 1)
 
     def test_what_stops_it(self):
-        for service, how, error, sent in (('chatgpt', 'login', browser.Stop, 0), ('gemini', 'check', browser.Stop, 0), ('gemini', 'notemp', browser.Lost, 0), ('chatgpt', 'money', browser.Lost, 0), ('chatgpt', 'limit', browser.Limit, 1), ('gemini', 'limit', browser.Limit, 1)):
-            with self.subTest(f'{service} {how}'):
-                with self.assertRaises(error) as e: self.paint(service, how)
-                self.assertEqual(len(self.sent), sent); self.assertEqual(len(self.tabs), 1)
+        rows = [('chatgpt', 'login', browser.Stop, 0), ('gemini', 'check', browser.Stop, 0), ('gemini', 'notemp', browser.Lost, 0), ('chatgpt', 'money', browser.Lost, 0)]
+        for service, how, error, sent, look in [(*r, 'now') for r in rows] + [(s, h, e, 1, k) for k in LOOKS for s, h, e in (('chatgpt', 'limit', browser.Limit), ('gemini', 'limit', browser.Limit), ('chatgpt', 'refused', browser.Refused))]:
+            with self.subTest(f'{service} {how} {look}'):
+                with self.assertRaises(error) as e: self.paint(service, how, look=look)
+                self.assertEqual(len(self.sent), sent); self.assertEqual(len(self.tabs), 1); self.assertNotIn('PRIVATE', json.dumps(self.saw))
                 if how == 'limit': self.assertIn('18:40', str(e.exception))
                 if how == 'money': self.assertIn('payment', str(e.exception))
+                if how == 'refused': self.assertIn('temporary chat', str(e.exception))
 
 
 if __name__ == '__main__': unittest.main()

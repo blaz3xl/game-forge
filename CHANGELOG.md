@@ -6,6 +6,13 @@
 - `browser`: whether each browser is ready and, if not, the steps, in English and Spanish. `browser --ask`: the question itself.
 - `paint --all`: the next batch, one after another. With a browser, over one connection, so that it is allowed once.
 - It keeps to tabs it opened, at the two addresses, in a temporary chat. It stops at a login, a human check, a limit or anything that costs.
+- The answer is found by our own order on the page, not by the names of the page's parts, which change.
+- ChatGPT does not paint in temporary chats: it says so and stops. Normal chats only with a yes of their own (`--normal-chats`).
+- `paint` keeps the sheet that was there, and its order, as `take` did.
+- The turnaround asks for three large figures instead of four small ones. The head sheet asks for a bare neck and no painted shadow.
+- New sheet `locks`, and any other view by a name of its own (`"extra"` in thing.json).
+- Page 1 shows the head sheet too, and in a realistic game it waits for it. For one or two pieces it no longer speaks of a whole game.
+- A rule can hold for one sheet of one thing: `learn keeper.head "..."`.
 
 ## 1.0.0 - 2027-01-01
 

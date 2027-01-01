@@ -63,7 +63,7 @@ def find(project='.'):
     """
     out = []
     login = _run(['codex', 'login', 'status'])
-    if shutil.which('codex') is None: out.append({'way': 'codex', 'ready': False, 'why': 'the Codex CLI is not installed'})
+    if shutil.which('codex') is None: out.append({'way': 'codex', 'ready': False, 'why': 'the Codex CLI is not installed. With a ChatGPT plan it paints with that same account and needs no browser: offer it before the browser'})
     elif login and login[0] == 0:
         key = 'api key' in login[1].lower()
         out.append({'way': 'codex', 'ready': not key, 'money': key, 'why': 'signed in with an API key: each picture is charged to it, so it needs an explicit yes' if key else 'signed in: the pictures come out of the limits of the ChatGPT plan (they use them faster than text does; the free plan has none)'})
@@ -88,13 +88,16 @@ def find(project='.'):
     return out
 
 
-def agree(forge, way, service='', words='', tool='', mode='', browser=''):
+def agree(forge, way, service='', words='', tool='', mode='', browser='', normal=''):
     """
     Writes down who paints and what the user said about it. For the browser the user's own words are needed, after they have been told what
     it does, what the terms say and what remote debugging opens (browser.question). mode: 'debug' = the program writes, sends and keeps the
     picture by itself, through the browser's remote debugging; 'together' = Claude writes the order, the user sends it and saves the picture.
+    normal = their words, apart, for ChatGPT to paint in normal chats, which stay in their history: it does not paint in temporary ones.
     """
     if way not in WAYS: raise SystemExit('the ways are: ' + ', '.join(WAYS))
+    normal = ' '.join(normal.split())
+    if normal and (way, service, mode) != ('browser', 'chatgpt', 'debug'): raise SystemExit('--normal-chats is only for: painter browser --service chatgpt --mode debug')
     row = {'way': way, 'when': time.strftime('%Y-%m-%d'), 'words': ' '.join(words.split())}
     if way == 'browser':
         from . import browser as b
@@ -103,7 +106,7 @@ def agree(forge, way, service='', words='', tool='', mode='', browser=''):
         if not row['words']: raise SystemExit(f"this uses the user's own account and browser: ask them first and write their answer down with --words. The question, ready to be shown: forge.py browser --ask --service {service}\n  {TERMS[service]['says']}\n  " + '\n  '.join(TERMS[service]['where']))
         if why := b.paused(forge, service): raise SystemExit(why)
         row |= {'service': service, 'mode': mode, 'address': SERVICES[service], 'terms_read': TERMS['read']}
-        if mode == 'debug': row |= {'seal': b.seal(forge), **({'browser': browser} if browser else {})}
+        if mode == 'debug': row |= {'seal': b.seal(forge), **({'browser': browser} if browser else {}), **({'normal_chats': {'words': normal, 'when': row['when']}} if normal else {})}
     if way == 'tool':
         if not tool: raise SystemExit('say which tool: --tool NAME')
         row['tool'] = tool
@@ -144,6 +147,7 @@ def hand_over(forge, orders):
 def take(forge, file, id_, sheet):
     """Puts a picture that came from anywhere in its place, as a real .png, and keeps the one that was there."""
     from PIL import Image
+    from .sheet import put_aside
     file = Path(file)
     if not file.exists(): raise SystemExit(f'{file} is not there')
     if not forge.row(id_): raise SystemExit(f'{id_} is not in plan.json')
@@ -151,23 +155,21 @@ def take(forge, file, id_, sheet):
     out.parent.mkdir(parents=True, exist_ok=True)
     try: im = Image.open(file); im.load()
     except Exception as e: raise SystemExit(f'{file} is not a picture that can be opened: {e}')
-    if out.exists():
-        n = 1
-        while (old := out.with_name(f'{sheet}.before-{n}.png')).exists(): n += 1
-        out.rename(old)
+    put_aside(out)
     im.convert('RGB').save(out)
     return out
 
 
 def empty_inbox(forge):
     """Takes every picture of forge/inbox that is called <thing>.<sheet>.<ending>. Returns (what was placed, what nobody knows)."""
-    from .sheet import SHEETS
+    from .sheet import known
     box, placed, lost = forge.at / 'inbox', [], []
     for f in sorted(box.glob('*')) if box.is_dir() else []:
         if f.suffix.lower() not in PICTURES: continue
         id_, _, sheet = f.stem.rpartition('.')
         sheet = re.sub(r'\s*\(\d+\)$', '', sheet)
-        if sheet in SHEETS and forge.row(id_):
+        here = forge.row(id_) and (forge.at / 'things' / id_ / 'thing.json').exists()
+        if forge.row(id_) and known(sheet, forge.thing(id_) if here else {}):
             placed.append((id_, sheet, take(forge, f, id_, sheet))); f.unlink()
         else: lost.append(f.name)
     return placed, lost

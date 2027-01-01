@@ -23,11 +23,15 @@ Do not ask about a way that is not needed: if the first is ready, use it and say
 - Google does not allow «using automated means to access content from any of our services in violation of the machine-readable instructions on our web pages (for example, robots.txt files…)», and https://gemini.google.com/robots.txt says `Disallow: /app/`. https://policies.google.com/terms
 - So the service may limit or close the account, and it is the user's. Use one they can do without, or choose another way, if that matters to them.
 
+**With a ChatGPT plan, offer Codex before the browser**: it paints with the same account, in the way that OpenAI makes for programs, and needs no remote debugging.
+
+**ChatGPT does not paint in temporary chats** (seen on 1 January 2027: «Image generation is unavailable in this temporary chat»); Gemini does. For ChatGPT to paint by itself it has to use normal chats, and that is another question, which `--ask` already asks apart: each sheet stays as a chat in their history, and the data settings of their account apply to it. Only if they said yes to THAT, add their words: `--normal-chats "their words"`. A yes to the browser is not a yes to this. Never add it by yourself because a picture was refused, and never delete or rename their chats.
+
 Three answers, and all three are good ones:
 
 | They say | Write down | Then |
 |---|---|---|
-| Yes, by yourself | `$F painter browser --service chatgpt --mode debug --words "their words"` | `$F browser`, then `$F paint` |
+| Yes, by yourself | `$F painter browser --service gemini --mode debug --words "their words"` | `$F browser`, then `$F paint` |
 | Together | `$F painter browser --service chatgpt --mode together --words "their words"` | you write the order and attach the reference, **they** press send and save the picture into `forge/inbox`, then `$F take` |
 | No | `$F painter hand` | `$F orders`: the same work with a copy button |
 
@@ -36,11 +40,11 @@ Propose `debug` first when a browser is there. Their words are what they said, n
 ### By itself: `--mode debug`
 
 1. `$F browser` says of each Chrome, Brave and Edge whether it is ready and, if not, the steps, in the user's language. They tick the box themselves, in `chrome://inspect/#remote-debugging` (`brave://`, `edge://`).
-2. `$F paint ID SHEET` for one, `$F paint --all` for the next six (`--many N`; or name the things). Run it in the background and tell them that the browser is about to ask: **they** press Allow, once for each command, because one connection serves the whole batch. So order in batches, not one by one.
+2. `$F paint ID SHEET` for one, `$F paint --all` for the next six (`--many N`; or name the things). Run it in the background and tell them that the browser is about to ask: **they** press Allow (it waits 15 minutes), once for each command, because one connection serves the whole batch. So order in batches, not one by one.
 3. Look at each picture before going on, as with any painter. What is refused is ordered again by its name.
 4. When the sheets are done, **remind them to switch remote debugging off**, in the same place. While it is on, whoever they allow to connect reaches the whole of that browser.
 
-For each order it opens a temporary chat in a tab of its own, attaches the reference, writes, sends, waits for the picture at its full size, keeps the original file and closes the tab. The code refuses everything else: other tabs, other addresses (looked at again before every action), cookies, other chats. If it cannot see that the chat is temporary, nothing is sent.
+For each order it opens a temporary chat in a tab of its own, attaches the reference, writes, sends, waits for the picture, keeps it at its full size and closes the tab. The code refuses everything else: other tabs, other addresses (looked at again before every action), cookies, other chats. If it cannot see that the chat is temporary, nothing is sent, unless they said yes to normal chats. It finds the answer by looking for our own order on the page and taking what comes after it; side lists, with the titles of other chats, are stepped over.
 
 What it prints, and what you do:
 
@@ -48,12 +52,13 @@ What it prints, and what you do:
 |---|---|
 | `the user has to sign in` / `answer the human check` / `close the window` | tell them at once; it waits ten minutes. Never do it for them |
 | `no more pictures for now` | a limit is a limit. Say when it ends if it says so, and go on with what needs no picture. It refuses that service for an hour and the other for a day: do not delete `browser-pause.json`, change account or open the other service to get round it |
+| `does not paint in temporary chats` | nothing is wrong with the order. Offer Codex, Gemini, together or by hand; or ask the question about normal chats |
 | `step not found: ...` | the page changed. That picture goes by `$F orders ID`, together or by hand. Two in a row end the batch: do not run it again and again. `forge/browser-notes.jsonl` keeps the name of the step and nothing else |
 | `nobody pressed Allow`, `no browser with remote debugging` | `$F browser`, and show them its steps |
 
 Never drive these two services in any other way (your own script, another browser tool, a changed `browser.py`) to do what it refuses. It does not hide that it is a program, and neither do you.
 
-Tried against imitations of both pages in a headless Chromium on Linux, and through the bridge from WSL. Chrome and Edge, macOS, and Claude Code on Windows itself use the folders those browsers document, but have not been tried: if `$F browser` does not see a browser that is there, say so and use another way.
+**What has been tried for real**: on 1 January 2027, in Brave on Windows from WSL, with both pages in Spanish: the temporary chat, attaching, writing and sending worked in both. Reading the answer failed in both, because the pages had changed the names of their parts; it was written anew not to depend on them, and since then it has been tried only against imitations of both pages in a headless Chromium. So look at the first picture with care. Chrome and Edge, macOS, and Claude Code on Windows itself use the folders those browsers document, but have not been tried: if `$F browser` does not see a browser that is there, say so and use another way.
 
 ### Together: `--mode together`
 
@@ -69,5 +74,7 @@ Claude Code needs the Claude in Chrome extension and `claude --chrome` or `/chro
 ## Taking a picture
 
 Name it `<thing>.<sheet>.png` and put it in `forge/inbox`; `$F take` puts all of them in their place and measures them. Or one by one: `$F take FILE ID SHEET`. The sheet that was there is kept beside it as `.before-1.png`.
+
+Painters may leave data about where a picture comes from inside the file (Codex does: a C2PA record that names OpenAI). `paint` with Codex keeps the file as it came; `take` and the browser save the picture anew, and the record is not in the new file. Nothing is taken out on purpose and no credit is added: if they publish the sheets or the textures, tell them, and it is theirs to decide.
 
 Whatever painted it, the sheet is judged the same way: [sheets.md](sheets.md#what-comes-back).
