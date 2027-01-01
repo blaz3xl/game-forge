@@ -263,13 +263,13 @@ def hand(rig, side='l', girth=1., skin='#b98f74', nails=None):
     row = sub(long[0][0], long[-1][0]) if len(long) > 1 else (0, 0, .06)
     flat_ = unit(cross(way, row))
     wide = size(row) / 2 + .012
-    parts = [tube('palm', [add(c, mul(way, -.012)), add(c, mul(way, .012)), mix(c, knuckle, .55), mix(c, knuckle, .92), add(knuckle, mul(way, .012))], [x * girth for x in (.027, .030, wide * .98, wide, wide * .9)], 16, 4, flat=[.78, .7, .40, .34, .26], p=2.6, out=flat_, tone=skin)]
+    parts = [tube('palm', [add(c, mul(way, -.012)), add(c, mul(way, .012)), mix(c, knuckle, .55), mix(c, knuckle, .92), add(knuckle, mul(way, .012))], [x * girth for x in (.0285, .031, wide * 1.02, wide * 1.06, wide * 1.0)], 16, 4, flat=[.95, .82, .46, .34, .26], p=2.6, out=flat_, tone=skin)]
     for k, q in fingers.items():
         fat = {'thumb': .0118, 'index': .0094, 'middle': .0098, 'ring': .0092}.get(k, .0082) * girth
         end = add(q[-1], mul(unit(sub(q[-1], q[-2])), .026 if k != 'thumb' else .028)) if len(q) > 1 else add(q[0], mul(way, .06))
-        root = mix(q[0], c, .22 if k != 'thumb' else .35)
-        path = [root, *q, end]
-        parts.append(tube(k, path, [fat * 1.12] + [fat * (1.06 - .06 * i) for i in range(len(q))] + [fat * .62], 8, 3, flat=.92, out=flat_, tone=skin))
+        root = mix(q[0], c, .45 if k != 'thumb' else .55); last = q[-1] if len(q) > 1 else q[0]; way_ = unit(sub(end, last)); far = size(sub(end, last)); round_ = [add(last, mul(way_, far * x)) for x in (.55, .82, .95, 1.)]
+        path = [root, *q, *round_]; swell = [1.50, 1.60, 1.10] if k == 'thumb' else [1.30, 1.24, 1.03]                          # the knuckle and the ball of the thumb are wider than the finger, and its end is round
+        parts.append(tube(k, path, [fat * 1.3 if k != 'thumb' else fat * 1.5] + [fat * (swell[i] if i < 3 else .95) for i in range(len(q))] + [fat * x for x in (.92, .78, .50, .12)], 10, 3, flat=.94, out=flat_, tone=skin))
     return join(f'hand_{side}', *parts).set(crease=80)
 
 

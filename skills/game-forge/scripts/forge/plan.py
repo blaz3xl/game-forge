@@ -74,11 +74,15 @@ class Forge:
         kind = self.kind(id_)
         if not kind: raise SystemExit(f'{id_} is not in plan.json')
         more = self.more_sheets(id_)
-        if step not in self.steps(id_) and step not in more: raise SystemExit(f'{id_} has no step {step!r}: ' + ', '.join([*self.steps(id_), *more]))
+        from .attitude import BODY, lacking as unseen
+        if step not in self.steps(id_) and step not in more and not (kind in ('person', 'creature') and step in BODY): raise SystemExit(f'{id_} has no step {step!r}: ' + ', '.join([*self.steps(id_), *more]))
         if verdict == 'skip' and not note: raise SystemExit('a step that is left out needs its reason')
         if who == 'me' and verdict == 'pass' and step in ('bones', 'clips') and kind in ('person', 'creature', 'outfit'):
             gone = self.through(id_)
             if gone: raise SystemExit(f'{id_} does not pass {step} yet:\n  ' + '\n  '.join(gone))
+        if who == 'me' and verdict == 'pass' and step in ('poses', 'paint') and kind in ('person', 'creature') and step in self.steps(id_):
+            last = self.last_steps(); gone = unseen(self.at / 'things' / id_, [n for n in sheets_for(self.row(id_)) if n in BODY], {n for n in BODY if last.get((id_, n), {}).get('verdict') == 'skip'})
+            if gone: raise SystemExit(f'{id_} does not pass {step} yet:\n  ' + '\n  '.join(gone).replace(' ID', f' {id_}'))
         self.note(id=id_, step=step, verdict=verdict, who=who, note=note)
         if who == 'user' and verdict == 'pass': self.memory.approve(id_, f'{step}: {note or "yes"}')
         if who == 'user' and verdict == 'redo': self.memory.refuse(id_, note)
@@ -243,9 +247,9 @@ def sheets_for(t):
     if 'sheets' in t: return list(t['sheets'])
     level = t.get('level', 'cast')
     return {
-        'person': {'hero': ['turnaround', 'head', 'faces'], 'cast': ['turnaround', 'head'], 'crowd': ['crowd']},
+        'person': {'hero': ['turnaround', 'head', 'attitudes', 'legs', 'hands', 'faces'], 'cast': ['turnaround', 'head', 'attitudes', 'legs', 'hands'], 'crowd': ['crowd']},
         'outfit': {'hero': ['turnaround', 'pieces'], 'cast': ['turnaround', 'pieces'], 'crowd': ['pieces']},
-        'creature': {'hero': ['creature', 'head', 'pieces'], 'cast': ['creature'], 'crowd': ['creature']},
+        'creature': {'hero': ['creature', 'attitudes', 'head', 'pieces'], 'cast': ['creature', 'attitudes'], 'crowd': ['creature']},
         'object': {'hero': ['object', 'pieces'], 'cast': ['object'], 'crowd': ['object']},
         'place': {'hero': ['place', 'kit'], 'cast': ['place', 'kit'], 'crowd': ['place']},
         'hud': {'hero': ['hud', 'hudkit', 'icons'], 'cast': ['hud', 'hudkit', 'icons'], 'crowd': ['icons']},
@@ -274,7 +278,8 @@ def cost(forge, batch=6):
 def to_paint(forge, ids=()):
     """The sheets still to be painted that may be painted now: before the first yes, only the first sheets of each sample."""
     may = lambda i, s: forge.approved('idea') or forge.row(i).get('sample') and s in forge.first_sheets(forge.row(i)) and (s != 'head' or forge.sheet_of(forge.row(i)))   # a head is painted from a body already looked at
-    return [(i, s) for i, s in cost(forge)['todo'] if (i in ids if ids else may(i, s))]
+    over = [(t['id'], f.stem) for t in forge.plan['things'] for f in sorted((forge.at / 'things' / t['id'] / 'clay').glob('*.png')) if f.stem in (forge.thing(t['id']).get('over') or {}) and not (forge.at / 'things' / t['id'] / 'sheets' / f.name).exists()]      # clay that waits to be painted over
+    return [(i, s) for i, s in cost(forge)['todo'] + over if (i in ids if ids else may(i, s))]
 
 
 # --- skills -------------------------------------------------------------------------------------------------------------------------
