@@ -24,6 +24,11 @@ END = 'Make the picture with one call of the image tool and end there: do not co
 BARE = 'The character wears ONLY plain, close, modest linen underwear and is barefoot: no clothes, no armour, no jewels, no bag, no weapon. Those are separate things of the game, drawn on other sheets and put over this body.'
 DRESSED = 'The person underneath is the one in the attached image: same body, same height, same pose. Draw these clothes ON that person, complete, and leave head and hands as they are.'
 
+BENDS = ('What matters is how the body really bends: the hollow of the armpit, the flank stretching in one long clean curve down to the waist, the shoulder blade that turns and slides, what gathers on the short side of a bend. '
+         'No sharp crease where a body has none. Even, flat light.\n\n{style}')
+
+HANDS = ('What matters is ANATOMY: each hand has {fingers} and not one more, the right lengths, how each joint bends, where the skin folds and where the knuckles stand out, how the thumb closes over the fingers. As an anatomy plate for artists. Even, flat light.\n\n{style}')
+
 # What each sheet asks for. {x} is filled from the style and from the thing; a sheet with 'from' needs the approved one attached.
 SHEETS = {
     'turnaround': dict(wide=True, text=(
@@ -43,6 +48,22 @@ SHEETS = {
     'pieces': dict(source='turnaround', wide=True, text=(
         '{same}\n\nDraw each piece of the outfit on its own, WITHOUT the body, laid out in a tidy grid with wide margins, each one complete and seen straight from the front, so that it can be modelled in 3D: {pieces}.\n'
         'Things with two faces (capes, coats) twice: outside and inside. Things that come in pairs once. Keep the same colours, wear and stitching as on the character.\n\n{style}')),
+    'attitudes': dict(source='turnaround', wide=True, text=(
+        '{same}\n\nA sheet of attitudes for a 3D modeller: six full figures of this SAME character in two rows of three, all at the same size, whole from head to feet with air between them, no weapon. '
+        '1) from the front, both arms straight up over the head; 2) the same from the left side; 3) the same from behind; 4) from the front, trunk turned hard to one side, one arm across the chest; '
+        '5) from behind, both arms drawn back as if rowing; 6) from the left side, trunk bent forward, arms reaching ahead.\n' + BENDS)),
+    'legs': dict(source='turnaround', wide=True, text=(
+        '{same}\n\nA sheet of attitudes for a 3D modeller: six full figures of this SAME character in two rows of three, all at the same size, whole from head to feet with air between them, no weapon. '
+        '1) from the front, a deep lunge, one knee bent, the other leg stretched behind; 2) the same from the left side; 3) from the left side, a deep squat with the heels down; 4) the same squat from the front; '
+        '5) from the left side, one knee raised as high as the belly; 6) from behind, a wide stance, trunk bent to one side with that arm hanging.\n' + BENDS)),
+    'hands': dict(source='turnaround', wide=True, text=(
+        '{same}\n\nA sheet for a 3D modeller that shows ONLY HANDS of this character, with a little of the forearm, cut at mid-forearm: eight pictures in two rows of four, all at the same size, whole, with air between them. All of them the RIGHT hand: '
+        '1) open and relaxed, its back; 2) the same, the palm; 3) the same from the side of the thumb; 4) hanging at rest, fingers softly bent; 5) closed fist from the front, the knuckles towards us; 6) the fist from the side of the thumb, thumb closed over the fingers; '
+        '7) the fist from the side of the palm; 8) fingers spread wide, palm towards us.\n' + HANDS)),
+    'grip': dict(source='turnaround', wide=True, text=(
+        '{same}\n\nA sheet for a 3D modeller that shows ONLY HANDS of this character, with a little of the forearm, HOLDING this: {grip}. Only the part that is held is seen and a little beyond it, the rest is cut off. Eight pictures in two rows of four, all at the same size, whole, with air between them: '
+        '1) the right hand from its back; 2) from the side of the palm, fingertips closed upon the haft, thumb closed over the fingers; 3) from the side of the thumb; 4) from the side of the little finger; 5) BOTH hands on one long haft, the right one above the left, from the front; 6) the same from behind; 7) the same from the left; '
+        '8) the right hand on a thicker haft, from the palm. No gap between palm and haft; all the fingers go round it.\n' + HANDS)),
     'locks': dict(source='turnaround', wide=True, text=(
         '{same}\n\nDraw ONLY the hair and beard of this character, taken apart: twelve to sixteen loose locks, each lying flat and hanging straight down on its own, root on top and tip below, none touching another: long, middle and short ones, broad and narrow. '
         'Each lock is ONE dense bundle of hairs that run side by side from the root to the tip: no background to be seen between them, no curls, no loose single hairs beside it. It narrows slowly and ends in a few fine points. '
@@ -82,9 +103,18 @@ SHEETS = {
 EXTRA = dict(source='turnaround', wide=True, text='{same}\n\nDraw ONLY this, large, each part complete and apart from the others: {extra}.\nOrthographic, as a technical drawing, no perspective. Flat, even light, so that colours can be copied.\n\n{style}')
 
 
+# The clay of a finished net, painted over region by region and laid back by over.py: thing.json, "over": {"hands": {"what": "...", ...}}.
+OVER = dict(source='clay', over=True, plain=False, text="""Repaint the first attached picture. It is a guide for the textures of a {genre} video game, so the result has to lie exactly over it: the SAME canvas, the SAME shapes in the SAME places, the same size, pose, outline and crop. Do not move, turn, straighten, slim or add anything; what ends abruptly ends there too.
+It shows {what}.
+Its colours and materials are exactly those of the same thing in the second attached picture, when there is one; it is only for that: its pose does not count.
+It must look like the real matter seen from close, as in a scan made with crossed polarised light: perfectly flat, even light from every side, NO highlights, NO cast shadows, NO dark side, no darkening towards the outline; only the true colour, with the soft darkness of deep creases. Every shape of the clay stays where it is. Not smooth, not airbrushed, no plastic.
+{style}
+Flat grey background (#6b6b6b). No text, no frame, nothing else.""")
+
+
 def known(kind, thing):
-    """How a sheet is ordered: one of those above, or an extra one of this thing. None if there is no such sheet."""
-    return SHEETS.get(kind) or (EXTRA if kind in (thing.get('extra') or {}) else None)
+    """How a sheet is ordered: one of those above, an extra one of this thing, or a region of its clay to be painted over. None if there is no such sheet."""
+    return EXTRA if kind in (thing.get('extra') or {}) else SHEETS.get(kind) or (OVER if kind in (thing.get('over') or {}) else None)
 
 
 def style_text(style):
@@ -106,11 +136,12 @@ def order(kind, style, thing, learned='', end=True):
     agent needs.
     """
     how = known(kind, thing)
-    if not how: raise SystemExit(f'no sheet {kind!r}; there are: ' + ', '.join([*SHEETS, *(thing.get('extra') or {})]) + f'. For any other view write it in thing.json: "extra": {{"{kind}": "what has to be seen"}}')
+    if not how: raise SystemExit(f'no sheet {kind!r}; there are: ' + ', '.join([*SHEETS, *(thing.get('extra') or {}), *(thing.get('over') or {})]) + f'. For any other view write it in thing.json: "extra": {{"{kind}": "what has to be seen"}}')
     lists = {k: '; '.join(f'{i}) {x}' for i, x in enumerate(v, 1)) for k, v in thing.items() if isinstance(v, list)}
-    fill = {'arms': 45, 'asym': '', 'worn': BARE if thing.get('body_only') else DRESSED if thing.get('worn_by') else '', 'scale': '', 'camera': style.get('camera', 'from above at three quarters'), 'screen': '16:9', 'people': 'Six people', 'grid': '4 by 3', **thing, **lists,
+    fill = {'arms': 45, 'fingers': 'four fingers and one thumb', 'grip': 'a straight haft 3 cm thick, wrapped in dark leather', 'asym': '', 'worn': BARE if thing.get('body_only') else DRESSED if thing.get('worn_by') else '', 'scale': '', 'camera': style.get('camera', 'from above at three quarters'), 'screen': '16:9', 'people': 'Six people', 'grid': '4 by 3', **thing, **lists,
             'genre': style.get('genre', ''), 'style': style_text(style), 'same': SAME.format(what=thing.get('name', 'design'))}
     if how is EXTRA: fill['extra'] = thing['extra'][kind].rstrip('. ')
+    if how is OVER: fill['what'] = thing['over'][kind]['what'].rstrip('. '); fill['style'] = style_text({**style, 'light': ''})
     fill.setdefault('count', len(thing.get('faces' if kind == 'faces' else 'pieces', [])) or 3)
     if thing.get('height'): fill['scale'] = fill['scale'] or f"Its real height is {thing['height']} m" + (f" (a person of this game is {style['person']} m)." if style.get('person') else '.')
     if thing.get('left_right'): fill['asym'] = 'It is NOT symmetrical: ' + thing['left_right'] + '. Keep each thing on its own side in every view.'
@@ -119,16 +150,18 @@ def order(kind, style, thing, learned='', end=True):
     text = how['text'].format(**fill)
     if how.get('plain', True): text += '\n\nOn ' + GROUND.format(ground='pure black' if how.get('black') else style.get('ground', 'light grey (#c8c8c8)')) + '.'
     if learned: text += '\n\n' + learned
+    if how is OVER: return text + ('\n\n' + END if end else '')
     return re.sub(r' +\n', '\n', text) + ('\nLandscape format.' if how.get('wide') else '\nSquare format.') + ('\n\n' + END if end else '')
 
 
 # How many figures each sheet has to have, when that is fixed.
-FIGURES = {'turnaround': 3, 'head': 3, 'object': 4, 'creature': 4, 'crowd': 6, 'effect': 6}
+FIGURES = {'hands': 8, 'grip': 8, 'attitudes': 6, 'legs': 6, 'turnaround': 3, 'head': 3, 'object': 4, 'creature': 4, 'crowd': 6, 'effect': 6}
 
 
 def references(forge, id_, kind):
     """The pictures that have to go with an order: the sheet it is painted from, or the body that wears these clothes."""
     thing = forge.thing(id_); need = (known(kind, thing) or {}).get('source')
+    if need == 'clay': first = forge.sheet_of(forge.row(id_)); return [forge.at / 'things' / id_ / 'clay' / f'{kind}.png'] + ([first] if first else [])
     if need == 'turnaround' and forge.kind(id_) in ('place', 'hud'): need = forge.kind(id_)
     if need: return [forge.at / 'things' / id_ / 'sheets' / f'{"creature" if need == "turnaround" and forge.kind(id_) == "creature" else "object" if need == "turnaround" and forge.kind(id_) == "object" else need}.png']
     return [forge.at / 'things' / thing['worn_by'] / 'sheets' / 'turnaround.png'] if kind == 'turnaround' and thing.get('worn_by') else []
