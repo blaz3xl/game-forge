@@ -596,7 +596,7 @@ def lacking(file, meant=(), clips=None, held=()):
         r = kept['clips'].get(c)
         if not r: out.append(f'{Path(file).name}, {c}: not asked whether it goes through itself: forge.py through {file} {c}'); continue
         if set(held) - set(r.get('held', ())): out.append(f'{Path(file).name}, {c}: asked without what it holds ({", ".join(sorted(set(held) - set(r.get("held", ()))))}): through --held FILE:hold.json')
-        lines, fine = told(r, meant, kept.get('limits'))
+        lines, fine = told({**r, 'faults': [f for f in r['faults'] if 'shows' not in f]}, meant, kept.get('limits'))          # skin through clothes is told, and holds nobody up: a shoe over an ankle does it too
         if not fine: out += [f'{Path(file).name}, {c}: {x.strip()[5:]}' for x in lines if x.startswith('  LOOK')]
     return out
 

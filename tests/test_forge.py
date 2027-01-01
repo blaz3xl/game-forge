@@ -1004,6 +1004,9 @@ class Drawn(unittest.TestCase):
         said = (SKILL / 'references' / 'cel.md').read_text('utf-8'); code = re.search(r'```python\n(.*?)```', said, re.S)[1].replace('PATH OF THE SKILL', SKILL.as_posix()).replace('things/ID/out/ID', 'ana')
         with tempfile.TemporaryDirectory() as t:
             (Path(t) / 'forge').mkdir(); r = subprocess.run([sys.executable, '-c', code], cwd=t, capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr); got = start._glb(Path(t) / 'forge' / 'ana.glb'); self.assertEqual(got['clips'], ['Idle', 'Walk']); self.assertGreater(got['bones'], 20)
+            if not importlib.util.find_spec('PIL'): return
+            from forge import through
+            f = Path(t) / 'forge' / 'ana.glb'; b = through.Body(f); through.keep(f, [through.clip(b, c) for c in ('Idle', 'Walk')]); self.assertEqual(through.lacking(f), [], 'the page holds back a person made as the guide says')
 
     def test_a_drawn_style_has_two_tones_and_no_more(self):
         try: import numpy as np

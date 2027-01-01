@@ -30,7 +30,7 @@ New:
 
 Mended:
 - Hands: round fingertips, a ball to the thumb, knuckles, and a wrist that fits the arm. The free mannequins bring them about a fifth too long: they are brought to a real length.
-- `through` also tells skin that comes out of close clothes, and finds a hand that is wholly inside a thigh, which it could miss when the arm came in from above.
+- `through` also tells skin that comes out of close clothes (a note: it holds nothing up), and finds a hand that is wholly inside a thigh, which it could miss when the arm came in from above.
 - A piece could be given the bones of another one that was gone, by chance.
 - `measure` works on things without bones.
 - Files with bones weigh about a third less, with the same in them.
