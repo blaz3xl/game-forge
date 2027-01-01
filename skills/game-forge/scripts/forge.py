@@ -36,7 +36,9 @@ The forge from the terminal. Everything works with plain Python 3; Pillow (pip i
   workshop [FAMILY]                     is Blender in this computer, and does this style gain by it
   blend [--minutes 20] BUILD.py [WORDS...]   runs a script of yours in Blender without its window, with the forge within reach (from forge import dense, finish)
   measure MINE.glb [--thing thing.json] [--height 1.78] [--meant hand,foot]   the lengths of the body against a real one, and the pieces against the centimetres written in "sizes"
-  tones SHEET.png NAME=X,Y,W,H ...        the three tones of each matter in the sheet: itself, its hollows, its edges (dots, or shares of the picture up to 1)
+  tones SHEET.png NAME:MATTER=X,Y,W,H ... [--light FILE|no]
+                                          the three tones of each matter in the sheet: itself, its hollows, its edges (dots, or shares of the picture up to 1), and the ones to PAINT so that
+                                          in the light of the game they are seen like that ("light" of forge/style.json; what it is made of: forge/daylight.py). Painted as read, all comes out darker
   facets FILE.glb [--px 420] [--tall 1.78] [--thing thing.json]   does it look polygonal: straight pieces in its outline at the size it is played (px: dots that `tall` metres take), and what the light finds on each "matter"
   through MINE.glb [CLIP...] [--held FILE.glb:hold.json]... [--meant "WHAT:IN:why"]... [--out PNG]   does it go through itself, and how much flesh its joints lose; in clay already
   film MINE.glb BANK.glb CLIP [--out NAME] [--frames N] [--weapon FILE.glb --hold hold.json]   a bank beside itself is drawn as sticks
@@ -247,10 +249,17 @@ def main():
         from forge import workshop
         add('script'); add('words', nargs=argparse.REMAINDER); add('--minutes', type=float, default=20); a = done(); sys.exit(workshop.run(a.script, a.words, a.minutes))
     elif cmd == 'tones':
-        from forge import sheet
-        add('sheet'); add('boxes', nargs='+', metavar='NAME=X,Y,W,H'); a = done()
+        from forge import daylight, sheet
+        from forge.daylight import SURFACE
+        add('sheet'); add('boxes', nargs='+', metavar='NAME:MATTER=X,Y,W,H'); add('--light'); a = done(); own = Path('forge/style.json'); said = a.light
+        if not said and own.exists() and 'light' in json.loads(own.read_text(encoding='utf8')): said = str(own)
+        light, known = (None, True) if a.light == 'no' else daylight.read(said)
         for b in a.boxes:
-            name, _, at = b.rpartition('='); t = sheet.tones(a.sheet, [float(x) for x in at.split(',')]); print(f"  {name or at}: {t}")
+            name, _, at = b.rpartition('='); name, _, matter = name.partition(':'); t = sheet.tones(a.sheet, [float(x) for x in at.split(',')]); print(f"  {name or at}: {t}" + (' as read' if light else ''))
+            if light is None: continue
+            kind = SURFACE.get(matter, 'dull'); got = [daylight.paint(x, light, kind) for x in t]; print(f'    paint {tuple(x for x, _ in got)}  ({matter or "cloth"}: as read it would be seen as {daylight.seen(t[0], light, kind)}; it has to throw back {daylight.factor(t[0], light, kind):.2f} times as much light)')
+            if not all(ok for _, ok in got): print('    LOOK in this light it cannot be seen so bright: ' + ('let it mirror something ("room"), or paint it as half a metal' if kind == 'metal' else 'the light of the game is too weak for this sheet'))
+        if not known: print('  LOOK the light of this game is not written down: a common one was taken. ' + 'Put "light" into forge/style.json (forge/daylight.py says how)')
     elif cmd == 'facets':
         from forge import facets
         add('file'); add('--px', type=int, default=420); add('--tall', type=float); add('--thing'); add('--only', default=''); a = done()
