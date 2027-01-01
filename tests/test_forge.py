@@ -671,4 +671,31 @@ class Package(unittest.TestCase):
             ast.parse(f.read_text('utf-8'), feature_version=(3, 9))
 
 
+class Seen(unittest.TestCase):
+    """What makes a thing look polygonal, and the paint that comes out of the relief."""
+    def test_a_coarse_ball_is_refused_and_a_round_one_is_not(self):
+        import math
+        from forge import facets, glb
+        from forge.shape import lathe
+        with tempfile.TemporaryDirectory() as t:
+            got = []
+            for n in (8, 64):
+                half = [(.3 * math.sin(math.pi * k / (n // 2)), .3 - .3 * math.cos(math.pi * k / (n // 2))) for k in range(n // 2 + 1)]
+                f = Path(t) / f'{n}.glb'; glb.write(str(f), [lathe('ball', half, sides=n)]); got.append(facets.ask(str(f), 600)[1])
+            self.assertEqual(got, [False, True])
+
+    def test_hollows_are_dark_and_edges_bare(self):
+        try: import numpy as np
+        except ImportError: self.skipTest('numpy is not here')
+        from forge import finish
+        n = 96; u, v = np.meshgrid(np.linspace(0, .1, n), np.linspace(0, .1, n)); h = .004 * np.cos(u * 2 * np.pi / .05); d = .1 / n; lean = np.stack([-np.gradient(h, axis=1) / d, 0 * h, 1 + 0 * h], -1); lean /= np.linalg.norm(lean, axis=-1, keepdims=True)
+        with tempfile.TemporaryDirectory() as t:
+            for k, a in (('place', np.stack([u, v, h], -1)), ('way', lean), ('lean', lean), ('shade', np.ones((n, n)))): np.save(f'{t}/{k}.npy', a.astype(np.float32))
+            np.save(f'{t}/piece.npy', np.ones((n, n), np.int16)); Path(t, 'pieces.json').write_text('{"1": {"name": "flap", "matter": "leather"}}')
+            f = finish.Finish(t).matter('flap', 'leather', ('#806040', '#201008', '#e0c090')); light = f.colour.mean(-1); self.assertGreater(light[:, 47:50].mean(), light[:, 23:26].mean() * 1.3)        # the crest and the bottom of the fold
+            self.assertLess(f.rough[:, 47:50].mean(), f.rough[:, 23:26].mean())
+            for p in f.save(f'{t}/flap').values(): self.assertEqual(Path(p).read_bytes()[:4], b'\x89PNG')
+            with self.assertRaises(SystemExit): f.matter('strap', 'iron', ('#000000',) * 3)
+
+
 if __name__ == '__main__': unittest.main()
