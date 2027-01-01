@@ -37,7 +37,7 @@ Put the blocks in the game and walk: from the entrance to the goal, at running s
 The kit in its place, in one grey, with the light of the game and nothing painted: the step `clay` of a place. Look at it from where the player stands and from the highest point. What is refused here costs minutes; after the paint it costs the paint too. Ask of it:
 
 - **Does the outline say what it is** with the eyes half closed? A rock that reads as a loaf, a tower that reads as a can, are wrong now and not later.
-- **Is rock broken or kneaded?** What breaks leaves flat faces and hard edges. `stone.py`: blocks cut by planes (`prism`, `chip`), never a net pushed about; large ones first, then those that fell from them at their foot, all leaning the way the bed of the rock leans.
+- **Is rock broken or kneaded?** What breaks leaves flat faces and hard edges. But **a cliff is one mass and not a heap of boxes**: beds that all lean the same way, split by cracks, round where water beats and sharp where it broke. Model that mass dense, thin it, lay its relief on it ([dense.md](dense.md)). `stone.py` (`prism`, `chip`: blocks cut by planes) is for what came loose: what lies at its foot, kerbs, steps, ruined walls.
 - **Does everything carry weight?** Walls thicker below, posts that go into the ground, what hangs hangs from something.
 - **Are the measures those of people?** A door, a step, a railing and a person of 1.8 m in the picture.
 
