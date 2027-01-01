@@ -41,6 +41,21 @@ parts += cel.lines(parts)                                       # last of all
 print(glb.write('forge/things/ID/out/ID.glb', parts, rig, clips=['Idle', 'Walk']), 'faces')
 ```
 
+**Another decade.** `lm, head = cel.head('nineties', skin, hair, iris)` gives sharp chin, tall eyes under a strong upper lash, a black wedge for a nose and short hair in large angular spikes with a zigzag light; `cel.lines(parts, wide=.0042, uneven=.7)` gives a line of changing thickness. `cel.SHORT` is the table of the spikes, one row each: copy it, change rows until the outline is that of the sheet, and pass it to `cel.spikes(table=)`.
+
+**Clothes** come from `garb.py`, grown round the bones in one skin and then cut, so that shoulder and hip hold when they move:
+
+```python
+from forge import garb
+g = garb.Body(rig, shoulders=.95, chest=.88, waist=.92, hips=.95)                    # widths, read on the sheet
+body_ = g.trunk(sleeves=True, loose=.013, to=1.5, hang=.86); coat = body_.cut(g.hem(1.12), g.open_((1.44, .03), (1.12, .076)), g.throat(.052), g.along('l', 1.1), g.along('r', 1.1))
+legs = g.legs(loose=.008).cut(g.below(1.12), g.above(.285)); belt = g.ring(legs, 1.09, .036, .007)
+parts += [coat.thick(.006).part('coat', '#c9484a', inside='#7a2a2e'), legs.part('trousers', '#333058'), belt.part('belt', '#7d472b')]
+parts += [g.boot(n).part(f'boot_{n}', '#7d472b') for n in 'lr'] + [coat.ink('fold', [('front', .09, 1.28), ('front', .08, 1.20)], [.02, 0])]
+```
+
+Rest the arms near where the sheet has them (`rig.stance(arms=58)`): shoulders keep their corner. Folds are drawn where the sheet has them: sharp at both ends, full near the joint they come from. In the game, hair casts no shadow on a drawn face.
+
 `$F look forge/things/ID/out/ID.glb --cel` draws it as the game will: two tones and line. `--head` from near. Then look at it beside its sheets, `$F beside ID forge/things/ID/out/ID.glb`. Here it is still a bare body in tight cloth: what it wears (jacket, skirt, belt, sleeves that open) is half of the character, and comes from the sheet.
 
 ## Correct by a number

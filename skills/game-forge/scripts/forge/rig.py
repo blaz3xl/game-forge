@@ -714,6 +714,7 @@ class Rig:
 
     def weights(self, part, soft=4):
         """Four bones and their shares for every vertex. part.bones narrows them down: one name moves the piece as one."""
+        if part.shares: return part.shares
         key = id(part)
         if key in self.told and self.told[key][0] is part: return self.told[key][1]          # the piece is kept beside them: a new one may be given the number of one that is gone
         can = self.bones()

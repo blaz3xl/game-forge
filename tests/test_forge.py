@@ -1029,6 +1029,23 @@ class Drawn(unittest.TestCase):
         lined = {p.name for p in cel.lines([face, *eyes, *hair])}; self.assertIn('cap_line', lined); self.assertFalse([n for n in lined if n.startswith(('eye', 'iris', 'lash'))])
         self.assertEqual(cel.mouth(face).name, 'mouth'); self.assertEqual(cel.mouth(face, open_=.6).name, 'mouth')
 
+    def test_a_head_of_the_nineties_has_its_spikes_and_its_light_and_points_lose_their_line(self):
+        from forge import cel
+        lm, parts = cel.head('nineties'); names = [p.name for p in parts]
+        for n in ('spike_00', 'gleam0', 'nose_mark', 'iris_l'): self.assertIn(n, names)
+        spike = next(p for p in parts if p.name == 'spike_00'); self.assertLess(min(spike.line), .1); self.assertEqual(max(spike.line), 1.); self.assertIn('lock_01', [p.name for p in cel.head('modern')[1]])
+        with self.assertRaises(SystemExit): cel.head('eighties')
+
+    def test_clothes_grown_round_the_bones_keep_their_shares_through_cuts_and_sleeves_their_length(self):
+        import numpy as np
+        from forge import garb
+        from forge.rig import Rig
+        rig = Rig(str(SKILL / 'assets' / 'bank' / 'starter-human.glb')).fit(.92).hands(1.70); rig.stance(arms=58); g = garb.Body(rig); skin = g.trunk(True, loose=.013, faces=900, to=1.5); coat = skin.cut(g.hem(1.12), g.along('l', 1.1), g.along('r', 1.1))
+        self.assertTrue(np.allclose(coat.w.sum(1), 1, atol=1e-6)); self.assertLess(coat.v[:, 1].min(), 1.12); trunk = np.abs(coat.v[:, 0]) < .1; self.assertGreater(coat.v[trunk, 1].min(), 1.119)
+        low = [i for i, j in enumerate(rig.joints) if any(k in rig.names[j].lower() for k in ('thigh', 'pelvis', 'spine'))]; cuff = skin.cut(g.after('l', 1.0), g.along('l', 1.3)); self.assertLess(cuff.w[:, low].sum(1).max(), .05)
+        p = coat.thick(.006).part('coat', '#aa3333', inside='#552222'); self.assertEqual(len(p.shares), len(p.v)); from forge.shape import outline; line = outline(p); self.assertEqual(len(line.f), len(p.f) - (p.inner[1] - p.inner[0])); self.assertIs(line.shares, p.shares)
+        fold = coat.ink('fold', [('front', .09, 1.28), ('front', .08, 1.2)], [.02, 0]); self.assertTrue(fold.unlit and fold.double); self.assertEqual(len(fold.shares), len(fold.v))
+
     def test_the_person_of_the_guide_comes_out_as_it_is_written(self):
         said = (SKILL / 'references' / 'cel.md').read_text('utf-8'); code = re.search(r'```python\n(.*?)```', said, re.S)[1].replace('PATH OF THE SKILL', SKILL.as_posix()).replace('things/ID/out/ID', 'ana')
         with tempfile.TemporaryDirectory() as t:

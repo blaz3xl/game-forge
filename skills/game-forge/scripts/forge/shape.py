@@ -56,6 +56,9 @@ class Part:
         self.uv = None                      # three pairs per face, once a picture is projected on it
         self.image = None
         self.facing_as = None               # the ways its points look, one each, when a finer net of the same thing says them
+        self.shares = None                  # the shares of the bones of each corner, [(joint, share) four times], when what made it says them itself (garb.py)
+        self.inner = None                   # (from, to): the faces of its lining, which carry no dark line
+        self.line = None                    # how strong its dark line is at each corner, 0 to 1: it thins out towards a point
         self.bones = None                   # names (or beginnings of names) of the bones that may move it; one = rigid
         self.crease = 50                    # degrees from which an edge is seen as an edge
         self.rough, self.metal, self.glow, self.unlit, self.hull = .85, 0., 0., False, False
@@ -76,7 +79,7 @@ class Part:
     def copy(self, name=None):
         p = Part(name or self.name, self.v, self.f).like(self)
         p.tones, p.shade, p.uv = list(self.tones), self.shade and list(self.shade), self.uv and list(self.uv)
-        p.facing_as = self.facing_as
+        p.facing_as, p.shares, p.line = self.facing_as, self.shares, self.line
         return p
 
     def box(self):
@@ -633,10 +636,12 @@ def join(name, *parts):
 
 
 def outline(part, width=.004, tone='#120d10'):
-    """The dark contour of a drawn style: the same piece a little larger and inside out. Thinner where it meets the face."""
+    """The dark contour of a drawn style: the same piece a little larger and inside out. Thinner where it meets the face. width: metres, or a function of the place and of the way it looks."""
     n = part.normals()
-    p = Part(part.name + '_line', [add(q, mul(n[i], width)) for i, q in enumerate(part.v)], [(a, c, b) for a, b, c in part.f], tone)
-    return p.set(bones=part.bones, unlit=True, hull=True, crease=180)
+    if part.facing_as: n = part.facing_as
+    far = width if callable(width) else lambda p, n: width
+    p = Part(part.name + '_line', [add(q, mul(n[i], far(q, n[i]) * (part.line[i] if part.line else 1.))) for i, q in enumerate(part.v)], [(a, c, b) for i, (a, b, c) in enumerate(part.f) if not (part.inner and part.inner[0] <= i < part.inner[1])], tone)
+    p.shares = part.shares; return p.set(bones=part.bones, unlit=True, hull=True, crease=180)
 
 
 class Noise:

@@ -11,6 +11,7 @@
 New:
 - **`/game-forge:make`, one thing quickly**, in three showings: its pictures; the model in grey, already moving with real clips, to be turned in 3D; and the same, painted. The fine work comes after you like it, not before.
 - **Anime as a road of its own** ([cel.md](skills/game-forge/references/cel.md)): large eyes that lie on the face, hair in thick pointed locks, a dark line, and two tones of shade that the game works out by itself. `look --cel` draws it so, and the page of the trial too.
+- **Anime by its decade, and clothes that are clothes.** `cel.head('nineties')` beside the modern one: sharp chin, tall eyes under a strong lash, angular spikes with a zigzag light. And `garb.py`: trunk with its arms, or hips with their legs, in one skin round the bones of the bank, cut into jacket, trousers, gloves and boots that end in a real edge and do not fold at armpit and groin; black wedges for the folds, which move with the cloth.
 - **Four sheets for whatever has a body**: turnaround, large head, attitudes and hands. `beside` puts the clay under each of them, in the same views and attitudes, for one look before it moves.
 - `instead OLD NEW`: can the new model take the place of the old one in the game? Height, feet, names of bones and clips, how long each clip lasts, weight. `scan` says what a game's code asks for by name, and what seems poor in it.
 - **Skin**: one field of heights over the body gives both its light and its colour (`dense.muscles`, `Finish.skin`): warm in the hollows, blood at knees and knuckles.
