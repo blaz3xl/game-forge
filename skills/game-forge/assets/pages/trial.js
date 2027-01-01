@@ -31,10 +31,14 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), rad = THREE.M
 const askew = new THREE.Quaternion();
 let now = null, bones = null, playing = false;
 
+// A drawn game gives each tone two steps and no more, by its own light; lines and eyes stay as they are.
+const steps = new THREE.DataTexture(new Uint8Array([120, 120, 255, 255]), 4, 1, THREE.RedFormat); steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
+const drawn = (m) => (m.isMeshStandardMaterial ? new THREE.MeshToonMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, alphaTest: m.alphaTest, transparent: m.transparent, opacity: m.opacity, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, gradientMap: steps }) : m);
+
 async function put(piece) {
   note.textContent = told.say.loading;
   const hung = [], file = await loader.loadAsync(piece.file), root = new THREE.Group(); root.add(file.scene);
-  file.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+  file.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (told.cel) o.material = drawn(o.material); } });
   for (const w of piece.with ?? []) { // what it carries hangs from a bone, as hold.json says
     const thing = (await loader.loadAsync(w.file)).scene, h = w.hold, bone = file.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(h.hand));
     if (!bone) throw new Error('no bone ' + h.hand);

@@ -174,7 +174,7 @@ def trial(forge, key=''):
         pieces.append({'file': 'files/' + quote(p['file']), 'height': p.get('height'), 'clips': [{'name': c['name'], 'label': c.get('label') or c['name']} for c in p['clips']],
                        'looks': [{**{k: x[k] for k in ('of', 'clip', 'at', 'yaw', 'near') if k in x}, 'label': x.get('label') or say.get('look_' + x.get('of', ''), '')} for x in p.get('looks', ())],
                        'with': [{'file': 'files/' + quote(w['file']), 'hold': w['hold'] if isinstance(w['hold'], dict) else json.loads((forge.at / w['hold']).read_text(encoding='utf-8'))} for w in p.get('with', ())]})
-    data = {'pieces': pieces, 'light': told.get('light', {}), 'say': {k: say[k] for k in ('no3d', 'loading', 'drag')}, 'game': {'pitch': s.get('camera_pitch', 40), 'pixels': s.get('person_pixels', 150), 'person': s.get('person', 1.8)}}
+    data = {'pieces': pieces, 'cel': s.get('family') == 'cel', 'light': told.get('light', {}), 'say': {k: say[k] for k in ('no3d', 'loading', 'drag')}, 'game': {'pitch': s.get('camera_pitch', 40), 'pixels': s.get('person_pixels', 150), 'person': s.get('person', 1.8)}}
     buttons = lambda rows, attr, first=0: ''.join(f'<button type="button"{attr(k)} aria-pressed="{str(i == first).lower()}">{esc(v)}</button>' for i, (k, v) in enumerate(rows))
     lights = [(k, v.get('label') or say.get(k, k)) for k, v in {**{k: {} for k in ('day', 'dusk', 'night')}, **told.get('light', {})}.items()]
     desk = [f'<fieldset><legend>{esc(say["pieces"])}</legend><div class="set" data-group="pieces">{buttons([(i, p.get("name") or _name(forge.row(p["thing"]) or {"id": p["thing"]})) for i, p in enumerate(told["pieces"])], lambda k: "")}</div></fieldset>'] if len(pieces) > 1 else []
