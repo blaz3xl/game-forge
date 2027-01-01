@@ -439,7 +439,12 @@ class Real(Folder):
         self.assertTrue(browser.answers(row)); b = browser.connect(row, self.said.append)
         eyes = b.eyes; b.eyes = lambda *a, **k: self.saw.append(got := eyes(*a, **k)) or got
         try: return browser.Hand(b, service, self.said.append).paint('A jug,\nin four views', refs)
-        finally: b.close(); self.tabs = [t['url'] for t in json.load(urllib.request.urlopen(f"http://127.0.0.1:{row['port'][0]}/json/list")) if t['type'] == 'page']
+        finally:
+            b.close(); end = time.time() + 5          # a browser with much to do takes a tab off its list some moments after it was closed
+            while True:
+                with urllib.request.urlopen(f"http://127.0.0.1:{row['port'][0]}/json/list") as r: self.tabs = [t['url'] for t in json.load(r) if t['type'] == 'page']
+                if len(self.tabs) < 2 or time.time() > end: break
+                time.sleep(.1)
 
     def test_both_services_in_every_page(self):
         ref = self.at / 'ref.png'; ref.write_bytes(picture(768, 768))
