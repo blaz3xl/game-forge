@@ -456,6 +456,19 @@ class Packed(unittest.TestCase):
             floor, top = shape.box('floor', 2 * k, .1 * k, 2 * k, at=(0, -.05 * k, 0)), shape.box('top', .5 * k, .5 * k, .5 * k, at=(0, .25 * k, 0)); shape.shade([floor, top]); self.assertTrue(top.shade and min(min(c) for c in top.shade) < .8, k)
 
 
+class Tones(unittest.TestCase):
+    def test_three_tones_are_read_from_one_piece_of_the_sheet(self):
+        try: from PIL import Image
+        except ImportError: self.skipTest('no Pillow')
+        from forge import sheet
+        with tempfile.TemporaryDirectory() as d:
+            im = Image.new('RGB', (100, 100), '#ffffff')
+            for x in range(50):
+                for y in range(50): im.putpixel((x, y), (20, 10, 5) if x < 10 else (200, 160, 120) if x > 42 else (100, 70, 50))
+            im.save(f'{d}/s.png'); it, low, high = sheet.tones(f'{d}/s.png', (0, 0, 50, 50)); self.assertEqual(sheet.tones(f'{d}/s.png', (0, 0, .5, .5)), (it, low, high))
+        red = lambda c: int(c[1:3], 16); self.assertTrue(abs(red(it) - 100) < 4 and 20 < red(low) < 60 and 130 < red(high) < 200, (it, low, high))
+
+
 class Stone(unittest.TestCase):
     def volume(self, part): return sum(shape.dot(part.v[a], shape.cross(part.v[b], part.v[c])) for a, b, c in part.f) / 6
 

@@ -49,7 +49,7 @@ Seams of the net go where nobody looks (inside of sleeve and leg, under the flap
 
 ## 6. Paint out of the relief
 
-The sheet gives **three tones for each matter** (itself, its hollows, its edges, with the painter's light taken out); WHERE each one goes comes from the relief. `forge.finish`:
+The sheet gives **three tones for each matter** (itself, its hollows, its edges, with the painter's light taken out), and `$F tones SHEET.png sack=170,320,90,180` reads them from a piece of it that shows nothing else; WHERE each one goes comes from the relief. `forge.finish`:
 
 ```python
 from forge import finish
