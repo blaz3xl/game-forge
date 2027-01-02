@@ -8,6 +8,8 @@ Lo que hace que un juego parezca de aficionado casi nunca es un modelo malo. Son
 
 > **El plugin de arte oficial de [Bellum Online](https://www.bellumonline.com)**, un MMORPG de fantasía oscura que se juega en el navegador. Se hizo para crear ese juego, y cualquiera puede usarlo para el suyo. Dentro no va nada del arte del juego.
 
+**Hechos con él y gratis para tu juego:** [Modelos de Bellum](https://github.com/blaz3xl/bellum-models), las bestias de Bellum Online, pintadas, con huesos y movimientos (CC BY 4.0).
+
 ## Instalar
 
 En Claude Code:

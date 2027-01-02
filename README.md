@@ -8,6 +8,8 @@ Most of what makes a game look amateur is not one bad model. It is twenty good o
 
 > **The official art plugin of [Bellum Online](https://www.bellumonline.com)**, a dark fantasy MMORPG that is played in the browser. It was made to make that game, and everybody may use it for theirs. Nothing of the game's own art is inside.
 
+**Made with it, free for your game:** [Bellum Models](https://github.com/blaz3xl/bellum-models), the beasts of Bellum Online, painted, with bones and movements (CC BY 4.0).
+
 ## Install
 
 In Claude Code:
