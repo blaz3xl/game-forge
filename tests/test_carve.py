@@ -51,6 +51,53 @@ class Carved(unittest.TestCase):
         g = np.stack([(self.high(u * .2 + e * d) - self.high(u * .2 - e * d)) / (2 * e) for d in np.eye(3)], 1); g -= u * (g * u).sum(1, keepdims=True); got = -(n / (n * u).sum(1, keepdims=True) - u); like = (g * got).sum() / np.sqrt((g * g).sum() * (got * got).sum()); self.assertGreater(like, .7); self.assertGreater((g * got).sum() / (g * g).sum(), .5)
         d = sculpt.File(out).doc; mat = d['materials'][0]; self.assertIn('normalTexture', mat); self.assertIn('occlusionTexture', mat)
 
+    def painted(self, file, high):
+        """What painters would give back: each view in its own light, with the bumps high(places, number of the view)."""
+        net = sculpt._net(sculpt.File(file), {}); told = json.loads((self.at / 'sculpt' / 'views.json').read_text('utf-8')); e = 1e-4
+        for name, r in told['panels'].items():
+            im = np.asarray(Image.open(self.at / 'sculpt' / f'{name}.png'), np.float32).copy() / 255
+            for k, o in enumerate(r['views']):
+                who, n, _ = sculpt._see(net, o, *o['size']); A = np.stack(rays.eye(o['yaw'], o['pitch'])); y, x = np.nonzero(who >= 0); W = n[y, x] @ A; im[y + o['from'][1], x + o['from'][0]] = sculpt._even(dense.unit(W - self.slope(W * .2, W, high, k)) @ A.T)[:, None]
+            Image.fromarray((im * 255).astype(np.uint8)).save(sculpt.file_of(self.at, f'sculpt-{name}'))
+
+    @staticmethod
+    def slope(p, n, high, k=0, e=1e-4): g = np.stack([(high(p + e * d, k) - high(p - e * d, k)) / (2 * e) for d in np.eye(3)], 1); return g - n * (g * n).sum(1, keepdims=True)
+
+    def worn(self, out):
+        """The relief of a finished file as an engine reads it, at the middle of each triangle: (places, smooth directions, leaning), by nothing but what stands in the file."""
+        f = sculpt.File(out); p = f.parts[0]; d = f.doc; a = p['p']['attributes']; im = d['images'][d['textures'][d['materials'][p['p']['material']]['normalTexture']['index']]['source']]; b = d['bufferViews'][im['bufferView']]; pic = np.asarray(Image.open(io.BytesIO(bytes(f.bin[b['byteOffset']:b['byteOffset'] + b['byteLength']]))).convert('RGB'), np.float32) / 255
+        t, mid = p['f'], lambda x: x[p['f']].mean(1); tan = f.read(a['TANGENT']).astype(float); N, T = dense.unit(mid(p['n'])), dense.unit(mid(tan[:, :3])); uv = mid(p['uv']); S = pic.shape[0]; q = sculpt.over._read(pic, uv[:, 0] * S - .5, uv[:, 1] * S - .5) * 2 - 1
+        self.assertTrue((tan[t][..., 3] == tan[t][:, :1, 3]).all()); self.assertLess(np.abs(np.linalg.norm(tan[:, :3], axis=1) - 1).max(), 1e-3); m = T * q[:, :1] + np.cross(N, T) * tan[t[:, 0], 3:] * q[:, 1:2] + N * q[:, 2:]; return mid(p['v']), N, N - m / np.maximum((m * N).sum(1, keepdims=True), .05), p
+
+    def test_a_coat_that_two_painters_put_half_a_tuft_apart_is_not_lost(self):
+        coat = lambda p, k: .0005 * np.sin(p[:, 1] * 330 + np.pi * k); f = self.ball(); quiet(sculpt.views, self.at, f, told={'panels': {'coat': {'views': [-20, 20]}}}); self.painted(f, coat)
+        said = []; out = quiet(sculpt.carve, self.at, f, size=512, deep=.01, net=False, say=lambda *a, **k: said.append(a[0])); got = quiet(sculpt.read, self.at, sculpt.File(f), .01); c = sculpt.Cloth(sculpt.File(f).parts, 512); sculpt._part(got, .014)
+        both = (c.n @ rays.eye(-20)[2] > .75) & (c.n @ rays.eye(20)[2] > .75); much = lambda g: np.sqrt((g[both] ** 2).sum(1).mean()); known = much(self.slope(c.p, c.n, coat))
+        self.assertLess(much(sculpt._gather(c, got, 'lean', 5)[0]), .5 * known); self.assertGreater(much(sculpt._lean(c, got)[0]), .75 * known)
+        p, n, g, _ = self.worn(out); both = (n @ rays.eye(-20)[2] > .75) & (n @ rays.eye(20)[2] > .75); self.assertGreater(much(g), .6 * known)
+        line = [x for x in said if 'for 100 of the sculpt' in x]; self.assertEqual(len(line), 1); self.assertGreater(int(line[0].rsplit(' ', 1)[1]), 70)
+
+    def test_left_and_right_on_one_place_of_the_picture_stay_there(self):
+        v, f = self._ball(.2); left = dense.Piece('left', v, f[v[f].mean(1)[:, 0] > 0]); quiet(dense.unfold, [left], 256); both = dense.Piece('ball', np.r_[left.v, left.v * [-1, 1, 1]], np.r_[left.f[:, :3], left.f[:, :3][:, ::-1] + len(left.v)]); both.uv = np.r_[left.uv, left.uv[:, ::-1]]; f = quiet(dense.save, str(self.at / 'ball.glb'), [both]); before = sculpt.File(f).parts[0]
+        high = lambda p, k: self.high(p * [-1, 1, 1] if k else p); quiet(sculpt.views, self.at, f, told={'panels': {'side': {'views': [90], 'mirror': True}}}); self.painted(f, high); said = []; out = quiet(sculpt.carve, self.at, f, size=512, deep=.01, say=lambda *a, **k: said.append(a[0]))
+        self.assertEqual(sum('left and right' in x for x in said), 1); p, n, g, part = self.worn(out); self.assertEqual(len(part['f']), len(before['f'])); self.assertLess(np.abs(part['uv'][part['f']] - before['uv'][before['f']]).max(), 1e-4)
+        for side in (1, -1): on = n[:, 0] * side > .6; want = self.slope(p[on] * [side, 1, 1], n[on] * [side, 1, 1], high) * [side, 1, 1]; self.assertGreater((g[on] * want).sum() / np.sqrt((g[on] ** 2).sum() * (want ** 2).sum()), .7)
+
+    def test_a_stretched_place_in_the_picture_keeps_its_relief_both_ways(self):
+        # one way has 1.6 times the dots of the other; a reader that is not told the ways of the picture would flatten the relief by as much
+        high = lambda p, k: .0008 * (np.sin(p[:, 0] * 160) + np.sin(p[:, 1] * 160)); f = self.ball(); file = sculpt.File(f); p = file.parts[0]; file.split(p, np.c_[p['v'][:, 0] / .4 + .5, .5 - p['v'][:, 1] / 1.3][p['f']] * [1, 1] * [.5, 1] + np.where(p['v'][p['f']].mean(1)[:, 2] > 0, 0, .5)[:, None, None] * [1, 0]); file.save(f)
+        quiet(sculpt.views, self.at, f, told={'panels': {'ends': {'views': [0, 180]}}}); self.painted(f, high); out = quiet(sculpt.carve, self.at, f, size=512, deep=.01, net=False); p, n, g, part = self.worn(out); on = n[:, 2] > .8
+        way = np.load(self.at / 'sculpt' / 'bake' / 'way.npy')[::-1]; uv = part['uv'][part['f']].mean(1) * 512 - .5; m = sculpt.over._read(way.copy(), uv[:, 0], uv[:, 1]); meant = n - m / (m * n).sum(1, keepdims=True); like = lambda a: [(a[on, k] * meant[on, k]).sum() / (meant[on, k] ** 2).sum() for k in (0, 1)]
+        for k in like(g): self.assertAlmostEqual(k, 1, delta=.12)
+        self.assertGreater((g[on] * self.slope(p[on], n[on], high)).sum() / (self.slope(p[on], n[on], high) ** 2).sum(), .5)
+
+    def test_a_painter_with_other_tones_gives_the_same_relief(self):
+        # the light is read out of the broad tones of the same picture, so a screen's curve that bends both the broad and the fine ones is no loss
+        f = self.ball(); quiet(sculpt.views, self.at, f, told={'panels': {'front': {'views': [0]}}}); high = lambda p, k: self.high(p); self.painted(f, high); way = sculpt.file_of(self.at, 'sculpt-front'); c = sculpt.Cloth(sculpt.File(f).parts, 256); much = []
+        for curve in (1, 1 / 1.8, 1.8):
+            im = np.asarray(Image.open(way), np.float32) / 255; Image.fromarray((im ** curve * 255).astype(np.uint8)).save(way); g, seen = sculpt._gather(c, quiet(sculpt.read, self.at, sculpt.File(f), .01), 'lean', 5); self.painted(f, high); on = seen > .9; want = self.slope(c.p, c.n, high)[on]; much.append((g[on] * want).sum() / (want ** 2).sum())
+        for k in much[1:]: self.assertAlmostEqual(k / much[0], 1, delta=.25, msg=str(much))
+
     def test_a_net_without_a_place_in_a_picture_gets_one_and_colour_goes_on(self):
         f = self.ball(False); quiet(sculpt.views, self.at, f); self.sculpted(f); out = quiet(sculpt.carve, self.at, f, size=256); self.assertIsNotNone(sculpt.File(out).parts[0]['uv'])
         for n in json.loads((self.at / 'sculpt' / 'views.json').read_text('utf-8'))['panels']: im = np.asarray(Image.open(self.at / 'sculpt' / f'{n}.png')).copy(); on = im.max(-1) > 60; im[on] = (200, 60, 40); Image.fromarray(im).save(sculpt.file_of(self.at, f'paint-{n}'))

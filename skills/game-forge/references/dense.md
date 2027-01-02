@@ -93,8 +93,16 @@ $F paint keeper paint && $F carve keeper --paint      # the third showing: colou
 - **Look at the sculpt before it is carved**: the same outline, the same vein in the same place seen from each side, nothing of the front on the back. If not, have that one alone made again: `paint ID sculpt-PANEL`.
 - `sculpt/read-PANEL.jpg` has the sculpt, what the heights give back, and the heights. If the second is duller than the first, the light of the sculpt was uneven: order it again.
 - The broad part moves the net where its points are near enough; the fine part goes into the picture. Boxes, blades and walls are never bent by it. A body of 20,000 triangles carries its muscles in the net; one of 3,000, in the picture.
+- **What is fine comes from one view alone**, the one that looks at the place most straight; only what is broader than a hundredth of the thing is mixed. Two painted views never have the same hair in the same place, and mixed they put each other out.
+- The last lines of `carve` say how much fine detail is left for 100 of the sculpt, view by view, in the sculpt's own light. From 75 up is usual, and under 60 it warns. Low: another shape in the sculpt, too few dots (`--size`), or relief deeper than `--deep`. Ask who ate it before making it stronger.
+- A game's light is often softer than the sculpt's, and the same relief looks flatter in it. That is light and not loss: the strength of the material (`normalScale` in three.js, `scale` of `normalTexture` in the file) is the place for it, for all things alike.
+- Left and right may share one place of the picture: `carve` sees it, says so, carves one half and the other wears the same. Scars are then on both sides.
 - Something standing off (a ring, a strap) has to be a piece of the net: the sculpt draws only its shadow on what lies behind.
 - `sculpt/bake` is what `Finish` asks for, when the colour is to be made by matters (section 6) and not painted.
+
+### A beast with a coat
+
+What a person does not need. Shape first, for a wrong one comes back wrong and well made ([creatures.md](creatures.md#a-beast-on-four-legs)). Say the coat in millimetres and centimetres, place by place: where the tufts are long, where short, which way they lie. Long hair that stands off (mane, tail, fringe) is pieces of its own: name them in `but` of the panels, and say in `"stays"` that none is to be added. Head and legs get panels of their own, cut off by a straight plane: a ragged cut comes back as tufts. The unfolding runs smoothly along the body, or the coat is sheared where a leg begins. What no view sees (belly, inside of the thighs) stays smooth: give it a view, or a piece of the flank.
 
 ### Hands
 

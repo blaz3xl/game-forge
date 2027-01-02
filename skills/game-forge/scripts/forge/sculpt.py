@@ -11,7 +11,7 @@ thing.json, all of it optional:
 "sculpt": {"relief": {"the planks": "a groove 4 mm deep between them, long grain"},      piece by piece, what has thickness and how much; unsaid: by "matter", or as the sheet has it
            "stays": "ridge and eaves level", "gone": "stains, rust", "as": "body",       as: body hand garment weapon object building, when it is not what its kind in the plan says
            "deep": 9,                                                                    how far relief may go out or in, in mm
-           "panels": {"lid": {"views": [[0, 60]], "pieces": ["lid"]}}}                   besides views (front side back other, degrees, or [degrees, upwards]): pieces, box, upright, mirror as in over.py; bones, without: names of bones
+           "panels": {"lid": {"views": [[0, 60]], "pieces": ["lid"]}}}                   besides views (front side back other, degrees, or [degrees, upwards]): pieces, box, upright, mirror as in over.py; bones, without: names of bones; but: words in the names of pieces that are left out
 Flat styles (toon, cel, lowpoly, pixel) have no relief to sculpt. numpy is enough.
 """
 import copy
@@ -35,6 +35,7 @@ SIZES = ((1254, 1254), (1536, 1024), (1024, 1536))                          # th
 FLAT = ('toon', 'cel', 'lowpoly', 'pixel')
 TYPES, MANY = {5120: 'i1', 5121: 'u1', 5122: '<i2', 5123: '<u2', 5125: '<u4', 5126: '<f4'}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 unit = dense.unit
+LOST = .6                                                                   # tried on a man, an arm, a chest and a beast: what was seen to be poor lay under it, what was good from .65 up
 LOOSE = ['hair', 'lock', 'beard', 'brow', 'lash', 'eye', 'tooth', 'teeth', 'tongue']                    # of a body, what is not clay: it stays as it is
 
 
@@ -71,6 +72,7 @@ class File:
 
     def raw(self, i):
         a = self.doc['accessors'][i]; t, n = np.dtype(TYPES[a['componentType']]), MANY[a['type']]
+        if i in self.rows: return np.frombuffer(self.rows[i], t).reshape(a['count'], n).copy()
         if 'sparse' in a: raise SystemExit('sparse accessors are not read: export the file without them')
         if 'bufferView' not in a: return np.zeros((a['count'], n), t)
         b = self.doc['bufferViews'][a['bufferView']]; at, wide = b.get('byteOffset', 0) + a.get('byteOffset', 0), t.itemsize * n; go = b.get('byteStride') or wide
@@ -81,25 +83,39 @@ class File:
         return np.maximum(x / {5120: 127., 5121: 255., 5122: 32767., 5123: 65535.}[a['componentType']], -1) if a.get('normalized') else x
 
     def put(self, part, key, x, like=None):
-        """Gives a piece other values for one attribute. like: the accessor whose kind it keeps."""
+        """Gives a piece other values for one attribute. like: the accessor whose kind it keeps. A key that begins with a space (' POSITION') is not hung on the piece: whoever asks hangs it where it belongs."""
         x = np.asarray(x); x = x.reshape(len(x), -1); a = {k: v for k, v in self.doc['accessors'][like].items() if k in ('componentType', 'type', 'normalized')} if like is not None else {'componentType': 5126, 'type': {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[x.shape[1]]}
         x = x.astype(TYPES[a['componentType']]); a['count'] = len(x)
-        if key == 'POSITION': a['min'], a['max'] = x.min(0).tolist(), x.max(0).tolist()
+        if key.endswith('POSITION'): a['min'], a['max'] = x.min(0).tolist(), x.max(0).tolist()
         self.doc['accessors'].append(a); i = len(self.doc['accessors']) - 1; self.rows[i] = x.tobytes()
         if key == 'indices': part['p']['indices'] = i
-        elif key: part['p']['attributes'][key] = i
+        elif key and key[0] != ' ': part['p']['attributes'][key] = i
         return i
 
     def split(self, part, uv):
-        """Gives each corner of each triangle its place in the picture (v downwards): points that have two are made two, with everything they carry."""
-        f = part['f']; key = np.concatenate([f.reshape(-1, 1), np.rint(uv.reshape(-1, 2) * 65535)], 1).astype(np.int64); u, back = np.unique(key, axis=0, return_inverse=True); old = u[:, 0]; p = part['p']
-        for k, i in list(p['attributes'].items()):
-            if k != 'TEXCOORD_0': self.put(part, k, self.raw(i)[old], i)
+        """Gives each corner of each triangle its place in the picture (v downwards)."""
+        part['p']['attributes'].pop('TANGENT', None); part['uv'] = self._double(part, np.rint(uv * 65535)) / 65535.; self.put(part, 'TEXCOORD_0', part['uv'])
+
+    def _double(self, part, key):
+        """Points whose corners do not all have the same `key` (corner by corner) are made two, with everything they carry. Gives the key of each point."""
+        f = part['f']; u, back = np.unique(np.concatenate([f.reshape(-1, 1), key.reshape(f.size, -1)], 1).astype(np.int64), axis=0, return_inverse=True); old = u[:, 0]; p = part['p']
+        for k, i in list(p['attributes'].items()): self.put(part, k, self.raw(i)[old], i)
         for t in p.get('targets', ()):
-            for k, i in list(t.items()): t[k] = self.put(part, '', self.raw(i)[old], i)
-        part['f'] = back.reshape(-1, 3); part['uv'] = u[:, 1:] / 65535.; self.put(part, 'TEXCOORD_0', part['uv'])
-        for k in ('v', 'n', 'j', 'w'): part[k] = None if part[k] is None else part[k][old]
-        self.doc['accessors'].append({'componentType': 5125 if len(old) > 65535 else 5123, 'type': 'SCALAR'}); self.put(part, 'indices', part['f'].reshape(-1, 1), len(self.doc['accessors']) - 1)
+            for k, i in list(t.items()): t[k] = self.put(part, ' ' + k, self.raw(i)[old], i)
+        part['f'] = back.reshape(-1, 3)
+        for k in ('v', 'n', 'j', 'w', 'uv'): part[k] = None if part[k] is None else part[k][old]
+        self.doc['accessors'].append({'componentType': 5125 if len(old) > 65535 else 5123, 'type': 'SCALAR'}); self.put(part, 'indices', part['f'].reshape(-1, 1), len(self.doc['accessors']) - 1); return u[:, 1:]
+
+    def ways(self, part):
+        """
+        Which way the picture of a piece grows at each corner (u, then v upwards), and the same written in the file (TANGENT). A file that does not say it leaves it to each reader, and not all do as the standard asks: three.js
+        divides both ways by the longer one, and where the picture is stretched the relief comes out flatter one way.
+        """
+        q = dense.Piece(part['name'], part['v'], part['f']); q.uv = part['uv'][part['f']] * [1, -1] + [0, 1]; N = part['n'][part['f']]; T, B = dense._tangents(q, N); none = np.linalg.norm(T, axis=-1) < .5
+        if none.any(): n = N[none]; T[none] = unit(np.cross(n, np.where(np.abs(n[:, :1]) < .7, [[1., 0, 0]], [[0, 1., 0]]))); B[none] = np.cross(n, T[none])
+        hand = np.where((np.cross(N, T) * B).sum(-1) < 0, -1, 1); at = part['f'].ravel(); two = np.bincount(at, hand.ravel(), len(part['v'])) ** 2 != np.bincount(at, minlength=len(part['v'])) ** 2
+        if two[at].any(): self._double(part, hand); at = part['f'].ravel()
+        t = np.tile([1., 0, 0, 1], (len(part['v']), 1)); t[at, :3], t[at, 3] = unit(T.reshape(-1, 3) @ np.linalg.inv(part['m'])[:3, :3].T), hand.ravel(); part['tangent'] = np.c_[unit(t[:, :3] @ part['m'][:3, :3].T), t[:, 3]]; self.put(part, 'TANGENT', t); return T, B
 
     def place(self, part, v, n):
         """Its points and directions, told in the world, written as the file has them."""
@@ -231,16 +247,16 @@ def _net(file, how):
     """All that a panel shows as one net: points, directions, triangles."""
     V, N, T, n = [], [], [], 0
     for p in file.parts: V.append(p['v']); N.append(p['n']); T.append(p['f'][_shown(p, how)] + n); n += len(p['v'])
-    return np.concatenate(V), np.concatenate(N), np.concatenate(T)
+    return np.concatenate(V), np.concatenate(N), np.concatenate(T)          # the pieces in their order, and each one's triangles in theirs
 
 
 def _yaw(v): yaw, pitch = (*v, 0)[:2] if isinstance(v, (list, tuple)) else ({'front': 0, 'three': 35, 'side': 90, 'back': 180, 'other': -90}[v] if isinstance(v, str) else v, 0); return float(yaw), float(pitch)
 
 
-def _see(net, o, wide, high, fine=1):
-    """What one eye sees in its own part of the canvas: triangle (-1: nothing), direction towards right, up and the eye, depth in metres."""
+def _see(net, o, wide, high, fine=1, shares=False):
+    """What one eye sees in its own part of the canvas: triangle (-1: nothing), direction towards right, up and the eye, depth in metres; and with shares what each corner of the triangle counts for."""
     V, N, T = net; R = np.array(o['turn']); q, n = (V - o['mid']) @ R.T, N @ R.T; A = np.stack(rays.eye(o['yaw'], o['pitch'])); q, n = q @ A.T, n @ A.T; k = o['k'] * fine; x, y = (q[:, 0] - o['frame'][0]) * k + (o['at'][0] - o['from'][0]) * fine, (o['frame'][3] - q[:, 1]) * k + (o['at'][1] - o['from'][1]) * fine
-    who, s, deep = rays.front(np.stack([x, y], 1)[T] - .5, q[:, 2][T], wide * fine, high * fine); on = who >= 0; d = np.zeros((*who.shape, 3), F); d[..., 2] = 1; m = (n[T[who[on]]] * s[on][..., None]).sum(1); m[m[:, 2] < -.15] *= -1; d[on] = unit(m); return who, d, np.where(on, deep, 0).astype(F)
+    who, s, deep = rays.front(np.stack([x, y], 1)[T] - .5, q[:, 2][T], wide * fine, high * fine); on = who >= 0; d = np.zeros((*who.shape, 3), F); d[..., 2] = 1; m = (n[T[who[on]]] * s[on][..., None]).sum(1); m[m[:, 2] < -.15] *= -1; d[on] = unit(m); return (who, d, np.where(on, deep, 0).astype(F)) + ((s,) if shares else ())
 
 
 def _even(n):
@@ -368,7 +384,9 @@ def _asked(): g = rays.around(4000); g = g[g[:, 2] > -.1]; return np.linalg.lsts
 
 
 def lamp(seen):
-    """The light of one painted picture, read out of its broad tones and the smooth shape; what the shape does not tell is taken as it was ordered. seen: [(tones, where, directions)]. Gives the nine numbers of the light, and how bright it is beside the one asked for."""
+    """The light of one painted picture, read out of its broad tones and the smooth shape; what the shape does not tell is taken as it was ordered. seen: [(tones, where, directions)]. The tones stay as a screen has them: whatever curve
+    bends the fine ones has bent the broad ones too, and the light is read out of those (made linear on both sides, the slopes of four painted things came out within about a tenth of these). Gives the nine numbers of the light, and how bright it is beside the one asked for.
+    """
     asked = _asked(); A, y, far = [], [], []
     for pic, good, n in seen:                                    # all of it equally blurred: small relief says nothing of the light
         on = over._pool(good, 4); all_ = soft(over._pool(np.concatenate([_ball(n).astype(F), np.stack([pic, _even(n) - _ball(n) @ asked], -1).astype(F)], -1) * good[..., None], 4), 3) / np.maximum(soft(on, 3), 1e-3)[..., None]; k = (on > .9) & (over._pool(n[..., 2], 4) > .3); A.append(all_[k][:, :9].astype(float)); y.append(all_[k][:, 9].astype(float)); far.append(all_[k][:, 10].astype(float))
@@ -438,7 +456,7 @@ def read(at, file, limit, step_='sculpt', only=(), say=print):
             (a, b), (w, h) = o['from'], o['size']; cut = (slice(b, b + h), slice(a, a + w)); who, n, deep = _see(net, o, w, h); dx, dy, before, after = over.lies(mask[cut].astype(F), (who >= 0).astype(F)); dx, dy = (most * np.tanh(v / most) * (before < .995) for most, v in ((.015 * max(w, h), dx), (.015 * max(w, h), dy))); y, x = np.mgrid[:h, :w].astype(F); dot = 1 / o['k']; good = _solid(who, deep, dot)
             full = over.filled(im[cut], over._soft(mask[cut].astype(F), 1) > .98).astype(F) if step_ == 'paint' else grey[cut][..., None]; laid = over._read(full, x + dx, y + dy); got.append({'panel': name, 'o': o, 'r': r, 'who': who, 'n': n, 'deep': deep, 'dot': dot, 'good': good, 'pic': laid, 'trust': np.clip(soft(good, 5) * 2 - 1, 0, 1) * good, 'same': (before, after)})
         if step_ == 'sculpt':
-            c, much = lamp([(g['pic'][..., 0], g['good'], g['n']) for g in got]); show = np.zeros((H, 3 * W), F)
+            c, much = lamp([(g['pic'][..., 0], g['good'], g['n']) for g in got]); [g.update(lamp=c) for g in got]; show = np.zeros((H, 3 * W), F)
             for g in got:
                 (a, b), (w, h) = g['o']['from'], g['o']['size']; tall, G, back, g['off'] = heights(g['pic'][..., 0], g['good'] * (g['n'][..., 2] > .2), g['n'], g['dot'], c, limit, much); A = np.stack(rays.eye(g['o']['yaw'], g['o']['pitch'])); g['lean'] = (G @ (A @ np.array(g['o']['turn']))).astype(F); on = g['who'] >= 0
                 for k, z in enumerate((g['pic'][..., 0], back, tall / limit * .5 + .5)): show[b:b + h, k * W + a:k * W + a + w] = z * on
@@ -452,13 +470,36 @@ def read(at, file, limit, step_='sculpt', only=(), say=print):
 
 # ---------------------------------------------------------------- one height for the whole thing
 
+def _laid(p): return np.flatnonzero(~p['worn']) if p.get('worn') is not None else np.arange(len(p['f']))
+
+
+def _under(p, size): u = np.clip((p['uv'][p['f']].mean(1) * size).astype(int), 0, size - 1); return u[:, 1] * size + u[:, 0]          # the dot under the middle of each triangle
+
+
+def _halves(parts, side=1, size=512):
+    """
+    Left and right that share one place of the picture, as those of most beasts do. The triangles on the other side than `side` (1: its left is carved, -1: its right) that lie over their own reflection are told apart: they only wear
+    what is laid there. Gives their share of the whole.
+    """
+    for p in parts: p.pop('worn', None)
+    tall = float(np.max(np.max([p['v'].max(0) for p in parts], 0) - np.min([p['v'].min(0) for p in parts], 0))); P = np.full((size * size, 3), 9e9); mid = [p['v'][p['f']].mean(1) for p in parts]; much = all_ = 0.
+    for p, m in zip(parts, mid):
+        k = np.flatnonzero(m[:, 0] * side >= 0)
+        for t, x, y, s in rays.dots(p['uv'][p['f'][k]] * size - .5, size, size): at = y * size + x; P[at] = (p['v'][p['f'][k[t]]] * s[..., None]).sum(1)
+    for p, m in zip(parts, mid):
+        at = _under(p, size); a = p['v'][p['f']]; area = np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1); worn = (m[:, 0] * side < 0) & (np.linalg.norm(P[at] * [-1, 1, 1] - m, axis=1) < .02 * tall); much += area[worn].sum(); all_ += area.sum()
+        if worn.any(): p['worn'] = worn
+    return much / max(all_, 1e-12)
+
+
 class Cloth:
-    """The dots of the picture of a thing: which place of it each one is, and which dots are neighbours on the thing, across the cuts of the picture too."""
+    """The dots of the picture of a thing: which place of it each one is, and which dots are neighbours on the thing, across the cuts of the picture too. Triangles that a piece says it only wears ('worn') are left out."""
     def __init__(self, parts, size):
         S = self.size = size; self.parts, self.half = parts, None; self.part, self.tri, self.s = np.full(S * S, -1, np.int16), np.zeros(S * S, np.int64), np.zeros((S * S, 3), F); self.twice = 0
         for i, p in enumerate(parts):
-            for t, x, y, s in rays.dots(p['uv'][p['f']] * S - .5, S, S): at = y * S + x; new = self.part[at] < 0; self.twice += int((~new).sum()); at = at[new]; self.part[at], self.tri[at], self.s[at] = i, t[new], s[new]
-        self.at = np.flatnonzero(self.part >= 0); self.on = (self.part >= 0).reshape(S, S); self.p, self.n = self.mix('v'), unit(self.mix('n')); P = np.zeros((S, S, 3), F); P[self.on] = self.p; self.P = P; own = self.part.reshape(S, S); self.dot = math.sqrt(sum(np.linalg.norm(np.cross(p['v'][p['f'][:, 1]] - p['v'][p['f'][:, 0]], p['v'][p['f'][:, 2]] - p['v'][p['f'][:, 0]]), axis=1).sum() / 2 for p in parts) / max(len(self.at), 1)); self.side = []
+            own_ = _laid(p)
+            for t, x, y, s in rays.dots(p['uv'][p['f'][own_]] * S - .5, S, S): t = own_[t]; at = y * S + x; new = self.part[at] < 0; self.twice += int((~new).sum()); at = at[new]; self.part[at], self.tri[at], self.s[at] = i, t[new], s[new]
+        self.at = np.flatnonzero(self.part >= 0); self.on = (self.part >= 0).reshape(S, S); self.p, self.n = self.mix('v'), unit(self.mix('n')); P = np.zeros((S, S, 3), F); P[self.on] = self.p; self.P = P; own = self.part.reshape(S, S); self.dot = math.sqrt(sum(np.linalg.norm(np.cross(p['v'][p['f'][:, 1]] - p['v'][p['f'][:, 0]], p['v'][p['f'][:, 2]] - p['v'][p['f'][:, 0]]), axis=1).sum() / 2 for p in ({'v': p['v'], 'f': p['f'][_laid(p)]} for p in parts)) / max(len(self.at), 1)); self.side = []
         for ax in (0, 1):
             a, b = ((slice(None, -1), slice(None)), (slice(1, None), slice(None))) if ax == 0 else ((slice(None), slice(None, -1)), (slice(None), slice(1, None))); d = P[b] - P[a]; l = np.linalg.norm(d, axis=-1); self.side.append((a, b, d, (self.on[a] & self.on[b] & (own[a] == own[b]) & (l < 4 * self.dot)).astype(F) / np.maximum(l / self.dot, .3) ** 2))
         self.seams()
@@ -472,7 +513,8 @@ class Cloth:
         """Pairs of dots that lie side by side on the thing and far from each other in the picture."""
         S, one, two = self.size, [], []
         for i, p in enumerate(self.parts):
-            f = p['f']; same = np.unique(np.round(p['v'] * 1e5).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); c = np.concatenate([f[:, 2], f[:, 0], f[:, 1]]); flip = same[e[:, 0]] > same[e[:, 1]]; e[flip] = e[flip][:, ::-1]; key = same[e[:, 0]].astype(np.int64) * (same.max() + 1) + same[e[:, 1]]; o = np.argsort(key, kind='stable'); k = key[o]; m = np.flatnonzero(k[1:] == k[:-1]); a, b = o[m], o[m + 1]; u = p['uv'] * S - .5; cut = (np.abs(u[e[a]] - u[e[b]]).max((1, 2)) > .5); a, b = a[cut], b[cut]
+            f = p['f'][_laid(p)]; same = np.unique(np.round(p['v'] * 1e5).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); c = np.concatenate([f[:, 2], f[:, 0], f[:, 1]]); flip = same[e[:, 0]] > same[e[:, 1]]; e[flip] = e[flip][:, ::-1]; key = same[e[:, 0]].astype(np.int64) * (same.max() + 1) + same[e[:, 1]]; o = np.argsort(key, kind='stable'); k = key[o]; m = np.flatnonzero(k[1:] == k[:-1]); a, b = o[m], o[m + 1]; u = p['uv'] * S - .5; cut = (np.abs(u[e[a]] - u[e[b]]).max((1, 2)) > .5); a, b = a[cut], b[cut]
+            if not len(a): continue
             n1, n2 = (unit(np.cross(p['v'][f[x % len(f), 1]] - p['v'][f[x % len(f), 0]], p['v'][f[x % len(f), 2]] - p['v'][f[x % len(f), 0]])) for x in (a, b)); soft_ = (n1 * n2).sum(1) > .5; a, b = a[soft_], b[soft_]
             if not len(a): continue
             many = np.maximum(1, np.ceil(np.linalg.norm(u[e[a, 1]] - u[e[a, 0]], axis=1))).astype(int); who = np.repeat(np.arange(len(a)), many); t = ((np.arange(len(who)) - np.repeat(np.cumsum(many) - many, many) + .5) / many[who])[:, None]; dots = []
@@ -508,27 +550,51 @@ class Cloth:
 
 
 def _project(c, g, flip):
-    """Where the dots of the thing lie in one view, and how well they are seen there."""
+    """Where the dots of the thing lie in one view, how well they are seen there, and how straight."""
     o = g['o']; M = np.array([flip, 1., 1.]); R = np.array(o['turn']); A = np.stack(rays.eye(o['yaw'], o['pitch'])) @ R; q, face = (c.p * M - o['mid']) @ A.T, (c.n * M) @ A[2]; x, y = (q[:, 0] - o['frame'][0]) * o['k'] + o['at'][0] - o['from'][0] - .5, (o['frame'][3] - q[:, 1]) * o['k'] + o['at'][1] - o['from'][1] - .5; w, h = o['size']
     ok = (face > .15) & (x > 1) & (y > 1) & (x < w - 2) & (y < h - 2)
     if g['r'].get('mirror'): ok &= c.p[:, 0] * flip >= -.02
     ok &= g['r_shown'][c.part[c.at], c.tri[c.at]] if flip == 1 and not g['r'].get('mirror') else True
     ok &= g['r_shown'].any(1)[c.part[c.at]]                      # hair close to a skull is no skull
-    i = np.flatnonzero(ok); x, y = x[i], y[i]; j, k = np.clip(np.rint(y).astype(int), 0, h - 1), np.clip(np.rint(x).astype(int), 0, w - 1); near = (g['who'][j, k] >= 0) & (np.abs(g['deep'][j, k] - q[i, 2]) < g['dot'] * (2 + 2 / np.maximum(face[i], .2))); i, x, y = i[near], x[near], y[near]; return i, x, y, step(.15, .5, face[i]) * over._read(g['trust'][..., None], x, y)[:, 0], M
+    i = np.flatnonzero(ok); x, y = x[i], y[i]; j, k = np.clip(np.rint(y).astype(int), 0, h - 1), np.clip(np.rint(x).astype(int), 0, w - 1); near = (g['who'][j, k] >= 0) & (np.abs(g['deep'][j, k] - q[i, 2]) < g['dot'] * (2 + 2 / np.maximum(face[i], .2))); i, x, y = i[near], x[near], y[near]; return i, x, y, step(.15, .5, face[i]) * over._read(g['trust'][..., None], x, y)[:, 0], M, face[i]
 
 
-def _gather(c, got, key, sharp):
-    """What all the views say of each dot, each as much as it sees it straight. Gives (values, how well the best one saw it)."""
-    out, W, best = np.zeros((len(c.p), 3), np.float64), np.zeros(len(c.p)), np.zeros(len(c.p))
+def _eyes(c, got):
+    """Each view, and its reflection where left stands for right: (view, dots, right, down, how well seen, left or right, how straight)."""
     top = max(len(p['f']) for p in c.parts)
     for g in got:
         g['r_shown'] = np.zeros((len(c.parts), top), bool)
         for i, p in enumerate(c.parts): g['r_shown'][i, :len(p['f'])] = _shown(p, g['r'])
         for flip in ((1, -1) if g['r'].get('mirror') else (1,)):
-            i, x, y, t, M = _project(c, g, flip)
-            if not len(i): continue
-            k = t ** sharp + 1e-12; out[i] += over._read(g[key], x, y) * (M if key == 'lean' else 1) * k[:, None]; W[i] += k; best[i] = np.maximum(best[i], t)
+            i, *rest = _project(c, g, flip)
+            if len(i): yield (g, i, *rest)
+
+
+def _gather(c, got, key, sharp):
+    """What all the views say of each dot, each as much as it sees it straight. Gives (values, how well the best one saw it)."""
+    out, W, best = np.zeros((len(c.p), 3), np.float64), np.zeros(len(c.p)), np.zeros(len(c.p))
+    for g, i, x, y, t, M, _ in _eyes(c, got): k = t ** sharp + 1e-12; out[i] += over._read(g[key], x, y) * k[:, None]; W[i] += k; best[i] = np.maximum(best[i], t)
     return out / np.maximum(W, 1e-12)[:, None], best
+
+
+def _part(got, broad):
+    """What is broader than `broad` metres in the leaning of each view, apart from the rest; and how far inside its picture each dot lies, so that one picture hands over to the next softly and not at its cut."""
+    def one(g):
+        n = max(1, int(broad / g['dot'] / 8)); h, w = g['good'].shape; pad = lambda a: np.pad(a, [(0, -h % n), (0, -w % n)] + [(0, 0)] * (a.ndim - 2)); on = over._pool(pad(g['good']), n); r = broad / g['dot'] / n; near = soft(on, r)[..., None]
+        g['wide'] = over._wide(np.concatenate([soft(over._pool(pad(g['lean'] * g['good'][..., None]), n), r) / np.maximum(near, 1e-3), step(.5, 1, near)], -1), on.shape[0] * n, on.shape[1] * n)[:h, :w].astype(F)
+    with ThreadPoolExecutor(4) as pool: list(pool.map(one, got))
+
+
+def _lean(c, got):
+    """
+    How the relief leans at each dot, out of all the views. Painters do not put the same hair in the same place in two pictures, and two coats half a tuft apart put each other out when they are mixed: so only what is broad is an
+    understanding between all of them, and what is fine is told by the one that looks at the place most straight and from nearest. Gives (leaning, how well the best one saw it).
+    """
+    eyes = list(_eyes(c, got)); N = len(c.p); finest = min(g['dot'] for g in got); top, best, W, B = (np.zeros(N) for _ in range(4)); wide, fine = np.zeros((N, 3)), np.zeros((N, 3)); rank, low = [], []
+    for g, i, x, y, t, M, face in eyes: b = over._read(g['wide'], x, y); s = face * np.minimum(1, 2 * t) * (finest / g['dot']) ** .25 * (.6 + .4 * b[:, 3]); rank.append(s); low.append(b[:, :3]); top[i] = np.maximum(top[i], s); best[i] = np.maximum(best[i], t)
+    for (g, i, x, y, t, M, _), s, b in zip(eyes, rank, low):
+        k = t ** 5 + 1e-12; wide[i] += b * M * k[:, None]; W[i] += k; near = np.flatnonzero(s > top[i] - .12); i, k = i[near], np.exp((s[near] - top[i[near]]) * 45); fine[i] += (over._read(g['lean'], x[near], y[near]) - b[near]) * M * k[:, None]; B[i] += k
+    return wide / np.maximum(W, 1e-12)[:, None] + fine / np.maximum(B, 1e-12)[:, None], best
 
 
 def _step_of(c, h):
@@ -540,20 +606,59 @@ def _step_of(c, h):
     gx, gy = (np.where(m > 0, x / np.maximum(m, 1), 0)[c.on] for x, m in zip(g, n)); X, Y = (np.where(m[..., None] > 0, x / np.maximum(m, 1)[..., None], 0)[c.on] for x, m in zip(D, n)); a, b, e = (X * X).sum(1), (Y * Y).sum(1), (X * Y).sum(1); q = a * b - e * e; ok = q > 1e-3 * c.dot ** 4; q = np.where(ok, q, 1); return np.where(ok[:, None], X * ((b * gx - e * gy) / q)[:, None] + Y * ((a * gy - e * gx) / q)[:, None], 0)
 
 
-def _grouped(file, size, say):
-    """Pieces that share a picture. Who has no place in one yet, or lies there over somebody else, is laid flat anew, if no colours hang from it."""
-    d, sets = file.doc, {}
-    for p in file.parts: t = (d['materials'][p['p']['material']].get('pbrMetallicRoughness') or {}).get('baseColorTexture') if 'material' in p['p'] else None; sets.setdefault(t['index'] if t else None, []).append(p)
+def _grouped(file, size, say, got):
+    """Pieces that share a picture, of those that the views show. Who has no place in one yet, or lies there over somebody else, is laid flat anew, if no colours hang from it."""
+    d, sets = file.doc, {}; shown = [r for i, r in enumerate(x['r'] for x in got) if not any(r is y['r'] for y in got[:i])]
+    for p in file.parts:
+        if not any(_shown(p, r).any() for r in shown): continue
+        t = (d['materials'][p['p']['material']].get('pbrMetallicRoughness') or {}).get('baseColorTexture') if 'material' in p['p'] else None; sets.setdefault(t['index'] if t else None, []).append(p)
     out = []
     for tex, parts in sets.items():
-        good = all(p['uv'] is not None and p['uv'].min() > -1e-4 and p['uv'].max() < 1 + 1e-4 for p in parts); c = Cloth(parts, 256) if good else None
+        good = all(p['uv'] is not None and p['uv'].min() > -1e-4 and p['uv'].max() < 1 + 1e-4 for p in parts)
+        if good and (both := _halves(parts)) > .05: say(f'  {both * 200:.0f} % of ' + ', '.join(p['name'] for p in parts[:4]) + (' ...' if len(parts) > 4 else '') + ' has left and right on one place of the picture: one half is carved, and the other wears the same')
+        c = Cloth(parts, 256) if good else None
         if tex is None and (not good or c.twice > .25 * len(c.at)):
             flat_ = []
             for p in parts: _, first, back = np.unique(np.round(p['v'] * 1e6).astype(np.int64), axis=0, return_index=True, return_inverse=True); flat_.append(dense.Piece(p['name'], p['v'][first], back.ravel()[p['f']]))
-            dense.unfold(flat_, size); [file.split(p, q.uv * [1, -1] + [0, 1]) for p, q in zip(parts, flat_)]
+            [p.pop('worn', None) for p in parts]; dense.unfold(flat_, size); [file.split(p, q.uv * [1, -1] + [0, 1]) for p, q in zip(parts, flat_)]
         elif not good: say('  LOOK ' + ', '.join(p['name'] for p in parts) + ': no place of its own in a picture, left as it is'); continue
         out.append(parts)
     return out
+
+
+def _told(parts, got, key, sharp):
+    """The pieces that the painter's pictures tell something of, and those that only wear what one of them has. Where left and right share their place, the half that the pictures show better is the one that is laid."""
+    def ask():
+        c = Cloth(parts, 256); _, seen = _gather(c, got, key, sharp); own = c.part[c.at]; some, whose = [], []
+        for i, p in enumerate(parts): m = own == i; some.append(m.any() and (seen[m] > .1).mean() > .02); w = c.part[_under(p, 256)]; w = w[w >= 0]; n = np.bincount(w, minlength=len(parts)); whose.append(int(n.argmax()) if len(w) and n[i] < .1 * len(w) else i)
+        return [p for p, i in zip(parts, whose) if some[i]], seen.mean() if len(seen) else 0
+    out, seen = ask()
+    if any(p.get('worn') is not None for p in parts):
+        _halves(parts, -1); other, more = ask()
+        if more > 1.1 * seen: return other
+        _halves(parts)
+    return out
+
+
+def _strength(file, got, broad, pics):
+    """
+    How much the detail finer than `broad` metres stands out in the finished file, for 1 in the sculpt: each view drawn again with its own light, out of the pictures as they were written. pics: piece -> (leaning, openness). {panel: share}
+    """
+    parts = file.parts; first = np.cumsum([0] + [len(p['v']) for p in parts]); uv, tan = (np.concatenate([p[k] if p.get(k) is not None else np.zeros((len(p['v']), n)) for p in parts]) for k, n in (('uv', 2), ('tangent', 4)))
+
+    def one(g):
+        net = _net(file, g['r']); o = g['o']; who, n, _, s = _see(net, o, *o['size'], shares=True); on = (who >= 0) & (g['good'] > 0) & (n[..., 2] > .5); y, x = np.nonzero(on); t, s = net[2][who[on]], s[on][..., None]; A = np.stack(rays.eye(o['yaw'], o['pitch'])) @ np.array(o['turn']); u = (uv[t] * s).sum(1); tone = np.zeros(on.shape, F); piece = np.searchsorted(first, t[:, 0], 'right') - 1; has = np.zeros(len(t), bool)
+        for i in np.unique(piece):
+            if i not in pics: continue
+            m = piece == i; has[m] = True; lean, open_ = pics[i]; q = over._read(lean, u[m, 0] * lean.shape[1] - .5, u[m, 1] * lean.shape[0] - .5) * 2 - 1; T = unit((tan[t[m], :3] * s[m]).sum(1)); N = unit(n[y[m], x[m]] @ A); B = np.cross(N, T) * tan[t[m][:, 0], 3:]; tone[y[m], x[m]] = _tone(unit(T * q[:, :1] + B * q[:, 1:2] + N * q[:, 2:]) @ A.T, g['lamp'])[0] * over._read(open_, u[m, 0] * open_.shape[1] - .5, u[m, 1] * open_.shape[0] - .5)[:, 0]
+        on[y[~has], x[~has]] = False; on = (soft(on.astype(F), 2) > .99).astype(F); r = broad / g['dot']
+        if on.sum() < 400: return None
+        out = [(((a - (low := _within(a, on, r))) / np.maximum(low, .05))[on > 0] ** 2).sum() for a in (g['pic'][..., 0], tone)]; return g['panel'], out
+    sums = {}
+    with ThreadPoolExecutor(4) as pool:
+        for r in pool.map(one, got):
+            if r: a = sums.setdefault(r[0], [0., 0.]); a[0] += r[1][0]; a[1] += r[1][1]
+    return {k: math.sqrt(b / max(a, 1e-12)) for k, (a, b) in sums.items()}
 
 
 def carve(at, what=None, out=None, size=0, deep=0., only=(), net=True, say=print):
@@ -563,27 +668,31 @@ def carve(at, what=None, out=None, size=0, deep=0., only=(), net=True, say=print
     """
     begun = time.time(); at = Path(at); told = json.loads((at / 'sculpt' / 'views.json').read_text(encoding='utf-8')); what = what or told['file']; file = File(what); thing = json.loads((at / 'thing.json').read_text(encoding='utf-8')) if (at / 'thing.json').exists() else {}; out = Path(out or Path(what).with_name(Path(what).stem + '-carved.glb'))
     tall = float(np.max(np.max([p['v'].max(0) for p in file.parts], 0) - np.min([p['v'].min(0) for p in file.parts], 0))); limit = deep or (thing.get('sculpt') or {}).get('deep', 0) / 1000 or {'body': .009, 'hand': .005}.get(told['kind'], .011 * tall ** .75); size = size or _size(told)
-    got = read(at, file, limit, only=only, say=say); groups = _grouped(file, size, say)
+    got = read(at, file, limit, only=only, say=say); groups = _grouped(file, size, say, got); pics = {}
     for n_, parts in enumerate(groups):
-        c = Cloth(parts, 256); _, seen = _gather(c, got, 'lean', 5); parts = [p for i, p in enumerate(parts) if (m := c.part[c.at] == i).any() and (seen[m] > .1).mean() > .02]; h = None
+        parts, h = _told(parts, got, 'lean', 5), None
         if not parts: continue                                   # nobody sculpted it: it keeps what it has
-        file.own(parts)
+        file.own(parts); c = Cloth(parts, 256)
         full, finest = size, min(g['dot'] for g in got)
         while full > 512 and c.dot * 256 / full < .6 * finest: full //= 2          # no finer than what was painted
+        broad = max(.01 * tall, 10 * max(c.dot * 256 / full, finest)); _part(got, broad)           # what is finer than this is told by one view alone: a hundredth of the thing, and never less than ten dots
         for S in (full // 4, full // 2, full):                   # a small picture first: what is broad is settled there for little
-            c, before = Cloth(parts, S), h is not None and c; c.half = before or None; G, seen = _gather(c, got, 'lean', 5); G = G - c.n * (G * c.n).sum(1, keepdims=True); G = G / (1 + (np.linalg.norm(G, axis=1, keepdims=True) / 1.1) ** 4) ** .25; sure = step(.05, .3, seen); L, K = c.spread(G * sure[:, None]), c.spread(np.maximum(sure, .03)); go = [((L[a] + L[b]) / 2 * d).sum(-1) for a, b, d, _ in c.side]; f = L.reshape(-1, 3)
+            c, before = Cloth(parts, S), h is not None and c; c.half = before or None; G, seen = _lean(c, got); G = G - c.n * (G * c.n).sum(1, keepdims=True); G = G / (1 + (np.linalg.norm(G, axis=1, keepdims=True) / 1.1) ** 4) ** .25; sure = step(.05, .3, seen); L, K = c.spread(G * sure[:, None]), c.spread(np.maximum(sure, .03)); go = [((L[a] + L[b]) / 2 * d).sum(-1) for a, b, d, _ in c.side]; f = L.reshape(-1, 3)
             h = np.zeros((S, S), F) if h is None else over._wide(h, S, S) * c.on; h = c.solve((go, ((f[c.a] + f[c.b]) / 2 * c.d).sum(1)), (np.where(c.on, (c.dot / (14 * limit)) ** 2, 1.).astype(F), 0), h, 80 if S < full else 50, K)
         h = (limit * np.tanh(h / limit)).astype(F) * c.on; G = _step_of(c, h) * np.maximum(sure, 0)[:, None]; G = G / (1 + (np.linalg.norm(G, axis=1, keepdims=True) / 1.3) ** 4) ** .25; way = unit(c.n - G)
         hollow = np.clip((c.soften(h, .4 * limit) - h) / (.12 * limit), 0, 1) * .45 + np.clip((c.soften(h, 1.4 * limit) - h) / (.35 * limit), 0, 1) * .5
         if net: _push(file, parts, c, c.soften(h, 1.1 * limit), limit)
         c.n = unit(c.mix('n')); lean = np.zeros((len(c.p), 3), F); who = c.part[c.at]
         for i, p in enumerate(parts):
-            q = dense.Piece(p['name'], p['v'], p['f']); q.uv = p['uv'][p['f']] * [1, -1] + [0, 1]; corner = p['n'][p['f']]; T, B = dense._tangents(q, corner); m = who == i; t, s = c.tri[c.at[m]], c.s[c.at[m]][..., None]; lean[m] = dense._told(way[m], unit((T[t] * s).sum(1)), unit((B[t] * s).sum(1)), unit((corner[t] * s).sum(1)))
+            corner = p['n'][p['f']]; T, B = file.ways(p); m = who == i; t, s = c.tri[c.at[m]], c.s[c.at[m]][..., None]; lean[m] = dense._told(way[m], unit((T[t] * s).sum(1)), unit((B[t] * s).sum(1)), unit((corner[t] * s).sum(1)))
         fill = lambda x, ground: _fill(np.where(c.on[..., None] if x.ndim == 3 else c.on, x, ground).astype(F), c.on); shade = 1 - .55 * hollow; normal = fill(c.spread(lean * .5 + .5), np.array([.5, .5, 1], F)); worn = np.repeat(fill(shade * c.on, 1.)[..., None], 3, -1)
-        a, b = file.picture('relief', _png(normal, 'JPEG', quality=91, subsampling=0), 'image/jpeg'), file.picture('hollows', _png(np.asarray(Image.fromarray((worn * 255).astype(np.uint8)).resize((full // 2, full // 2), Image.BOX)) / 255, 'JPEG', quality=86), 'image/jpeg')
-        for p in parts: file.material(p, normal=a, worn=b)
-        _bake(at / 'sculpt' / ('bake' if not n_ else f'bake-{n_ + 1}'), c, way, lean, shade[c.on], [p['name'] for p in parts]); say(f'  one height of {len(got)} views on {len(c.at)} dots of {c.dot * 1000:.2f} mm: from {h[c.on].min() * 1000:.1f} to {h[c.on].max() * 1000:.1f} mm, {(seen > .3).mean() * 100:.0f} % of it seen', flush=True)
-    file.save(out); told['carved'] = str(out); (at / 'sculpt' / 'views.json').write_text(json.dumps(told, indent=1) + '\n', encoding='utf-8'); say(f"  {out}: {sum(len(p['f']) for p in file.parts)} triangles, {out.stat().st_size // 1024} KB, {time.time() - begun:.0f} s"); return out
+        two = [_png(normal, 'JPEG', quality=91, subsampling=0), _png(np.asarray(Image.fromarray((worn * 255).astype(np.uint8)).resize((full // 2, full // 2), Image.BOX)) / 255, 'JPEG', quality=86)]; a, b = (file.picture(k, x, 'image/jpeg') for k, x in zip(('relief', 'hollows'), two)); two = [np.asarray(Image.open(io.BytesIO(x)).convert('RGB'), F) / 255 for x in two]
+        for p in parts: file.material(p, normal=a, worn=b); pics[next(i for i, q in enumerate(file.parts) if q is p)] = two
+        _bake(at / 'sculpt' / ('bake' if not n_ else f'bake-{n_ + 1}'), c, way, lean, shade[c.on], [p['name'] for p in parts]); say(f'  one height of {len(got)} views on {len(c.at)} dots of {c.dot * 1000:.2f} mm: from {h[c.on].min() * 1000:.1f} to {h[c.on].max() * 1000:.1f} mm, {(seen > .3).mean() * 100:.0f} % of it seen; finer than {broad * 1000:.0f} mm, each place by one view', flush=True)
+    file.save(out); told['carved'] = str(out); (at / 'sculpt' / 'views.json').write_text(json.dumps(told, indent=1) + '\n', encoding='utf-8'); alike = _strength(file, got, .01 * tall, pics)
+    if alike: say('  fine detail of the model for 100 of the sculpt, in the same light: ' + ', '.join(f'{k} {v * 100:.0f}' for k, v in alike.items()), flush=True)
+    if lost := [k for k, v in alike.items() if v < LOST]: say('  LOOK at ' + ', '.join(lost) + ': much of the fine detail was lost on the way. Is the sculpt of another shape, is its place in the picture small (--size), or is it deeper than --deep lets it be?')
+    say(f"  {out}: {sum(len(p['f']) for p in file.parts)} triangles, {out.stat().st_size // 1024} KB, {time.time() - begun:.0f} s"); return out
 
 
 def _size(told):
@@ -621,8 +730,8 @@ def _bake(to, c, way, lean, shade, names):
 def colour(at, what=None, out=None, size=0, rough=.8, only=(), say=print):
     """The third showing: the painted pictures of the same panels laid on the carved model, by the same eyes. Colours near the hollows are already in the painting. Gives the path."""
     at = Path(at); told = json.loads((at / 'sculpt' / 'views.json').read_text(encoding='utf-8')); what = what or told.get('carved') or told['file']; file = File(what); got = read(at, file, .01, 'paint', only, say); out = Path(out or what); size = size or _size(told)
-    for parts in _grouped(file, size, say):
-        c = Cloth(parts, 256); _, seen = _gather(c, got, 'pic', 6); parts = [p for i, p in enumerate(parts) if (m := c.part[c.at] == i).any() and (seen[m] > .1).mean() > .02]
+    for parts in _grouped(file, size, say, got):
+        parts = _told(parts, got, 'pic', 6)
         if not parts: continue
         file.own(parts); c = Cloth(parts, size); tone, seen = _gather(c, got, 'pic', 6); tone = over.beside(c.p, c.part[c.at].astype(int), tone.astype(F), step(.03, .2, seen)); im = _fill(np.where(c.on[..., None], c.spread(tone), .5).astype(F), c.on); a = file.picture('colour', _png(im, 'JPEG', quality=90, subsampling=0), 'image/jpeg'); [file.material(p, colour=a) for p in parts]; say(f'  painted: {(seen > .2).mean() * 100:.0f} % of it, the rest takes the tone of what lies beside it')
     file.save(out); say(f'  {out}: {out.stat().st_size // 1024} KB'); return out
