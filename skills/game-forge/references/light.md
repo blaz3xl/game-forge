@@ -47,4 +47,5 @@ A lantern, a torch, a staff. It is the cheapest drama there is, and it goes wron
 - **Nothing hides the hero**: a crown or a roof between the camera and the hero opens by a screen of dots round them. No more draws, nothing see-through. In three.js: `opens` in `assets/three/put.js`.
 - **Noise without a sine** in clouds, mist and smoke. `fract(sin(dot(p, ...)) * 43758.5)` is rounded by the card otherwise in each square, their borders do not meet, and the clouds are torn paper with straight edges. `vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z);` costs the same.
 - **The sun of a game asks for darker paint than a studio**, about a quarter for a beast. Look at it from its side in the sun of the morning, in a real fight: from the front at noon a beige one looked right.
+- **Brown hair turns red in the sun of the game**: the painter's brown already has light in it. Six tenths of its brightness and two thirds of its strength set it right. Judge hair of any colour from behind, with the sun on it and without.
 - **Say what was not tried**: another card, a phone, a crowd.

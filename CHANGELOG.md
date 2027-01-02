@@ -18,7 +18,7 @@
 - Who paints by hand no longer reads the part about the browser: it is a guide of its own.
 - The tests, and helpers who work side by side, take two cores each, and not all that there are.
 
-In the guides, where each thing is needed: a family of creatures out of one body with numbers, and what flies, is worn or lies dead ([creatures.md](skills/game-forge/references/creatures.md)); many people out of one head and a few garments, and a wardrobe carried from one body to another ([modelling.md](skills/game-forge/references/modelling.md#many-people-out-of-few-pieces)); places dressed with composed scenes and looked at from the height of the eyes ([maps.md](skills/game-forge/references/maps.md#6-dress-it)); loose hairs, and why hair shines white; what is carried with both hands, the feet of who stands still, and when a clip may be called recorded ([animation.md](skills/game-forge/references/animation.md)).
+In the guides, where each thing is needed: a family of creatures out of one body with numbers, and what flies, is worn or lies dead ([creatures.md](skills/game-forge/references/creatures.md)); many people out of one head and a few garments, and a wardrobe carried from one body to another ([modelling.md](skills/game-forge/references/modelling.md#many-people-out-of-few-pieces)); places dressed with composed scenes and looked at from the height of the eyes ([maps.md](skills/game-forge/references/maps.md#6-dress-it)); loose hairs, why hair shines white and why brown turns red in the sun; words that mislead a painter; teeth on the shade of crowns and roofs; what is carried with both hands, the feet of who stands still, and when a clip may be called recorded ([animation.md](skills/game-forge/references/animation.md)).
 
 ## 1.4.0 - 2027-01-02
 
