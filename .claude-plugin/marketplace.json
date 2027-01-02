@@ -1,14 +1,14 @@
 {
   "name": "game-forge",
-  "description": "The 3D skill for Claude Code that makes a whole game's art in one style.",
+  "description": "The 2D and 3D skill for Claude Code that makes a whole game's art in one style.",
   "owner": {"name": "blaz3xl", "url": "https://github.com/blaz3xl"},
   "plugins": [
     {
       "name": "game-forge",
       "source": "./",
-      "description": "3D skill for Claude Code: design sheets, models, bones, movements, effects and sounds for a whole game, in one style.",
+      "description": "2D and 3D skill for Claude Code: design sheets, models, sprites, bones, movements, effects and sounds for a whole game, in one style.",
       "category": "design",
-      "tags": ["3d", "game", "animation"]
+      "tags": ["3d", "2d", "game", "animation"]
     }
   ]
 }

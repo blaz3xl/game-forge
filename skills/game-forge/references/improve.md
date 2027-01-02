@@ -48,7 +48,7 @@ const world = NEW && living(scene); if (world) { world.lawn({ half: 30, paths: P
 
 **Does their code move the old one's limbs by name** (`arm.rotation.x = ...`, `getObjectByName('legL')`)? Look before putting the new one in: it has bones and clips instead, and that line stops the game. Leave it for the old one only (`if (!NEW)`). Anything new that stands in the way (a fence, a tree) needs its collision too, or one walks through it: say which have none. And play one minute with the game's own camera: a crown, a roof or a hill larger than the old one comes between it and the hero. Smaller, further from the paths, or let it fade while it is in the way.
 
-**What repeats is never `clone()`d: `scatter`** draws all of a kind at once, line included, each with its turn, size and tint. A thing with bones that repeats: `SkeletonUtils.clone`.
+**What repeats is never `clone()`d: `scatter`** draws all of a kind at once, line included, each with its turn, size and tint. A thing with bones that repeats: `SkeletonUtils.clone`. Never `skeleton.pose()` on a file whose points are kept in whole numbers: it takes the bones out of their place. Keep the rest of each bone when it is loaded, and go back to that.
 
 **What the game's states take**, from the bank of the skill: standing `Idle`, walking `Walk`, running `Jog` (or `Run`, faster), and a jump in three pieces: `Jump_Start` when the feet push, `Jump_Air` for as long as it is in the air, `Jump_Land` when it touches. A short hop: `Jump_Air` alone.
 
@@ -70,9 +70,25 @@ If the game has no `GLTFLoader`: copy `vendor/three/examples/jsm/loaders/GLTFLoa
 | **grass that parts** where one goes, dust at the heels | tone and height of the grass | `living(scene)`: `lawn()`, and `step(dt, me.position)` each frame | 5 draws, 7,000 |
 | **no two houses alike** | another roof and wall for each | `tint` of `scatter`, or a second roof | |
 
-All of it together: under 150,000 triangles and 25 draws. Sizes beside the person: a door of 1.9 m, a tree of 4, a fence at the hip. **A world that answers is noticed before a better face.** The same game, given once to somebody without this skill, came back with grass that parts, dust, smoke and a letter that flies into its box, and it was liked more than ours, which had a better heroine on an empty lawn. So the corner is not finished until something in it moves by itself and something in it answers the hero. And **look at the heroine at the size the game shows her**: where she is a hand's breadth high, her face has to be read from there (larger eyes, a larger head if the style allows it, a little nearer the camera), not only on her sheet.
+All of it together should stay under 150,000 triangles and 25 draws: **count them** (`renderer.info.render`), for a first go has come to twice that; then fewer faces for whoever stands far (`build ID --faces 9000`) and a smaller lawn. Blades that look like knives are too tall and too light for the camera: `lawn({ tall: .15, colors: [...] })`, with three greens close to the ground's. Two or three houses, each with its own roof, wall and chimney, and not one repeated. Sizes beside the person: a door of 1.9 m, a tree of 4, a fence at the hip. **A world that answers is noticed before a better face.** The same game, given once to somebody without this skill, came back with grass that parts, dust, smoke and a letter that flies into its box, and it was liked more than ours, which had a better heroine on an empty lawn. So the corner is not finished until something in it moves by itself and something in it answers the hero. And **look at the heroine at the size the game shows her**: where she is a hand's breadth high, her face has to be read from there (larger eyes, a larger head if the style allows it, a little nearer the camera), not only on her sheet.
 
 Nothing in rows: leave the turn and the size of each to `scatter`. Then the same by evening, if the game has one.
+
+## If the game is in 2D
+
+Same road, same one sample, same way back; what changes is what is replaced. Read [flat2d.md](flat2d.md) for the commands.
+
+1. **Write down what the code expects of the old pictures, before anything new**: file, size of the cell, how many frames of each movement and in which order, frames a second, where the feet stand in the cell, which way it looks, whether the left is the right turned round, and whether pixels are smoothed. Look in the code that loads them (`spritesheet`, `frameWidth`, `atlas`, `slice`, `.import`, `.meta`), not only at the picture.
+2. **See it in movement**: take a capture of the game with the hero in the middle of a screen, and lay all the frames of its run in one row. What spoils a 2D game, in the order in which it is usually worth mending:
+   1. things of different scale or line on one screen: pixels of two sizes, a thick line beside a thin one. One number of dots for a metre and one line for everything;
+   2. the hero does not part from the background: the background paler, bluer and softer the farther it is, the hero with the darkest dark and the lightest light;
+   3. one flat background: planes at different speeds (`layers`), made from ONE accepted picture of the whole screen;
+   4. movements of few frames or that slide: frames over a real movement (`sprites`, then `draw` in a drawn style), moved at the `groundSpeed` of their json;
+   5. nothing answers: dust at the heels, a flash and a stop of some hundredths on a blow, grass and cloth that move, a shadow under the feet;
+   6. then the rest of the people, the things and the letters of the screens.
+3. **Its style decides how it is made.** Drawn, painted or cartoon: `sprites` and then `draw`. Pixel art, and only then: `sprites --pixel HEIGHT,COLOURS` with the height and the number of colours of its own hero; never turn a drawn game into pixels, nor the other way round, without their yes.
+4. **The sample**: the hero standing, running and jumping, over one screen of background, in the game itself, before and after. No sheet skips the three showings: picture of the whole screen and sheets, model in grey moving (`sprites --clay`), drawn.
+5. **Putting it in**: if the game reads the json that `sprites` writes (Phaser and PixiJS atlases), change only the loading. If it cuts an even grid by hand, every cell of a sheet is the same size: give it the new width, height, frames and the spot of the feet, in ONE place of the code. Collision boxes, speed of the hero and the moment of each blow stay as they were. For Godot and Unity the sheets are cut as any other, by their even cells; that has not been tried here.
 
 ## 4. Replace in place
 

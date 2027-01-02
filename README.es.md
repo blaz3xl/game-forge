@@ -1,6 +1,6 @@
-# Game Forge, una skill 3D para Claude Code
+# Game Forge, una skill 2D y 3D para Claude Code
 
-**Cuenta tu juego. Mira cada paso y di que sí. Ten su arte: láminas de diseño, modelos 3D, huesos, movimientos, efectos y sonidos, todo en un mismo estilo.**
+**Cuenta tu juego. Mira cada paso y di que sí. Ten su arte: láminas de diseño, modelos 3D o sprites 2D, huesos, movimientos, efectos y sonidos, todo en un mismo estilo.**
 
 Lo que hace que un juego parezca de aficionado casi nunca es un modelo malo. Son veinte buenos que no pegan entre sí. Game Forge escribe primero el estilo, saca de él cada encargo, juzga con él cada pieza y se acuerda de lo que rechazaste.
 
@@ -26,6 +26,8 @@ Después, en la carpeta de tu juego (o en una vacía):
 ```
 
 **Si el juego ya existe**: `/game-forge:improve`, o dile *«quiero que mejores mi juego con su estilo artístico, los personajes y el mundo»*. Lo mira, te cuenta qué se queda y qué cambiaría primero, y te enseña un personaje y un rincón de tu mundo, antes y después, sin tocar nada más. Los nombres de tus archivos, los huesos, los movimientos y las colisiones se quedan, y siempre se puede volver atrás.
+
+**¿Tu juego es 2D?** Sirven las mismas palabras. Sus personajes salen en hojas de fotogramas dibujados sobre movimientos reales, y los fondos en planos que se mueven cada uno a su velocidad; en pixel art solo si tu juego es pixel art. Te escribe los atlas de Phaser y PixiJS (cargarlos ahí aún no se ha probado); en un canvas normal sí.
 
 Una sola cosa, rápido: `/game-forge:make un martillo de guerra con un cuervo`. Sus imágenes, su modelo, su movimiento, y lo giras en 3D y dices qué no te gusta.
 

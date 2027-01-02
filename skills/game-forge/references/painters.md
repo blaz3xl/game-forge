@@ -9,6 +9,8 @@
 | 3 | `browser` | the user has Chrome, Brave or Edge, and **says yes** | their own plan of ChatGPT or Gemini; the terms of both speak against it | `$F browser`, `$F paint ID SHEET`: below |
 | 4 | `hand` | always | nothing | `$F orders` opens a page with every order and a button to copy it; the pictures go to `forge/inbox`, then `$F take` |
 
+Whoever paints by hand, or has Codex ready, does not need the part about the browser: skip it.
+
 Do not ask about a way that is not needed: if the first is ready, use it and say so in one line.
 
 ## Codex

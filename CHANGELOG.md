@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.2.0 - not out yet
+## 1.2.0 - 2027-01-02
+
+**Games in 2D too, also those that exist already.** `/game-forge:improve` in the folder of a 2D game: what its code expects of each picture is written down first, and the hero and one screen are shown before and after, in the game itself, before anything else is touched ([improve.md](skills/game-forge/references/improve.md#if-the-game-is-in-2d)).
 
 New:
 - **Sculpted relief**, the ordinary way for realistic, painted and dark styles: `views` draws the smooth grey model, the painter gives it back as a master sculptor's clay, `carve` measures the height out of it and lays it on the model. Few triangles, and the light finds every vein, nail and crack. numpy alone, about half a minute a picture; `carve --surface` for matter that is repeated ([dense.md](skills/game-forge/references/dense.md)).
@@ -15,7 +17,7 @@ New:
 - Light: fires that light what is round them, people who keep their colour at night, crowns that open before the hero, and noise whose squares meet, also in the effects that come with it ([light.md](skills/game-forge/references/light.md#rules)).
 - Neighbours who do not have the hero's face nor clothes of today ([sheets.md](skills/game-forge/references/sheets.md#what-comes-back)), and a wardrobe that exists put on a new body ([modelling.md](skills/game-forge/references/modelling.md#5-cloth-and-what-hangs)).
 - Houses: what makes one look old and not new, and how one becomes a street ([maps.md](skills/game-forge/references/maps.md)).
-- **Games in 2D and 2.5D** ([flat2d.md](skills/game-forge/references/flat2d.md)): the same road and the same three showings; only the last step is another. `sprites` takes the frames from the model in movement, `draw` has them drawn over it in the drawn styles, `layers` makes a background of several planes from an accepted picture.
+- **Frames and planes for 2D and 2.5D** ([flat2d.md](skills/game-forge/references/flat2d.md)): the same road and the same three showings; only the last step is another. `sprites` takes the frames from the model in movement, `draw` has them drawn over it in the drawn styles, `layers` makes a background of several planes from an accepted picture.
 
 ## 1.1.3 - 2027-01-02
 

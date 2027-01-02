@@ -93,6 +93,9 @@ $F paint keeper paint && $F carve keeper --paint      # the third showing: colou
 
 - **Outline first.** The sculpt adds up to some millimetres; it mends no wrong shoulder. Breadths and lengths come from the sheet, before.
 - **Say what is thick and how much**, piece by piece, in `"sculpt": {"relief": {...}}` of thing.json ([sheets.md](sheets.md#sculpt)). Long exact orders gave better clay than short ones.
+- **A piece that ends in a cut** (an arm without its hand, a neck without its head) is closed with a flat face first, and the order says that it is a cut: an open tube comes back sculpted as something hollow.
+- **The usual views do not see the top of the shoulders, the nape nor the crown from behind**, and those stay smooth as rubber: two views more, from above and from behind.
+- **What is sculpted in a second go takes what is sculpted already for its reference**, and not the sheet: so the folds go on from one to the other.
 - **Look at the sculpt before it is carved**: the same outline, the same vein in the same place seen from each side, nothing of the front on the back. If not, have that one alone made again: `paint ID sculpt-PANEL`.
 - `sculpt/read-PANEL.jpg` has the sculpt, what the heights give back, and the heights. If the second is duller than the first, the light of the sculpt was uneven: order it again.
 - The broad part moves the net where its points are near enough; the fine part goes into the picture. Boxes, blades and walls are never bent by it. A body of 20,000 triangles carries its muscles in the net; one of 3,000, in the picture.

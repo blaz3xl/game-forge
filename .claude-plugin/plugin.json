@@ -1,11 +1,11 @@
 {
   "name": "game-forge",
   "displayName": "Game Forge",
-  "version": "1.1.3",
-  "description": "3D skill for Claude Code: a whole game's art in one style. It looks at your project, has design sheets painted, models them in 3D, puts real bones and movements on them, and shows you every step before it goes on. Made for Bellum Online (www.bellumonline.com).",
+  "version": "1.2.0",
+  "description": "2D and 3D skill for Claude Code: a whole game's art in one style. It looks at your project, has design sheets painted, models them in 3D, puts real bones and movements on them, and shows you every step before it goes on. Made for Bellum Online (www.bellumonline.com).",
   "author": {"name": "blaz3xl", "url": "https://github.com/blaz3xl"},
   "homepage": "https://www.bellumonline.com",
   "repository": "https://github.com/blaz3xl/game-forge",
   "license": "Apache-2.0",
-  "keywords": ["3d", "game-art", "game-development", "glb", "three.js", "rigging", "animation", "character", "vfx", "design-sheet"]
+  "keywords": ["3d", "2d", "sprites", "pixel-art", "game-art", "game-development", "glb", "three.js", "rigging", "animation", "character", "vfx", "design-sheet"]
 }
