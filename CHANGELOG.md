@@ -8,6 +8,7 @@ New:
 - **One Allow for a whole night**: `tray` joins the browser once and paints what is left for it, for up to 14 hours.
 - **ChatGPT, one chat of its own**: with your yes to a normal chat it uses always the same one, and deletes that one and no other when it is full. Deleting has not been tried on the real page yet.
 - The guide says how to order what has to come back pixel over pixel.
+- **Games in 2D and 2.5D** ([flat2d.md](skills/game-forge/references/flat2d.md)): the same road and the same three showings; only the last step is another. `sprites` takes the frames from the model in movement, `draw` has them drawn over it in the drawn styles, `layers` makes a background of several planes from an accepted picture.
 
 ## 1.1.3 - 2027-01-02
 

@@ -54,10 +54,11 @@ def bounds(things, yaw=0., pitch=0.):
     x, y, _ = rays.eye(yaw, pitch); p = np.concatenate([n.v for n in things]); a, b = p @ x, p @ y; return float(a.min()), float(b.min()), float(a.max()), float(b.max())
 
 
-def draw(what, yaw=0., pitch=0., px=640, frame=None, clay=False, ground=(.155, .145, .16), fine=2, flat=False, sun=SUN, shadow=True, cel=False):
+def draw(what, yaw=0., pitch=0., px=640, frame=None, clay=False, ground=(.155, .145, .16), fine=2, flat=False, sun=SUN, shadow=True, cel=False, raw=False):
     """
     An array (high, wide, 3) from 0 to 1. frame: (x0, y0, x1, y1) in metres as the camera sees them. clay: one matt tone that keeps the relief of its picture. flat: True is its colour and nothing else; a number, .35, darkens by that much what looks aside, and the hollows: what a painter is given.
     cel: as drawn styles are lit: two tones with a hard edge between them, and the dark line.
+    raw: instead of the picture, what it is made from, fine times larger: (light, where something is, how near it is), for whoever draws its own hole and line (sprites.py).
     """
     things = nets(what, cel); right, up, back = rays.eye(yaw, pitch)
     if frame is None: b = bounds(things, yaw, pitch); m = .04 * max(b[2] - b[0], b[3] - b[1]); frame = (b[0] - m, b[1] - m, b[2] + m, b[3] + m)
@@ -81,6 +82,7 @@ def draw(what, yaw=0., pitch=0., px=640, frame=None, clay=False, ground=(.155, .
         if flat: im[y[m], x[m]] = tone * ((1 - flat + flat * np.clip(n @ back, 0, 1)) * (shade if flat is not True else 1))[:, None] if flat is not True else tone; continue
         if t.plain or cel: k = np.ones(len(m)) if t.plain else np.where((n @ to_sun > .12) & (lit[m] > .35), 1., 0.); im[y[m], x[m]] = _light(tone) * np.where(k[:, None] > 0, 1, SHADE); continue
         n = np.where((n @ back)[:, None] < 0, n - 2 * (n @ back)[:, None] * back, n) if t.double else n; im[y[m], x[m]] = _shine(_light(tone), n, back, to_sun, lit[m], shade, rough, metal)
+    if raw: return im, who >= 0, deep
     im = im.reshape(px, fine, W // fine, fine, 3).mean((1, 3)); return np.clip(im, 0, 1) if flat else _seen(im if cel else im / (1 + .18 * im))
 
 

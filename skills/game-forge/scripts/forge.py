@@ -59,6 +59,12 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   carry MINE.glb hold.json CLIP...      does the weapon follow the hands, when may it change place
   strip FOLDER [--out NAME] [--slow 2]  the pictures taken by stage.mjs --film, on one sheet and in motion
 
+  sprites FILE.glb [--clips Idle@8,Jog,Jump_Land@12/0-0.6] [--views side|4|8|NAMES] [--turn DEG] [--pitch 0|30] [--cell 256 | --ppm N] [--frames N | --fps 12] [--line PX] [--clay] [--pixel N,COLOURS] [--only NAMES] [--mirror|--real] [--out DIR]
+                                        the finished model drawn as 2D frames: one sheet with a hole per clip, and one .json with cells, feet point, fps and ground speed (Phaser, PixiJS); --clay: in grey, to be shown before the paint; a file with no bones: one picture per view
+  draw DIR [--thing ID] [--keys CLIP=0,2,4]... [--real] [--like PICTURE] [--sheet FILE] [--again CLIP:FRAME... [--say "..."]]
+                                        the frames of sprites DRAWN by the painter over their poses (drawn styles): few drawings, ten to a sheet, cut and laid on the real frames; same names, same json; the photographed ones are kept in DIR/plain
+  layers DIR [--from PICTURE] [--paint [NAME...]]   the painted background of a 2D game in layers of different speeds, each ordered from the accepted picture on magenta or green and cut
+
   skills [FILE.json]                    are the skills different from one another
   place level.json [--blocks OUT.glb]   can the map be played; its grey blocks
 
@@ -285,6 +291,27 @@ def main():
             print(f'{len(made)} painted, {len(jobs) - len(made)} not. Look at each one before going on')
             if len(made) < len(jobs): sys.exit(1)
             if carved: print(f"then: forge.py carve {a.id}" + (' --paint' if a.sheet.startswith('paint') else ''))
+    elif cmd == 'sprites':
+        from forge import sprites
+        add('file'); add('--clips', default=''); add('--views', default='side'); add('--pitch', type=float, default=0.); add('--cell', type=int, default=256); add('--ppm', type=float); add('--frames', type=int); add('--fps', type=float, default=12.)
+        add('--line', type=float); add('--clay', action='store_true'); add('--pixel', default=''); add('--only', default=''); add('--mirror', action='store_true'); add('--real', action='store_true'); add('--turn', type=float); add('--out'); a = done()
+        show(sprites.make(a.file, a.out or str(Path(a.file).with_suffix('')) + '_sprites', clips=[c for c in a.clips.split(',') if c], views=a.views, pitch=a.pitch, cell=a.cell, ppm=a.ppm, frames=a.frames, fps=a.fps, line=a.line, clay=a.clay,
+                          pixel=tuple(int(x) for x in a.pixel.split(',')) if a.pixel else None, only=tuple(x for x in a.only.split(',') if x), mirror=True if a.mirror else False if a.real else None, turn=a.turn))
+    elif cmd == 'draw':
+        from forge import draw, painters, plan
+        add('folder'); add('--thing', default=''); add('--forge', default='forge'); add('--keys', action='append', default=[]); add('--real', action='store_true'); add('--like', default=''); add('--sheet', default='')
+        add('--again', nargs='+', default=[]); add('--say', default=''); a = done()
+        how = painters.agreed(plan.Forge(a.forge)) if (Path(a.forge) / 'style.json').exists() else None
+        show(draw.make(a.folder, thing=a.thing, forge=a.forge, asked=a.keys, real=a.real, like=a.like, sheet_=a.sheet, again=a.again, say=a.say, painter=(how or {}).get('way') == 'codex'))
+    elif cmd == 'layers':
+        from forge import layers, painters, plan
+        add('folder'); add('--from', dest='from_'); add('--paint', nargs='*'); add('--forge', default='forge'); a = done()
+        if a.from_: return print(layers.draft(a.folder, a.from_))
+        if not (Path(a.folder) / 'layers.json').exists(): raise SystemExit(f'{a.folder} has no layers.json yet: layers {a.folder} --from THE_ACCEPTED_PICTURE')
+        if a.paint is not None:
+            how = painters.agreed(plan.Forge(a.forge)) if (Path(a.forge) / 'style.json').exists() else None
+            show(layers.paint(a.folder, a.paint, painter=(how or {}).get('way') == 'codex'))
+        show(layers.build(a.folder))
     elif cmd == 'sheet':
         from forge import sheet
         add('file'); add('--want', type=int); a = done()

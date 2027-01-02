@@ -68,6 +68,8 @@ Real ones that exist already, chosen by their effort, put on as they are: standi
 
 Each of the three showings is one command, run in the background; it ends when they answer.
 
+**A 2D game** has the same three showings, and its last step is another: frames, drawn over the model in the drawn styles ([flat2d.md](flat2d.md)).
+
 | Showing | Command | What is in the window |
 |---|---|---|
 | its pictures | `$F show sheets ID` | its sheets |

@@ -393,6 +393,18 @@ class Relay(Kept):
         for x in ('Codex until ', 'Gemini until ', 'forge.py orders'): self.assertIn(x, why)
         self.assertEqual(self.relay()[:2], ([], []))
 
+    def test_several_at_once_and_only_the_rest_goes_on(self):
+        self.two(); web = []
+        def codex(i, s): return 'painted: there' if i in ('thing0', 'thing2') else painters.NO_QUOTA + 'Try again in 1 hour.'
+        def browse(how, left): web.extend(left); return list(left), [], ''
+        made, left, why = painters.relay(self.f, [(f'thing{i}', 'sculpt-front') for i in range(4)], codex, browse, self.said.append, 4)
+        self.assertEqual(([i for i, _ in web], len(made), left, why), (['thing1', 'thing3'], 4, [], ''))
+
+    def test_what_is_painted_over_a_view_lives_beside_it(self):
+        at = self.f.at / 'things' / 'keeper'; self.assertEqual(painters.home(self.f, 'keeper', 'paint-over').parent.name, 'sheets')
+        (at / 'sculpt').mkdir(parents=True); (at / 'sculpt' / 'views.json').write_text('{}', 'utf-8')
+        self.assertEqual(painters.home(self.f, 'keeper', 'sculpt-head-side'), at / 'sculpt' / 'head-side.sculpt.png'); self.assertEqual(painters.home(self.f, 'keeper', 'turnaround'), at / 'sheets' / 'turnaround.png')
+
     def test_the_first_takes_back_when_its_hour_comes(self):
         self.two('gemini', 'codex'); painters.rest(self.f, 'gemini', self.LIMIT); self.assertEqual(self.relay()[:2], (['thing0', 'thing1'], []))
         with mock.patch.object(time, 'time', lambda real=time.time: real() + 3700): self.assertEqual(self.relay()[:2], ([], ['gemini']))

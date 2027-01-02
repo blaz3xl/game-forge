@@ -80,7 +80,7 @@ class Start(Folder):
     def test_flat_or_deep_is_read_and_a_flat_engine_is_no_style(self):
         deps = lambda n: json.dumps({'dependencies': {n: '^1.0.0'}}); ids = lambda g: [q['id'] for q in start.questions(g, 'es')]
         g = self.game('side', package_dot_json=deps('phaser'), src__main_dot_js='new Phaser.Game({}); // side scroller platformer')
-        self.assertEqual(g['kind']['is'], '2D'); self.assertEqual(start.family_of(g), ''); self.assertIn('look', ids(g)); self.assertNotIn('kind', ids(g)); self.assertIn('not there yet', ' '.join(start.tell(g)))
+        self.assertEqual(g['kind']['is'], '2D'); self.assertEqual(start.family_of(g), ''); self.assertIn('look', ids(g)); self.assertNotIn('kind', ids(g)); self.assertIn('flat2d.md', ' '.join(start.tell(g)))
         q = next(q for q in start.questions(g, 'es') if q['id'] == 'weight'); self.assertIn('hoja', q['ask']); self.assertNotIn('caras', q['proposal']); s = start.draft(g); self.assertEqual(s['kind'], '2D'); self.assertEqual(plan.style_lacks(s), [])
         g = self.game('iso', package_dot_json=deps('pixi.js'), src__main_dot_js='// isometric farm'); self.assertEqual((g['kind']['is'], start.family_of(g)), ('2D', ''))
         g = self.game('dots', package_dot_json=deps('phaser'), src__main_dot_js='new Phaser.Game({pixelArt: true})'); self.assertEqual(start.family_of(g), 'pixel'); self.assertNotIn('look', ids(g))
@@ -89,7 +89,7 @@ class Start(Folder):
     def test_flat_figures_in_a_world_with_depth_and_a_fixed_side(self):
         three = '{"dependencies":{"three":"1"}}'
         g = self.game('flat', package_dot_json=three, src__main_dot_js='const c = new THREE.OrthographicCamera(); const hero = new THREE.Sprite();'); self.assertEqual(g['kind']['is'], '2.5D'); self.assertIn('main.js:1', g['kind']['where'])
-        g = self.game('fixed', package_dot_json=three, src__main_dot_js='const c = new THREE.OrthographicCamera();'); self.assertEqual(g['kind']['is'], '2.5D'); self.assertNotIn('not there yet', ' '.join(start.tell(g)))
+        g = self.game('fixed', package_dot_json=three, src__main_dot_js='const c = new THREE.OrthographicCamera();'); self.assertEqual(g['kind']['is'], '2.5D'); self.assertNotIn('flat2d.md', ' '.join(start.tell(g)))
         g = self.game('round', package_dot_json=three, src__main_dot_js='const c = new THREE.PerspectiveCamera(50); const spark = new THREE.Sprite();'); self.assertEqual(g['kind']['is'], '3D')
         g = self.game('godot', project_dot_godot='', src__hero_dot_tscn='[node name="Hero" type="CharacterBody2D"]'); self.assertEqual(g['kind']['is'], '2D')
         g = self.game('two', project_dot_godot='', src__a_dot_tscn='type="CharacterBody2D"', src__b_dot_tscn='type="CharacterBody3D"'); self.assertEqual(g['kind']['is'], ''); self.assertIn('two things', g['kind']['why']); self.assertEqual(start.questions(g)[0]['id'], 'kind')

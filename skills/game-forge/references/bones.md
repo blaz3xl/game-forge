@@ -22,7 +22,7 @@ A skeleton is never invented: it comes from one of these, with its names, and on
 
 | | Gives | Asks for | In a game that is sold | Price |
 |---|---|---|---|---|
-| `starter` in `assets/bank/` | person: 66 joints with fingers, 10 clips; eight legs: 57 joints, 6 clips. No face | nothing | yes, CC0, in any file | free |
+| `starter` in `assets/bank/` | person: 66 joints with fingers, 14 clips (a jog and a jump in three pieces among them); eight legs: 57 joints, 6 clips. No face | nothing | yes, CC0, in any file | free |
 | `mesh2motion` [repository](https://github.com/Mesh2Motion/mesh2motion-app) · [page](https://app.mesh2motion.org) | people: 250 clips, 66 joints, collar bones, neck, fingers, no face. Fox 21, horse 14, dragon 12, spider 11, great beast 10, bird 9, snake 8, shark 7 | nothing; the GLB are packed: `node scripts/unpack.mjs` | yes, art CC0, code MIT | free |
 | `quaternius` [library 1](https://quaternius.itch.io/universal-animation-library) · [library 2](https://quaternius.itch.io/universal-animation-library-2) | one person with fingers; 45 clips in the free file of the first, 42 in the second; over 120 and 130 in the paid ones | nothing | yes, CC0 | free; whole: 9.99 to 14.99 $ |
 | `kaykit` [page](https://kaylousberg.itch.io/kaykit-character-animations) | 161 clips, two chunky skeletons (medium, large), GLTF and FBX | nothing | yes, CC0 | free; sources 14.99 $ |

@@ -365,7 +365,7 @@ def tell(found, lang='en'):
     e, out = found['engine'], [f"{found['folder']}: {found['files']} files" + (' - there is no game here yet' if found['empty'] else '')]
     out.append('  engine    ' + (f"{e['name']} {e['version']} ({e['where']}); {e['axes']}" if e else 'not found'))
     d = found['kind']; out.append('  kind      ' + (f"{d['is']}: {d['why']}" + (f" ({d['where']})" if d['where'] else '') if d['is'] else (d['why'] or 'nothing says whether it is 2D, 2.5D or 3D') + ': ask it'))
-    if d['is'] == '2D': out.append('            say it in one line: in 2D this skill makes today sheets, icons, backgrounds, effects and sound; the frames of movement are not there yet. Do not go on as if it were 3D')
+    if d['is'] == '2D': out.append('            the same road, and only its last step differs: the finished model is drawn as frames (sprites, then draw) and the background painted in layers (references/flat2d.md). Do not go on as if it were 3D')
     out.append('  camera    ' + ('; '.join(f"{c['says']} ({c['where']})" for c in found['camera']) or 'not found'))
     out.append('  look      ' + ('; '.join(f'{k} ({", ".join(v)})' for k, v in found['look_words'].items()) or 'nothing written about it'))
     out.append('  palette   ' + (', '.join(f'{k} {v}' for k, v in found['palette'].items()) + f" ({found['palette_where']})" if found['palette'] else 'not found'))
