@@ -100,6 +100,32 @@ class Window(Moving):
         seen = []; lines = window.show(self.f, 'keeper', 'sheets', hours=0, opener=pressing({'answer': 'again', 'words': ' '}, seen)); self.assertEqual(self.f.log(), [])
         lines = window.show(self.f, 'keeper', 'sheets', hours=.0005, opener=pressing({'answer': 'yes'}, origin='https://evil.example')); self.assertIn('CLOSED', lines[-1])
 
+    def test_the_box_of_the_window_turns_automatic_on_and_off(self):
+        said, page = self.show('sheets', {'answer': 'yes', 'auto': True}); self.assertIn('id="auto"', page); self.assertNotIn('id="auto" checked', page); self.assertIn('AUTOMATIC is ON', said); self.assertTrue(self.f.auto)
+        run('auto', 'off', cwd=self.at); self.assertFalse(self.f.auto); self.assertIn('AUTOMATIC is off', run('status', cwd=self.at).stdout)
+        self.show('sheets', {'answer': 'yes'}); self.assertFalse(self.f.auto)                     # a page that says nothing of it changes nothing
+
+    def test_automatic_asks_nothing_until_everything_is_made_and_never_writes_a_yes_of_the_user(self):
+        self.assertIn('AUTOMATIC is ON', run('auto', cwd=self.at).stdout); self.model(); shut = lambda url: self.fail('a window was opened')
+        for what in ('sheets', 'clay'): said = '\n'.join(window.show(self.f, 'keeper', what, opener=shut)); self.assertIn('not by the user', said)
+        self.assertIn('NEXT [paint]', said); self.assertEqual({e['who'] for e in self.f.log()}, {'me'}); self.assertEqual(self.f.memory.rows['approved'] if 'approved' in self.f.memory.rows else [], [])
+        said, page = self.show('done', {'answer': 'yes', 'auto': True}); self.assertIn('ANSWER yes, to all of it', said); self.assertIn('id="auto" checked', page); self.assertIn('NEXT [finished]', said)
+        self.assertEqual(self.f.unseen(), {}); self.assertEqual(self.f.showings()[-1]['who'], 'user')
+
+    def test_at_the_end_one_window_has_all_of_it_and_again_says_of_which(self):
+        two = {**ONE, 'id': 'baker', 'name': 'Baker'}; self.f = self.forge([{**ONE, 'name': 'Keeper'}, two]); plan.set_auto(self.f.at, True); shut = lambda url: self.fail('a window was opened')
+        for i in ('keeper', 'baker'): self.sheet(self.f, i, 'turnaround')
+        pic = self.at / 'pic.png'; pic.write_bytes(PNG); model = self.model()
+        said = '\n'.join(window.show(self.f, 'keeper', 'done', [str(model)], opener=shut)); self.assertIn('NEXT [sheets] baker', said)
+        seen = []; said = '\n'.join(window.show(self.f, 'baker', 'done', [str(model)], opener=pressing({'answer': 'again', 'words': 'a taller hat', 'chosen': 'Baker'}, seen)))
+        self.assertIn('Keeper', seen[0]); self.assertIn('Baker', seen[0]); self.assertIn('ANSWER again, baker: a taller hat', said); self.assertEqual(list(self.f.unseen()), ['keeper'])
+        self.assertIn('NEXT [learn]', run('status', cwd=self.at).stdout)
+
+    def test_several_to_choose_from_are_chosen_by_whoever_makes_them(self):
+        plan.set_auto(self.f.at, True); pics = []
+        for n in 'ab': (self.at / f'{n}.png').write_bytes(PNG); pics.append(f'{self.at / n}.png')
+        self.assertIn('Choose the best', window.show(self.f, 'keeper', 'sheets', pics, choose=True, opener=lambda url: self.fail('a window was opened'))[0]); self.assertEqual(self.f.log(), [])
+
     def test_the_two_pages_are_still_there_for_a_whole_game(self):
         self.show('sheets', {'answer': 'yes'}); self.assertNotEqual(self.f.next(whole=True)[0], 'model'); self.assertEqual(self.f.next()[0], 'model')
 

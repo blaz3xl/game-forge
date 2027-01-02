@@ -87,6 +87,8 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .answer label { display: block; font-size: 19px; font-weight: 650; }
 .answer textarea { display: block; width: 100%; max-width: 62em; min-height: 104px; margin: 10px 0 12px; padding: 12px 14px; border: 0; background: #f4f4f2; color: #17181a; resize: vertical; }
 .answer :focus-visible { outline-color: #f4f4f2; }
+.answer .auto { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 44px; margin-top: 8px; font-size: 16px; font-weight: 500; cursor: pointer; }
+.answer .auto input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
 .answer .wrong { margin: 0 0 12px; font-weight: 600; }
 [hidden] { display: none !important; }
 

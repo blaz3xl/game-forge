@@ -28,6 +28,23 @@ STEPS = {
 }
 
 
+def is_auto(folder):
+    """Nothing is asked until the end: a file, so that it is the same another day, and anybody can take it away."""
+    return (Path(folder) / 'AUTOMATIC').exists()
+
+
+def set_auto(folder, on):
+    at = Path(folder) / 'AUTOMATIC'
+    if on: at.parent.mkdir(parents=True, exist_ok=True); at.write_text('game-forge asks nothing until everything is made. Without this file it asks at each showing: /game-forge:auto off\n', encoding='utf-8')
+    else: at.unlink(missing_ok=True)
+    return told_auto(folder)
+
+
+def told_auto(folder):
+    if is_auto(folder): return 'AUTOMATIC is ON: nothing is asked at each step, everything is shown once at the end. To be asked again: /game-forge:auto off'
+    return 'AUTOMATIC is off: each thing is shown three times (its pictures, in grey, finished). To be shown everything only at the end: /game-forge:auto'
+
+
 class Forge:
     """
     The folder of a game's art: style.json, plan.json, memory.md, things/<id>/, pages/ and log.jsonl, where every verdict stays. All that is
@@ -46,6 +63,9 @@ class Forge:
 
     @property
     def language(self): return self.style.get('language') or 'en'
+
+    @property
+    def auto(self): return is_auto(self.at)
 
     def row(self, id_):
         """What the plan says of a thing."""
@@ -111,29 +131,38 @@ class Forge:
         if verdict not in ('yes', 'again'): raise SystemExit('the verdict is yes or again')
         words = ' '.join(str(words).split())
         if verdict == 'again' and not words: raise SystemExit('again, but what? ask for one sentence, or there is nothing to change')
-        self.note(page=page, round=self.round(page), verdict=verdict, who='user', by=by, note=words, style=self.mark())
-        if verdict == 'yes': self.memory.approve(f'page {page}', words); self._seen(page)
+        mine = by == 'auto'                                                                          # nobody was asked: it never counts as their yes
+        self.note(page=page, round=self.round(page), verdict=verdict, who='me' if mine else 'user', by=by, note=words, style=self.mark())
+        if verdict == 'yes':
+            if not mine: self.memory.approve(f'page {page}', words)
+            self._seen(page, 'me' if mine else 'user')
         else: self.memory.refuse(f'page {page}', words)
         return self.last(page)
 
-    def shown(self, id_, what, verdict, words='', by='chat'):
-        """What the user said of one thing that was shown: its sheets, its grey model, or the finished one."""
+    def shown(self, id_, what, verdict, words='', by='chat', files=()):
+        """What the user said of one thing that was shown: its sheets, its grey model, or the finished one. by 'auto': nobody was asked. files: what is kept for the end."""
         if not self.row(id_): raise SystemExit(f'{id_} is not in plan.json')
         if what not in SHOWN or verdict not in ('yes', 'again'): raise SystemExit('show sheets|clay|done, and the verdict is yes or again')
         words = ' '.join(str(words).split())
         if verdict == 'again' and not words: raise SystemExit('again, but what? ask for one sentence, or there is nothing to change')
-        self.note(thing=id_, show=what, verdict=verdict, who='user', by=by, note=words)
+        who = 'me' if by == 'auto' else 'user'
+        self.note(thing=id_, show=what, verdict=verdict, who=who, by=by, note=words, **({'files': [[str(p), n] for p, n in files]} if files else {}))
         have = [*self.steps(id_), *self.more_sheets(id_)]
         if what == 'sheets': steps = [s for s in have if (self.at / 'things' / id_ / 'sheets' / f'{s}.png').exists()]
         else: steps = [s for s in SHOWN[what] if s in have]
         if verdict == 'yes':
-            self.memory.approve(id_, f'{what}: {words or "yes"}')
-            for s in steps: self.note(id=id_, step=s, verdict='pass', who='user', note=f'shown: {what}')
+            if who == 'user': self.memory.approve(id_, f'{what}: {words or "yes"}')
+            for s in steps: self.note(id=id_, step=s, verdict='pass', who=who, note=f'shown: {what}' if who == 'user' else f'automatic: {what}')
         else:
             self.memory.refuse(id_, f'{what}: {words}')
             for s in ([steps[-1]] if what == 'done' and steps else steps[:1]): self.note(id=id_, step=s, verdict='redo', who='user', note=words)
 
     def showings(self): return [e for e in self.log() if 'show' in e]
+
+    def unseen(self):
+        """What was finished without asking and the user has not seen yet: {id: its last showing}."""
+        last = {e['thing']: e for e in self.showings() if e.get('thing')}
+        return {i: e for i, e in last.items() if e['show'] == 'done' and e['verdict'] == 'yes' and e.get('by') == 'auto' and self.row(i)}
 
     def _one_thing(self, shows):
         """What comes next by the quick way: it goes by what was shown, not by the two pages of a whole game."""
@@ -147,9 +176,10 @@ class Forge:
         if left in latest: return self._one_thing([latest[left]])
         if left and all(self.last_steps().get((left, s), {}).get('verdict') in DONE for s in self.steps(left)[:1]): return 'model', f'{left}: build it in grey, moving, and show it: forge.py show clay {left}'
         if left: return 'sheets', f'{left}: its pictures, then forge.py show sheets {left}'
+        if self.unseen(): return 'all', 'everything is made: show it all in one window, once: forge.py show all'
         return 'finished', 'what was made is accepted; put it in the game if it is not there yet (references/improve.md, "Replace in place")'
 
-    def _seen(self, page):
+    def _seen(self, page, who='user'):
         """A yes also closes the steps that were on that page, so that nobody makes them twice: the sheets, and later the pieces of the trial."""
         if page == 'idea': rows = [(t['id'], f.stem) for t in self.samples() for f in self.sheets_shown(t)]
         else:
@@ -157,7 +187,7 @@ class Forge:
             ids = [x.get('thing') for x in (_json(p) if p.exists() else {}).get('pieces', ())]
             rows = [(i, s) for i in ids if self.row(i) for s in ('clay', 'poses', 'hair', 'paint', 'bones')]
         for i, s in rows:
-            if s in self.steps(i): self.note(id=i, step=s, verdict='pass', who='user', note=f'on the page {page}')
+            if s in self.steps(i): self.note(id=i, step=s, verdict='pass', who=who, note=f'on the page {page}')
 
     def last(self, page): return next((e for e in reversed(self.log()) if e.get('page') == page), None)
 
@@ -192,7 +222,7 @@ class Forge:
             e = self.last(p)
             lines.append(f'page {p:<6} ' + ('not answered yet' if not e else f"{e['verdict']} ({e['when']}, round {e['round']})" + (f": {e['note']}" if e['note'] else '')))
         code, words = self.next()
-        return lines + ['', f'NEXT [{code}] {words}']
+        return lines + ['', told_auto(self.at), f'NEXT [{code}] {words}']
 
     def samples(self): return [t for t in self.plan['things'] if t.get('sample')]
 
@@ -240,6 +270,7 @@ class Forge:
         for t in self.plan['things']:
             s = next((s for s in self.steps(t['id']) if last.get((t['id'], s), {}).get('verdict') not in DONE), None)
             if s: return 'make', f"{t['id']}: {s}. No more stops: on with the whole list, in batches, criticising each piece and keeping the gallery up to date"
+        if self.unseen(): return 'all', 'everything is made: show it all in one window, once: forge.py show all'
         return 'finished', 'everything in the plan has passed'
 
     def may_paint(self, id_):

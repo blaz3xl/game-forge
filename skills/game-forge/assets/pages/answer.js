@@ -19,7 +19,7 @@ tell.onsubmit = async (e) => {
   if (verdict === 'again' && !words) { wrong.textContent = say.say_what; wrong.hidden = false; text.focus(); return; }
   send.disabled = true;
   try {
-    const r = await fetch('answer', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forge-key': box.dataset.key }, body: JSON.stringify({ page: box.dataset.page, verdict, words }) });
+    const r = await fetch('answer', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forge-key': box.dataset.key }, body: JSON.stringify({ page: box.dataset.page, verdict, words, auto: box.querySelector('#auto')?.checked }) });
     if (!r.ok) throw new Error(r.status);
     tell.hidden = true; done.hidden = false; done.textContent = verdict === 'again' ? say.done_again : say.done_yes; done.focus();
   } catch { send.disabled = false; wrong.textContent = say.failed; wrong.hidden = false; }

@@ -78,6 +78,8 @@ Each of the three showings is one command, run in the background; it ends when t
 
 Three answers: **Accept**, **Again** (and what they would change), **Talk in the chat**. Accept and Again are written down by themselves. Talk, or a closed window, writes nothing and is not a yes: go on in the chat. **A yes to the grey is not a yes to the paint.** Nothing of the two pages of a whole game is asked for, and nothing holds the window back: what `through` finds is only a note under it.
 
+**In automatic** (`$F auto on`) the same commands open nothing: what you show is written as passed by YOU, and the last `show done` opens one window with everything (`$F show all`). Several to choose from: you choose.
+
 Several things to show at once: `$F show sheets ID a.png="Short hair" b.png="Long hair" --choose`. A place has several files: `$F show done ID house.glb=House tree.glb=Tree`. `--say "..."`, in their language: what to look at, **what you yourself find weakest**, and what happens with a yes. What is half done is shown as half done.
 
 **No browser or desktop** (a server, a session from far away): the command says `NO WINDOW`. Show them the files and ask the same three with your question card; then `$F answer clay ID yes`, or `... again "their words"`. Talk: write nothing.

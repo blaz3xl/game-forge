@@ -44,6 +44,15 @@ Solo la skill, sin el plugin: copia `skills/game-forge` en `.claude/skills/` de 
 
 Cada una de las tres llega en una ventana con tres botones: **Aceptar**, **Otra vez** (escribes qué cambiarías) y **Hablarlo en el chat**.
 
+### Automático: que no me pregunte cada vez
+
+| Escribe | Qué hace |
+|---|---|
+| `/game-forge:auto` | **Automático puesto.** No pregunta en cada paso. Lo hace todo seguido y te lo enseña una sola vez, al final, en una ventana. |
+| `/game-forge:auto off` | **Automático quitado.** Vuelve a enseñarte cada cosa: láminas, gris y terminado. Así viene de fábrica. |
+
+Es lo mismo que marcar o desmarcar la casilla **Automático** de cualquiera de sus ventanas, y se recuerda otro día. Aun en automático se para si algo cuesta dinero, hay que descargar algo o entrar en una cuenta. Un juego entero desde cero te enseña además su idea general una vez, al empezar.
+
 **Un juego entero desde cero** empieza además con dos páginas: la idea general (la paleta, una lámina de cada clase, la lista de todo lo que se hará, los huesos, el peso y el trabajo) y una prueba con una o dos piezas terminadas de verdad. Con tu sí a las dos sigue por su cuenta, por tandas, criticando su propio trabajo. Solo para si algo costara dinero o si una pieza no llega a su lámina.
 
 Un *Otra vez* no se pierde: tus palabras se convierten en una regla en `forge/memory.md`, y esa regla va dentro de todos los encargos siguientes. Vuelve otro día y sigue desde ahí: `/game-forge:resume`.

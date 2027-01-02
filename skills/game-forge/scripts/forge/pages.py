@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
 from .painters import agreed
-from .plan import FIRST_SHEET, PAGES, cost
+from .plan import FIRST_SHEET, PAGES, cost, set_auto
 from .start import _glb
 
 SKILL = Path(__file__).resolve().parents[2]
@@ -205,7 +205,8 @@ def _page(forge, page, say, look, body, key, three=False):
 <aside class="answer" data-page="{page}" data-key="{esc(key)}">
 <div class="row ask"><div><strong>{esc(say[f"ask_{page}"])}</strong><small>{esc(say["chat"])}</small></div><div class="set"><button type="button" data-say="again">{esc(say["again"])}</button><button type="button" class="main" data-say="yes">{esc(say["yes"])}</button></div></div>
 <form class="tell" hidden><label for="words"></label><textarea id="words" maxlength="4000"></textarea><p class="wrong" role="alert" hidden></p><div class="set"><button type="button" class="back">{esc(say["back"])}</button><button type="submit" class="main"></button></div></form>
-<strong class="done" role="status" tabindex="-1" hidden></strong></aside>
+<strong class="done" role="status" tabindex="-1" hidden></strong>
+<label class="auto"><input type="checkbox" id="auto"{' checked' if forge.auto else ''}>{esc(say['win_auto'])}</label></aside>
 <script type="application/json" id="say">{_safe(said)}</script><script type="module" src="look/answer.js"></script>{scripts}</body></html>'''
 
 
@@ -282,7 +283,9 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError): return self._give(400)
         if page != self.server.page or verdict not in ('yes', 'again') or verdict == 'again' and not text.strip(): return self._give(400)
         with self.server.lock:                                                      # two presses are one answer
-            if not self.server.got.is_set(): self.server.forge.answer(page, verdict, text, 'page'); self.server.got.set()
+            if not self.server.got.is_set():
+                if isinstance(said.get('auto'), bool) and said['auto'] != self.server.forge.auto: set_auto(self.server.forge.at, said['auto'])
+                self.server.forge.answer(page, verdict, text, 'page'); self.server.got.set()
         self._give(200, b'{"ok":true}', 'application/json')
 
 

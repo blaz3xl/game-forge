@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 - 2027-01-02
+
+**Automatic mode.** `/game-forge:auto`, or the box **Automatic** in any of its windows: nothing is asked at each step, and everything is shown once, at the end, in one window. `/game-forge:auto off`, or clearing the box, and it asks again at each of the three showings. What passes without you is written as its own judgement, never as your yes. It still stops for money, downloads, signing in, and once for the general idea of a whole game.
+
 ## 1.2.0 - 2027-01-02
 
 **Games in 2D too, also those that exist already.** `/game-forge:improve` in the folder of a 2D game: what its code expects of each picture is written down first, and the hero and one screen are shown before and after, in the game itself, before anything else is touched ([improve.md](skills/game-forge/references/improve.md#if-the-game-is-in-2d)).

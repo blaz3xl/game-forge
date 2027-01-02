@@ -23,6 +23,8 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   show sheets|clay|done ID [FILE[=LABEL]...] [--choose] [--say ".."]   one window: its pictures, the grey model moving, or the finished one; Accept, Again or Talk in the chat
   answer idea|trial yes|again ["WORDS"] the same answer, given in the chat
   answer sheets|clay|done ID yes|again ["WORDS"]   the same of one thing
+  auto [on|off]                         automatic: nothing is asked at each step, everything is shown once at the end; off: asked again. Without more, on
+  show all                              that one window of the end, with all that was finished without asking
   orders [ID...]                        every order still to be painted, on a page to copy from
   take [FILE ID SHEET]                  put a picture in its place; without more, all that is in forge/inbox
 
@@ -95,6 +97,10 @@ def main():
     def done(): return p.parse_args(args)
 
     def show(lines): print('\n'.join(lines))
+    if cmd == 'auto':
+        from forge import plan
+        add('how', nargs='?', default='on', choices=('on', 'off')); add('--forge', default='forge'); a = done()
+        return print(plan.set_auto(a.forge, a.how == 'on'))
     if cmd in ('scan', 'init'):
         from forge import start
         add('folder', nargs='?', default='.' if cmd == 'scan' else 'forge'); add('--lang', default='en'); add('--json', action='store_true'); add('--family', default=''); add('--game', default=''); a = done()
@@ -160,6 +166,10 @@ def main():
             f, has = plan.Forge(done().forge), ways.machine()
             own = [m for m in start.scan(f.at.resolve().parent)['models'] if m.get('bones')]
             show(ways.told(ways.choose(f.plan['things'], f.style, has, own), has) + [f"   bones in the game: {m['file']} ({m['bones']} bones, {len(m['clips'])} clips)" for m in own[:5]])
+        elif cmd == 'show' and args[:1] == ['all']:
+            from forge import window
+            add('what'); add('--hours', type=float, default=12); add('--no-open', action='store_true'); a = done()
+            show(window.show_all(plan.Forge(a.forge), a.hours, (lambda url: print(url, flush=True)) if a.no_open else None))
         elif cmd == 'show' and args[:1] and args[0] in plan.SHOWN:
             from forge import window
             add('what', choices=tuple(plan.SHOWN)); add('id'); add('files', nargs='*'); add('--choose', action='store_true'); add('--say', default=''); add('--hours', type=float, default=12); add('--no-open', action='store_true'); a = done()
@@ -172,6 +182,8 @@ def main():
             f = plan.Forge(a.forge); lack = pages.lacks(f, a.page)
             if lack: show([f'the page {a.page} cannot be shown yet:'] + [f'  {x}' for x in lack]); sys.exit(1)
             if a.check: return print(f'the page {a.page} has all it needs')
+            if f.auto and a.page == 'trial':
+                f.answer('trial', 'yes', '', 'auto'); return print('AUTOMATIC: no window. The trial passed by your own judgement, not by the user\'s: what you would not sign, mend it now.\nNEXT [{}] {}'.format(*f.next()))
             desk = pages.Desk(f, a.page, a.port); print(desk.address, flush=True)
             if a.open: import webbrowser; webbrowser.open(desk.address)
             got = desk.wait(a.hours)
