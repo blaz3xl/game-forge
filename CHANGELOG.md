@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - not out yet
+
+New:
+- **Sculpted relief**, the ordinary way for realistic, painted and dark styles: `views` draws the smooth grey model, the painter gives it back as a master sculptor's clay, `carve` measures the height out of it and lays it on the model. Few triangles, and the light finds every vein, nail and crack. numpy alone, about half a minute a picture; `carve --surface` for matter that is repeated ([dense.md](skills/game-forge/references/dense.md)).
+
 ## 1.1.3 - 2027-01-02
 
 **Your game exists already? "Improve my game with its own style, the people and the world."** The skill looks at it, says in one message what stays and what spoils the whole, cheapest first (light, line, colours and ground before any new model), makes one sample, a person and a corner of the world, before and after in the game itself, and only after your yes replaces in place, with a way back. `/game-forge:improve`, or just say it. [improve.md](skills/game-forge/references/improve.md)

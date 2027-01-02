@@ -29,6 +29,10 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   paint ID SHEET [--ref FILE]...        have it painted into things/ID/sheets/SHEET.png, by Codex or by the browser in the mode debug; the one before is kept
   clay ID FILE.glb [REGION...] [--colour]   the finished net drawn without light, a picture for each region in "over" of its thing.json; paint ID REGION then paints over it, and over.lay() lays it back
   beside ID FILE.glb [SHEET [VIEW[@CLIP:S|@ATTITUDE]...]] [--hand r]   the clay under each of its sheets, same views, same attitudes: one look at the end of the clay
+  views ID FILE.glb [PANEL...]          the grey model in even light, by the panels that its kind needs: what the painter sculpts over
+  paint ID sculpt | paint               all its panels at once, given back as a master's clay (sculpt), or that clay in colour (paint); order ID sculpt: the texts alone
+  carve ID [FILE.glb] [--out FILE.glb] [--size N] [--deep MM] [--paint]   the height read out of the sculpts and laid on the model; --paint: the colours on the carved one
+  carve --surface SCULPT.png [COLOUR.png] --out NAME [--tall M] [--deep MM] [--size N]   the same for matter that is repeated, with borders that join
   paint --all [ID...] [--many 6]        the next batch of what is still to be painted, one after another
   sheet FILE [--want N]                 measure a sheet: figures, heights, ground
 
@@ -101,7 +105,7 @@ def main():
         if not (to / '.gitignore').exists(): (to / '.gitignore').write_text('inbox/\norders/\nbrowser-notes.jsonl\nbrowser-pause.json\nproposals/\n__pycache__/\n', encoding='utf-8')
         if (to.resolve().parent / '.git').exists(): print('its sheets weigh megabytes: only if they want them out of git, forge.py ignore (all of forge/) or forge.py ignore --sheets')
         return
-    if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'browser', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'clay', 'beside', 'skills'):
+    if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'browser', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'views', 'carve', 'clay', 'beside', 'skills'):
         from forge import plan
         add('--forge', default='forge')
         if cmd == 'status': show(plan.Forge(done().forge).status())
@@ -176,6 +180,18 @@ def main():
             from forge import over
             add('id'); add('file'); add('regions', nargs='*'); add('--colour', action='store_true'); a = done(); f = plan.Forge(a.forge); f.thing(a.id)
             over.clay(f.at / 'things' / a.id, a.file, only=a.regions, colour=a.colour); print(f"  {f.at / 'things' / a.id / 'clay'}: look at them; then paint {a.id} REGION")
+        elif cmd == 'views':
+            from forge import sculpt
+            add('id'); add('file'); add('panels', nargs='*'); a = done(); f = plan.Forge(a.forge); sculpt.flat(f.style); t = f.thing(a.id)
+            sculpt.views(f.at / 'things' / a.id, a.file, sculpt.kind_of(f.kind(a.id), t.get('sculpt')), t.get('sculpt'), a.panels); print(f'then: forge.py paint {a.id} sculpt')
+        elif cmd == 'carve':
+            from forge import sculpt
+            add('id', nargs='?'); add('file', nargs='?'); add('--out'); add('--size', type=int, default=0); add('--deep', type=float, default=0); add('--paint', action='store_true'); add('--surface', nargs='+', metavar='PICTURE'); add('--tall', type=float, default=2.); a = done()
+            if a.surface: return sculpt.surface(a.surface[0], a.out or str(Path(a.surface[0]).with_suffix('')), *a.surface[1:2], tall=a.tall, deep=a.deep / 1000 or .02, size=a.size or 1024)
+            if not a.id: raise SystemExit('carve ID, or carve --surface SCULPT.png COLOUR.png --out NAME')
+            here = plan.Forge(a.forge).at / 'things' / a.id
+            if a.paint: return sculpt.colour(here, a.file, a.out, a.size)
+            out = sculpt.carve(here, a.file, a.out, a.size, a.deep / 1000); print(f'look at it in grey (forge.py look {out} --relief --clay); then paint {a.id} paint, and carve {a.id} --paint')
         elif cmd == 'orders':
             from forge import painters, sheet
             add('ids', nargs='*'); a = done(); f = plan.Forge(a.forge); f.memory.waiting()
@@ -191,6 +207,11 @@ def main():
             from forge import painters, sheet
             add('what', nargs='*', metavar='FILE ID SHEET'); a = done(); f = plan.Forge(a.forge)
             if a.what and len(a.what) != 3: raise SystemExit('take FILE ID SHEET, or nothing to empty forge/inbox')
+            if a.what and a.what[2].startswith(('sculpt-', 'paint-')):
+                from PIL import Image
+                from forge import sculpt
+                if not sculpt.jobs(f.at / 'things' / a.what[1], a.what[2]): raise SystemExit(f'{a.what[1]} has no such panel: see its sculpt/views.json')
+                to = sculpt.file_of(f.at / 'things' / a.what[1], a.what[2]); sheet.put_aside(to); Image.open(a.what[0]).convert('RGB').save(to); return print(to)
             placed, lost = ([(a.what[1], a.what[2], painters.take(f, *a.what))], []) if a.what else painters.empty_inbox(f)
             for i, s, where in placed: print(f'{where}'); show(sheet.measure(where, sheet.FIGURES.get(s))[0])
             for n in lost: print(f'  LOOK {n}: nobody knows what it is; call it <thing>.<sheet>.png')
@@ -207,37 +228,48 @@ def main():
                 add('id', nargs='?'); add('sheet', nargs='?'); add('--all', nargs='*', metavar='ID'); add('--many', type=int, default=6); add('--ref', action='append', default=[]); add('--model'); a = done()
                 if (a.all is None) != bool(a.id and a.sheet): raise SystemExit('paint ID SHEET, or paint --all [ID...] for the next batch')
             f = plan.Forge(a.forge)
-            words = lambda i, s, end: sheet.order(s, f.style, f.thing(i), f.memory.order(i, f.kind(i), s), end)
+            carved = ()
+            if a.sheet and a.sheet.partition('-')[0] in ('sculpt', 'paint'):
+                from forge import sculpt
+                carved = [(a.id, j) for j in sculpt.jobs(f.at / 'things' / a.id, a.sheet)]
+            words = lambda i, s, end: sculpt.asked(f, i, s, end)[0] if (i, s) in carved else sheet.order(s, f.style, f.thing(i), f.memory.order(i, f.kind(i), s), end)
             from forge import painters
             how = painters.agreed(f) or {}
             if cmd == 'order':
+                if carved: return print('\n\n'.join((f'=== {s}, over ' + ' and '.join(map(str, sculpt.asked(f, i, s)[1])) + f'; take it in with: take FILE {i} {s}\n' if len(carved) else '') + words(i, s, how.get('way', 'codex') == 'codex') for i, s in carved))
                 print(words(a.id, a.sheet, how.get('way', 'codex') == 'codex'))
                 for r in sheet.references(f, a.id, a.sheet): print(f'goes with it: {r.resolve()}' + ('' if r.exists() else '   (not there yet: that one is painted first)'), file=sys.stderr)
                 return
             debug = how.get('way') == 'browser' and how.get('mode') == 'debug'
             if how.get('way') != 'codex' and not debug: raise SystemExit(f'paint is for Codex, or for the browser in the mode debug, and what was agreed is: {" ".join(how[k] for k in ("way", "mode") if k in how) or "nothing yet"}. See who can paint (forge.py painters), write it down (forge.py painter ...), or use: forge.py orders, forge.py take')
-            jobs = [(a.id, a.sheet)] if a.all is None else plan.to_paint(f, a.all)[:a.many]
+            jobs = list(carved) or [(a.id, a.sheet)] if a.all is None else plan.to_paint(f, a.all)[:a.many]
             if not jobs: return print('nothing left to paint')
             for i, _ in jobs: f.may_paint(i)
             def make(i, s, end=False):
-                refs = [Path(r) for r in a.ref] or sheet.references(f, i, s)
+                refs = [Path(r) for r in a.ref] or (sculpt.asked(f, i, s)[1] if (i, s) in carved else sheet.references(f, i, s))
                 for r in refs:
                     if not r.exists(): raise SystemExit(f'{r} is not there: the sheet {s} is painted from it, so that one comes first')
                 return words(i, s, end), refs
-            at = lambda i, s: f.at / 'things' / i / 'sheets' / f'{s}.png'
+            at = lambda i, s: sculpt.file_of(f.at / 'things' / i, s) if (i, s) in carved else f.at / 'things' / i / 'sheets' / f'{s}.png'
             if debug:
                 from forge import browser
                 import signal, tempfile
                 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))               # so that its tabs are closed also when it is told to stop
                 def keep(i, s, data):
-                    with tempfile.TemporaryDirectory() as d: (got := Path(d) / 'picture').write_bytes(data); out = painters.take(f, got, i, s)
+                    with tempfile.TemporaryDirectory() as d: (got := Path(d) / 'picture').write_bytes(data); out = painters.take(f, got, i, s) if (i, s) not in carved else at(i, s); out.write_bytes(data) if (i, s) in carved else None
                     out.with_suffix('.order.txt').write_text(words(i, s, False), encoding='utf-8'); return out
                 tell = lambda x: print(x, flush=True)
                 made, left, why = browser.work(f, how, jobs, make, keep, tell)
-                for i, s in made: show(sheet.measure(at(i, s), sheet.FIGURES.get(s))[0])
+                for i, s in made if not carved else (): show(sheet.measure(at(i, s), sheet.FIGURES.get(s))[0])
                 if why: print(f'STOPPED: {why}')
                 print(f'{len(made)} painted, {len(jobs) - len(made)} not. Look at each one before going on')
                 if len(made) < len(jobs): sys.exit(1)
+            elif carved:                                         # the same thing from several sides: ordered all at once
+                from concurrent.futures import ThreadPoolExecutor
+                with ThreadPoolExecutor(6) as pool: said = list(pool.map(lambda j: sheet.paint(*(lambda t, r: (t, at(*j), r))(*make(*j, True)), a.model), jobs))
+                show(said)
+                if not all(x.startswith('painted') for x in said): sys.exit(1)
+                print(f"then: forge.py carve {a.id}" + (' --paint' if a.sheet.startswith('paint') else ''))
             else:
                 for i, s in jobs:
                     got = sheet.paint(*(lambda t, r: (t, at(i, s), r))(*make(i, s, True)), a.model); print(got, flush=True)

@@ -41,6 +41,14 @@ The kit in its place, in one grey, with the light of the game and nothing painte
 - **Does everything carry weight?** Walls thicker below, posts that go into the ground, what hangs hangs from something.
 - **Are the measures those of people?** A door, a step, a railing and a person of 1.8 m in the picture.
 
+### Buildings are straight
+
+- Ridge, eaves, sills and lintels level; posts, door frames and shutters plumb; each thing held by something one can point at: a hinge, a nail, a bracket, a wall. The crookedness that makes a concept picture charming is **not** copied as a measure: on a model it reads as a mistake.
+- **Age is told by the matter, never by bending**: worn edges, chips, moss, fallen plaster with the laths behind it, one tile slipped. Nothing hangs loose.
+- In realistic, painted and dark styles **order the WHOLE house sculpted**, not only its surfaces: `$F views house out/house.glb`, `paint house sculpt`, `carve house` ([dense.md](dense.md#5b-sculpted-by-the-painter-the-ordinary-way)). It is there that beams stand out from plaster, stones at the corner from the wall, and the joints fall where the sheet has them.
+- What is repeated over many metres (planks, rubble, plaster, tiles) is matter: one square painted flat, the SAME square asked again as grey clay lit from the upper left, and `$F carve --surface clay.png colour.png --out textures/planks --tall 2 --deep 20`: normals, hollows, height and colour with borders that join, both cut along the same line. `--tall`: metres the square is high; `--deep`: millimetres from its deepest to its highest place.
+- Save such pictures without loss, or look at the hollows afterwards: a badly saved one looks like weak relief.
+
 ## 6. Dress it
 
 1. **Kit**: each piece modelled once with `shape.py` at the size of the cell, its origin at the middle of its foot, borders that fit on all four sides; two or three variants of what repeats most. `plan.blocks(level, kit={'wall': my_wall, ...})` puts yours in the place of the grey ones.

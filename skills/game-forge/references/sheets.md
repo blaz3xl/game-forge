@@ -83,6 +83,30 @@ Mend what is worst, and go on. A fold under the armpit, a wing on the back or a 
 
 **Fingers come from a real clip too**, as all movement does: a fist, and the hand closed round a weapon, are the closed hand of a clip of the bank, and the grip is fitted to that hand ([animation.md](animation.md)). Never angles out of one's head.
 
+## Sculpt
+
+Not a design sheet: the model's own grey pictures given back as a master's clay (`views`, `paint ID sculpt`, `carve`: [dense.md](dense.md#5b-sculpted-by-the-painter-the-ordinary-way)). The order is written by itself out of thing.json, in six parts, and **it is as good as what you put there**:
+
+| Part | Comes from | Write it when |
+|---|---|---|
+| What it is | `name`, `brief`, the side it is seen from | |
+| What stays | always: every outline, dot over dot; `"sculpt": {"stays"}` adds to it | something must stay straight, closed, smooth |
+| **What has thickness, and how much** | `"sculpt": {"relief": {piece: words}}`, else `"matter"`, else `"pieces"` | always for the three or four pieces that are looked at most |
+| What disappears | stains, soot, rust, damp: all that is only colour; `"gone"` | a mark of the sheet could be taken for a shape (a tattoo, a pattern) |
+| Matter and light | one grey clay, even light from the upper left | never |
+| What it is for | heights are measured out of it: shading, no drawn lines | never |
+
+```json
+"sculpt": {
+  "relief": {"planks": "laid lengthwise, parted by grooves 4 mm deep, where the sheet has them", "bands": "forged iron 5 mm thick, hammer marks, round nail heads 5 mm high"},
+  "stays": "everything straight and square"
+}
+```
+
+Say it as to a person who has to make it with their hands: where it begins, what holds it, how deep in millimetres, what lies over what. Not "detailed", "epic", "high quality". Before sending, read it once and ask: *would somebody who never saw the sheet make this very thing?* `$F order ID sculpt` prints it.
+
+`paint ID paint` orders the colour over that clay in the same way, for the third showing.
+
 ## What comes back
 
 `$F sheet FILE --want 3` counts the figures, compares their heights and looks at the ground. Then look yourself:

@@ -10,7 +10,7 @@ sheet → centimetres → DENSE → light → relief → clay, both side by side
 
 Everything here is the skill's own code, with plain Python and **numpy** (`import numpy` fails: say it, ask, `python3 -m pip install numpy`). No other program is used or asked for.
 
-Contents: [Before](#1-before-the-first-shape) · [Dense](#2-the-dense-one) · [Cloth](#3-cloth) · [Light](#4-the-light-one) · [Relief](#5-the-relief) · [Paint](#6-paint) · [Onto the bones](#7-onto-the-bones-and-moving-in-clay) · [Judge](#8-the-judge) · [Anything worn](#9-anything-worn) · [Not offered](#10-what-is-not-offered)
+Contents: [Before](#1-before-the-first-shape) · [Dense](#2-the-dense-one) · [Cloth](#3-cloth) · [Light](#4-the-light-one) · [Relief](#5-the-relief) · [**Sculpted by the painter**](#5b-sculpted-by-the-painter-the-ordinary-way) · [Hands](#hands) · [Paint](#6-paint) · [Onto the bones](#7-onto-the-bones-and-moving-in-clay) · [Judge](#8-the-judge) · [Anything worn](#9-anything-worn) · [Not offered](#10-what-is-not-offered)
 
 **One flow for everything, even a stone:** its sheet, approved; the model by code straight from that sheet, round the skeleton that its animation brings if it moves; relief and paint; real movements as they are; show it; mend only what they say.
 
@@ -71,6 +71,43 @@ dense.bake(few, [bag, flap], 'out/bake', 1024, heights={'bag': creases}, bare=ne
 - `bare`: 1 where there must be NO relief, such as a neck that has to meet a head painted apart.
 - `reach`: how far the dense skin may lie from the light one. Two layers that touch need it short.
 - 1024 dots for a thing in the hand, 2048 for somebody's clothes.
+
+## 5b. Sculpted by the painter: the ordinary way
+
+What parts a cheap model from a professional one of the same triangles is the **sculpt**, not the net and not the paint. So for realistic, painted and dark fantasy this comes first, and the dense model of section 2 is for what it cannot give (loose thickness, cord, a hem seen from inside). Flat styles (anime, toon, low-poly) do not use it. In the second showing: in grey, and already moving.
+
+```
+smooth model, right in outline and moving → grey pictures in even light → the painter gives them back as a master's high-detail clay → heights read out of them → few triangles, all the relief
+```
+
+```bash
+$F views keeper out/keeper.glb        # a picture for each part that its kind has to show; look at them: what is wrong here is wrong for ever
+$F paint keeper sculpt                # all at once, over those pictures and with the approved sheet beside them
+$F carve keeper                       # out/keeper-carved.glb: same bones and clips. About half a minute a picture, three minutes a whole body
+$F look out/keeper-carved.glb --relief --clay
+$F paint keeper paint && $F carve keeper --paint      # the third showing: colour over the same clay
+```
+
+- **Outline first.** The sculpt adds up to some millimetres; it mends no wrong shoulder. Breadths and lengths come from the sheet, before.
+- **Say what is thick and how much**, piece by piece, in `"sculpt": {"relief": {...}}` of thing.json ([sheets.md](sheets.md#sculpt)). Long exact orders gave better clay than short ones.
+- **Look at the sculpt before it is carved**: the same outline, the same vein in the same place seen from each side, nothing of the front on the back. If not, have that one alone made again: `paint ID sculpt-PANEL`.
+- `sculpt/read-PANEL.jpg` has the sculpt, what the heights give back, and the heights. If the second is duller than the first, the light of the sculpt was uneven: order it again.
+- The broad part moves the net where its points are near enough; the fine part goes into the picture. Boxes, blades and walls are never bent by it. A body of 20,000 triangles carries its muscles in the net; one of 3,000, in the picture.
+- Something standing off (a ring, a strap) has to be a piece of the net: the sculpt draws only its shadow on what lies behind.
+- `sculpt/bake` is what `Finish` asks for, when the colour is to be made by matters (section 6) and not painted.
+
+### Hands
+
+1. Begin from a whole hand, one skin from wrist to tips. Never from tubes put on a palm: it is seen at once and no sculpt hides it.
+2. Measure on the sheet the breadth of each finger at its middle joint, of the palm at the knuckles, and the length from wrist to tip; give them to the hand before anything else. An adult's index is 16 to 20 mm wide there, a heavy worker's 22.
+3. Fingers begin at the knuckles, well above the web that the palm shows; the back is longer than the palm.
+4. Two full balls in the palm, of the thumb and of the little finger, with the hollow between them.
+5. Some 900 triangles a hand. When faces are taken away: first the flat places, last tips, knuckles and folds; both sides of a cut in the picture together.
+6. The sculpt gives the rest: wrinkles of the knuckles, tendons, nails, lines of the palm. Four sides, the thumb told in each.
+7. Grip: lay the haft across the palm until the flesh is pressed by about 1.5 mm, then close each finger joint by joint, from knuckle to tip, until it touches; the thumb last, over the fingers.
+8. Measure the grip against the real haft: nothing deeper than 2 mm, no finger in the air. Each weapon has its own turns, by its thickness.
+9. Those turns are put on the fingers while the thing is held. No clip is changed.
+10. Where a fist closes, the palm's flesh has to go somewhere: push it out a little as the fingers turn, or it folds into itself.
 
 ## 6. Paint
 
