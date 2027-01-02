@@ -43,6 +43,20 @@ What grows out of a surface (hair, fur, grass, moss) and what changes on a skin 
 Others: far people take a new pose less often, shared out, but never whoever walks near: with the ground going by at every frame and the legs at every second one, they stumble; shadows only for what is near; two cheap layers that slide over each other instead of one that is computed.
 Whoever is within reach of a blow always moves whole: a trick of drawing never decides a fight.
 
+## Coming into the world without a stop
+
+"It drops for a moment while it loads" is hardly ever the number of triangles: it is one long thing done inside one frame. Count the frames of over 20 ms along the same ride, before and after, in the **browser and system that people play on** (Chrome on Windows speaks to the card through Direct3D and stops where Linux does not), as a first visit and as a second. What was found in a real game, 18 such frames down to 1, the worst from 116 ms to 21:
+
+- **A picture is undone and sent in the frame that first shows it**: 57 to 93 ms for one of 2048 dots. Undo it beforehand (`createImageBitmap`) and give the card a strip of it in each frame: .6 ms. The pictures inside a model too, before the model is shown.
+- **Whole numbers handed to a shader that wants decimals** (the bones of each point, a number of which piece it is): on Windows the program is made again at its first draw, 20 to 60 ms each. Ask for them as whole (`uvec4`, `vertexAttribIPointer`) or send decimals.
+- **Shapes made by code the first time somebody comes near them**: houses, stairs, large props, 10 to 60 ms each. Make them all behind the cover of the way in, a few at each picture.
+- **Programs**: whoever is not ready is left out of the picture for a moment, never waited for; and few are begun in one frame.
+- **Boxes and titles of the interface** stop it too, the first time the browser draws their shadows and cut-outs: 30 to 110 ms. Draw them once behind the cover, as good as clear.
+- **Throwing away costs as well**: fields and land left behind go a few at a time.
+- Long work in pieces that give way: the budget of a frame is worth nothing if one piece takes three times as much.
+
+Then look at the same places before and after: none of this may change a colour.
+
 ## Traps
 
 - Thinning may tear the paint: a face that goes from one piece of the picture to another wears a strip of somebody else's. `dense.light` keeps every seam; whatever was thinned by another program is asked with `$F facets FAR.glb --near NEAR.glb`. A share of the whole says nothing, the largest wrong face does. Then photograph the skin **near**, at every level, beside the original: the outline is no proof.
