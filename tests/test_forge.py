@@ -1073,15 +1073,6 @@ class Drawn(unittest.TestCase):
         p = coat.thick(.006).part('coat', '#aa3333', inside='#552222'); self.assertEqual(len(p.shares), len(p.v)); from forge.shape import outline; line = outline(p); self.assertEqual(len(line.f), len(p.f) - (p.inner[1] - p.inner[0])); self.assertIs(line.shares, p.shares)
         fold = coat.ink('fold', [('front', .09, 1.28), ('front', .08, 1.2)], [.02, 0]); self.assertTrue(fold.unlit and fold.double); self.assertEqual(len(fold.shares), len(fold.v))
 
-    def test_the_person_of_the_guide_comes_out_as_it_is_written(self):
-        if not importlib.util.find_spec('numpy'): self.skipTest('numpy is not here')
-        said = (SKILL / 'references' / 'cel.md').read_text('utf-8'); code = re.search(r'```python\n(.*?)```', said, re.S)[1].replace('PATH OF THE SKILL', SKILL.as_posix()).replace('things/ID/out/ID', 'ana')
-        with tempfile.TemporaryDirectory() as t:
-            (Path(t) / 'forge').mkdir(); r = subprocess.run([sys.executable, '-c', code], cwd=t, capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr); got = start._glb(Path(t) / 'forge' / 'ana.glb'); self.assertEqual(got['clips'], ['Idle', 'Walk']); self.assertGreater(got['bones'], 20)
-            if not importlib.util.find_spec('PIL'): return
-            from forge import through
-            f = Path(t) / 'forge' / 'ana.glb'; b = through.Body(f); through.keep(f, [through.clip(b, c) for c in ('Idle', 'Walk')]); self.assertEqual(through.lacking(f), [], 'the page holds back a person made as the guide says')
-
     def test_a_drawn_style_has_two_tones_and_no_more(self):
         try: import numpy as np
         except ImportError: self.skipTest('numpy is not here')
@@ -1161,6 +1152,8 @@ class Examples(unittest.TestCase):
         from forge.rig import Rig
         run('example', 'person', 'ann', cwd=self.at); run('build', 'ann', '--faces', '9000', cwd=self.at); out = self.at / 'forge' / 'things' / 'ann' / 'out'
         self.assertLess(join.triangles(out / 'ann.9000.glb'), 12000); self.assertIn('Jump_Air', Rig(out / 'ann.9000.glb').clips)
+        from forge import through
+        f = out / 'ann.9000.glb'; b = through.Body(f); through.keep(f, [through.clip(b, c) for c in Rig(f).clips]); self.assertEqual(through.lacking(f), [], 'a page would hold back the person of the guide')
         said = run('join', str(out / 'ann.9000.glb'), '--fixed', cwd=self.at).stdout; self.assertIn('hardly any skin', said); self.assertRegex(said, r'draws \d+ -> 5')
 
     def test_the_one_of_the_nineties(self):

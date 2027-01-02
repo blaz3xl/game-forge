@@ -261,7 +261,7 @@ class Body:
         for i, n in enumerate(names): self.rig.hang(n, pelvis, [at(t, math.tau * i / strips) for t in (0, .33, .66, 1.)])
         p = Part(name, v, f, tone).set(bones=[b for b in self.rig.names if b.startswith(name)], crease=180); p.tones = tones; p.facing_as, p.spread = ([tuple(map(float, x)) for x in y] for y in (light, way)); return p
 
-    def leaves(self, name, paths, wide, parent, tone='#ffc93c', thick=.008, up=(0, 1, 0), stiff=None):
+    def leaves(self, name, paths, wide, parent, tone='#ffc93c', thick=.008, up=(0, 1, 0)):
         """
         Flat tails of cloth that fly: the ends of a scarf, of a sash, of a ribbon. paths: for each, three places or more from its knot to its point; wide: half its width where it is broadest. Each has its own chain, hung from the bone `parent`: make it move with rig.sway(clip, only=name).
         """
