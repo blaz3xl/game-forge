@@ -1,7 +1,8 @@
 // What a page of one of the two services shows, as facts. It is given S (what to look for, and the order that was sent) and WHAT (to look,
 // or the one thing to press). The names of a page's parts change every few months, so the conversation is found by our own words: the
 // message is the block that holds the order, and the answer is what comes after it. Side lists and headings, where the titles of other
-// chats are, are stepped over; cookies and storage are not touched. It presses two things only: the temporary chat and send.
+// chats are, are stepped over; cookies and storage are not touched. It presses the temporary chat and send; and, to delete the one chat
+// that this program began, that chat's own options, «delete» and its confirmation, only while the page is at that chat's address.
 ((S, WHAT) => {
   if (location.origin !== S.origin) return { away: true };
   const seen = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
@@ -18,14 +19,28 @@
   const on = (b) => !!b && (['aria-pressed', 'aria-checked'].some((a) => b.getAttribute(a) === 'true') || like('^(turn off|disable|deactivate|exit|leave|desactivar|salir)').test(name(b)) || /(^|[\s_-])(temp-chat-on|active|selected|checked)(\s|$)/.test(b.className || ''));
   const off = (b) => b.disabled || b.getAttribute('aria-disabled') === 'true';
 
-  if (WHAT === 'send' || WHAT === 'temporary') {
-    const b = WHAT === 'send' ? send() : temp; if (!b) return { did: 'missing' };
+  if (WHAT === 'send' || WHAT === 'temporary' || WHAT === 'more' || WHAT === 'remove' || WHAT === 'sure') {
+    if (S.chat && location.pathname !== S.chat) return { did: 'moved' };     // looked at again, in the same breath as the press
+    let b = WHAT === 'send' ? send() : temp;
+    if (WHAT === 'more' || WHAT === 'remove' || WHAT === 'sure') {           // one and only one, and never in a side list of other chats
+      const other = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) { const r = n.getBoundingClientRect(); if (n.matches('nav, aside, [role=navigation], [role=complementary]') || r.height >= innerHeight * .6 && r.width <= Math.min(440, innerWidth * .4) && (r.left <= 1 || r.right >= innerWidth - 1) && !n.closest('[role=menu], [role=dialog], [role=alertdialog]')) return true; } return !!e.closest(S.user); };
+      const find = (css, label, root, within) => { const named = all(css, root).filter((e) => !other(e)); return named.length ? named : all(within, root).filter((e) => !other(e) && says(e, label)); };
+      let found = [];
+      if (!S.chat) return { did: 'moved' };
+      if (WHAT === 'more') found = find(S.more, S.moreLabel, document, 'button, [role=button]');
+      if (WHAT === 'remove') { const menus = all('[role=menu]'); if (menus.length === 1) found = find(S.remove, S.removeLabel, menus[0], '[role=menuitem]'); }
+      if (WHAT === 'sure') { const asks = all('[role=dialog], [role=alertdialog], dialog[open]'); if (asks.length === 1 && like(S.sureAbout).test(asks[0].innerText || '')) found = find(S.sure, S.removeLabel, asks[0], 'button'); }
+      if (found.length > 1) return { did: 'many' };
+      b = found[0];
+    }
+    if (!b) return { did: 'missing' };
     const link = b.closest('a'), all_ = [name(b), b.getAttribute('data-testid'), b.getAttribute('data-test-id'), link && link.href, link && name(link)].join(' ');
     if (link || like(S.buy).test(all_)) return { did: 'money' };              // nothing that leads to a plan, credits or a payment
     if (off(b)) return { did: 'off' };
     b.scrollIntoView({ block: 'nearest' });
     const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     if (!top || !(b.contains(top) || top.contains(b))) return { did: 'covered' };
+    if (WHAT === 'more') b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' }));   // some menus open on this
     b.click(); return { did: 'pressed' };
   }
   if (WHAT === 'focus') { if (!editor) return { did: 'missing' }; editor.focus(); return { did: 'pressed' }; }
@@ -95,6 +110,11 @@
     for (const w of list) { const m = like(w).exec(text); if (m) { const from = Math.max(text.lastIndexOf('\n', m.index), text.lastIndexOf('. ', m.index) + 1, 0); return text.slice(from, from + 300).split('\n').filter((x) => x.trim()).slice(0, 3).join(' ').trim().slice(0, 240); } }
     return null;
   };
+  // of the one long chat: is it the one this program began, is it full, is it not there
+  const outside = (css) => words.filter((w) => !w.node.parentElement.closest(css)).map((w) => w.node.data).join(' ');
+  const full = S.full ? phrase(S.full, told + '\n' + (composer ? words.filter((w) => composer.contains(w.node)).map((w) => w.node.data).join(' ') : outside(S.user))) : null;
+  const gone = S.gone ? phrase(S.gone, told + '\n' + outside(S.user)) : null;
+  const ours = !!S.mark && words.some((w, i) => bare(words.slice(i, i + 4).map((x) => x.node.data).join('')).includes(bare(S.mark).slice(0, 40)));
   const images = [...document.images].filter((i) => seen(i) && i.currentSrc && !aside(i));
   const facts = (i) => ({ src: i.currentSrc, w: i.naturalWidth, h: i.naturalHeight, shown: Math.round(i.getBoundingClientRect().width), whole: i.complete && i.naturalWidth > 0 });
   const near = editor ? (editor.closest('form, input-area-v2, input-container, fieldset') || editor.parentElement.parentElement || document.body) : document.body;
@@ -103,6 +123,6 @@
     editor: !!editor, text: editor ? (editor.value ?? editor.innerText ?? '') : '', send: !!send(), busy: !!stop || all('[role=progressbar], [aria-busy=true]').some(after),
     temporary: S.tempParam ? new URL(location.href).searchParams.get(S.tempParam) === 'true' : on(temp), temporaryButton: !!temp,
     files: document.querySelectorAll('input[type=file]').length, previews: [...near.querySelectorAll('img, [style*="background-image"]')].filter(seen).length, loading: all('[role=progressbar], mat-spinner', near).length,
-    asked: !!last, said: said.replace(/\s+/g, ' ').trim().slice(-200), there: last ? [] : images.map((i) => i.currentSrc), pictures: images.filter(after).map(facts),
+    full, gone, ours, asked: !!last, said: said.replace(/\s+/g, ' ').trim().slice(-200), there: last ? [] : images.map((i) => i.currentSrc), pictures: images.filter(after).map(facts),
   };
 })

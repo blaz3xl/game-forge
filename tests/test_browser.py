@@ -24,10 +24,11 @@ import unittest
 import urllib.request
 from pathlib import Path
 from unittest import mock
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_forge import CLI, ONE, SKILL, TWO, Folder, run                                    # noqa: E402  (it also finds the skill)
-from forge import browser, painters                                                 # noqa: E402
+from forge import browser, painters, sheet, tray                                    # noqa: E402
 
 try: from PIL import Image
 except ImportError: Image = None
@@ -42,20 +43,21 @@ class Page:
     """What the false service shows. Each test changes what it needs."""
     def __init__(self, url, **how):
         self.url, self.text, self.asked, self.files, self.temp, self.did = url, '', False, [], 'temporary-chat=true' in url, []
-        self.how = {'login': False, 'human': False, 'limit': None, 'refused': None, 'found': True, 'shown': 700, 'there': [], 'send': 'pressed', 'temporary': 'pressed', 'data': b'', 'goes': '', 'stays': True, **how}
+        self.how = {'login': False, 'human': False, 'limit': None, 'refused': None, 'found': True, 'shown': 700, 'there': [], 'send': 'pressed', 'temporary': 'pressed', 'data': b'', 'goes': '', 'stays': True, 'full': None, 'wander': '', **how}
 
     def look(self):
         h, size = self.how, (0, 0)
         if h['data'] and self.asked: size = Image.open(io.BytesIO(h['data'])).size
         return {'loaded': True, 'login': h['login'], 'human': h['human'], 'window': False, 'limit': h['limit'] if self.asked else None, 'refused': h['refused'] if self.asked else None, 'there': h['there'], 'editor': True, 'text': self.text, 'send': True, 'busy': False, 'temporary': self.temp and h['stays'],
-                'temporaryButton': True, 'files': 1, 'previews': len(self.files), 'loading': 0, 'asked': self.asked and h['found'], 'said': 'I would rather talk', 'pictures': [{'src': 'https://files.test/one.png', 'w': size[0], 'h': size[1], 'shown': h['shown'], 'whole': True}] if size[0] else []}
+                'temporaryButton': True, 'files': 1, 'previews': len(self.files), 'loading': 0, 'asked': self.asked and h['found'], 'ours': '/c/' in self.url, 'gone': None, 'full': h['full'] if self.url == h.get('full_at') else None, 'said': 'I would rather talk', 'pictures': [{'src': 'https://files.test/one.png', 'w': size[0], 'h': size[1], 'shown': h['shown'], 'whole': True}] if size[0] else []}
 
 
 class DevTools(threading.Thread):
     """A browser with a tab of the user's in it. It notes every command, and breaks long answers in pieces as a real one may."""
     def __init__(self, accept=True, **how):
         super().__init__(daemon=True); self.s = socket.create_server(('127.0.0.1', 0)); self.port = self.s.getsockname()[1]
-        self.accept_, self.how, self.tabs, self.seen, self.pongs, self.joined = accept, how, {'users-own': Page('https://bank.test/')}, [], 0, 0; self.start()
+        self.accept_, self.how, self.tabs, self.seen, self.pongs, self.joined = accept, how, {'users-own': Page('https://bank.test/')}, [], 0, 0
+        self.chats, self.deleted = [], []; self.start()                             # the chats that were begun here, and those deleted
 
     def run(self):
         while True:
@@ -91,12 +93,12 @@ class DevTools(threading.Thread):
         except (OSError, ValueError): c.close()
 
     def answer(self, method, p, tab):
-        if method == 'Target.createTarget': id_ = f'tab-{len(self.seen)}'; self.tabs[id_] = Page(p['url'], **self.how); return {'targetId': id_}
+        if method == 'Target.createTarget': id_ = f'tab-{len(self.seen)}'; self.tabs[id_] = Page('https://chatgpt.com/' if p['url'] in self.deleted else p['url'], **self.how); return {'targetId': id_}
         if method == 'Target.attachToTarget': return {'sessionId': p['targetId']}
         if method == 'Target.getTargetInfo': return {'targetInfo': {'url': self.tabs[p['targetId']].url}}
         if method == 'Target.closeTarget': self.tabs.pop(p['targetId']); return {}
         page = self.tabs[tab]
-        if method == 'Input.insertText': page.text += p['text']
+        if method == 'Input.insertText': page.text += p['text']; page.url = page.how['wander'] or page.url
         if method == 'DOM.setFileInputFiles': page.files = [Path(f).read_bytes() for f in p['files']]; self.names = p['files']
         if method == 'Page.getResourceTree': return {'frameTree': {'frame': {'id': 'f'}, 'resources': [{'url': 'https://files.test/one.png'}]}}
         if method == 'Page.getResourceContent': return {'base64Encoded': True, 'content': base64.b64encode(page.how.get('kept', page.how['data'])).decode()}
@@ -106,7 +108,12 @@ class DevTools(threading.Thread):
         if what == 'box': return {'result': {'objectId': 'box'}}
         if what == 'keep': return {'result': {'value': ''}}
         if what == 'focus': return {'result': {'value': {'did': 'pressed'}}}
-        did = page.how[what]
+        did = page.how.get(what, 'pressed')
+        chat = re.search(r'"chat": "([^"]*)"', p['expression'])
+        if chat and urlsplit(page.url).path != chat[1]: did = 'moved'
+        if what == 'send' and did == 'pressed' and page.url == 'https://chatgpt.com/': self.chats.append(f'https://chatgpt.com/c/chat-{len(self.chats) + 1}'); page.how['goes'] = page.how['goes'] or self.chats[-1]
+        if what == 'sure' and did == 'pressed': self.deleted.append(page.url); page.url = 'https://chatgpt.com/'
+        if what == 'more' and did == 'pressed': page.url = page.how.get('wander after', page.url)
         if what == 'temporary' and did == 'pressed': page.temp = True
         if what == 'send' and did == 'pressed': page.asked, page.text, page.url, page.temp = True, '', page.how['goes'] or page.url, page.temp and not page.how.get('button goes')
         return {'result': {'value': {'did': did}}}
@@ -261,7 +268,7 @@ class Batch(Quick):
         for service in browser.SITES:
             with self.assertRaises(SystemExit): painters.agree(self.f, 'browser', service, words='yes', mode='debug')
         self.assertEqual(painters.agree(self.f, 'hand')['way'], 'hand')
-        p = self.f.at / 'browser-pause.json'; row = json.loads(p.read_text('utf-8')); row['at'] -= 2 * 3600; p.write_text(json.dumps(row), 'utf-8')
+        p = self.f.at / 'browser-pause.json'; rows = json.loads(p.read_text('utf-8')); rows['chatgpt'].update(at=rows['chatgpt']['at'] - 2 * 3600, until=time.time() - 1); p.write_text(json.dumps(rows), 'utf-8')
         self.assertEqual(browser.paused(self.f, 'chatgpt'), ''); self.assertTrue(browser.paused(self.f, 'gemini'))
 
     def test_two_that_fail_end_it_and_the_note_says_nothing_private(self):
@@ -289,6 +296,193 @@ class Batch(Quick):
         a = self.agreed(); d, b = self.open()
         with self.assertRaises(SystemExit): browser.work(self.f, {**a, 'seal': 'of somebody else'}, [('a', 'b')], None, None, browser=b)
         self.assertEqual(d.seen, [])
+
+
+class Kept(Quick):
+    """A false browser that stays, joined anew by each batch."""
+    def setUp(self):
+        super().setUp()
+        if Image is None: self.skipTest('no Pillow')
+        self.f = self.forge([ONE, TWO]); self.d = DevTools(data=picture()); self.addCleanup(self.d.s.close); self.said = []
+
+    def batch(self, how, jobs=1, **page):
+        self.d.how.update(page); b = browser.Browser(browser.Direct(self.d.port, '/devtools/browser/x', 5))
+        return browser.work(self.f, how, [(f'thing{i}', 'object') for i in range(jobs)], lambda i, s: (f'paint {i}', []), lambda i, s, data: i, self.said.append, b)
+
+    def urls(self): return [q['params']['url'] for q in self.d.seen if q['method'] == 'Target.createTarget']
+
+
+class OneChat(Kept):
+    ROOT, ONE_, TWO_ = 'https://chatgpt.com/', 'https://chatgpt.com/c/chat-1', 'https://chatgpt.com/c/chat-2'
+
+    def setUp(self):
+        super().setUp(); self.a = painters.agree(self.f, 'browser', 'chatgpt', words='yes', mode='debug', normal='a normal chat too')
+
+    def kept(self): p = self.f.at / 'chatgpt-chat.json'; return json.loads(p.read_text('utf-8'))['url'] if p.exists() else ''
+
+    def test_the_same_chat_until_it_is_full_and_then_that_one_is_deleted(self):
+        with mock.patch.dict(browser.CHAT, {'most': 3}):
+            self.batch(self.a); self.assertEqual((self.kept(), self.urls()), (self.ONE_, [self.ROOT]))
+            self.batch(self.a); self.assertEqual((self.urls()[-1], self.d.deleted), (self.ONE_, []))
+            made, left, why = self.batch(self.a, 2); self.assertEqual((len(made), left, why), (2, [], ''))
+        self.assertEqual((self.d.deleted, self.urls()[-2:], self.kept()), ([self.ONE_], [self.ONE_, self.ROOT], self.TWO_))
+        orders = [q['params']['text'] for q in self.d.sent()]
+        self.assertTrue(all(x.startswith(browser.ONLY) for x in orders)); self.assertEqual(len(set(orders[:3])), 3, 'two alike in one chat cannot be told apart')
+
+    def test_when_the_page_says_it_is_too_long(self):
+        self.batch(self.a); made, left, why = self.batch(self.a, full='This conversation is too long', full_at=self.ONE_)
+        self.assertEqual((len(made), why, self.d.deleted, self.kept()), (1, '', [self.ONE_], self.TWO_)); self.assertEqual(len(self.d.sent()), 2, 'nothing was typed in the full chat')
+
+    def test_slow_is_three_times_the_first_ones(self):
+        c = browser.Chat(self.f); c.begin(self.ONE_)
+        self.assertEqual([bool(c.took(s)) for s in (30, 40, 20, 85, 91)], [False, False, False, False, True])
+
+    def test_when_in_doubt_nothing_is_deleted_and_the_user_is_told_which(self):
+        for how in ({'more': 'missing'}, {'remove': 'many'}, {'sure': 'money'}, {'wander after': 'https://chatgpt.com/c/theirs'}):
+            with self.subTest(how=how), mock.patch.dict(browser.CHAT, {'most': 1}):
+                self.d.how = {'data': picture(), **how}; self.said.clear(); made, _, _ = self.batch(self.a)
+                self.assertEqual((len(made), self.d.deleted, self.kept()), (1, [], '')); self.assertIn(f'by hand: {self.d.chats[-1]}', ' '.join(self.said))
+        self.assertEqual(self.d.pressed('sure')[1:], [], 'only the case where the button itself was refused pressed at it')
+
+    def test_an_address_that_was_not_written_here_is_nobodys(self):
+        (self.f.at / 'chatgpt-chat.json').write_text(json.dumps({'url': 'https://chatgpt.com/c/theirs', 'seal': 'of somebody else', 'sent': 99, 'times': []}), 'utf-8')
+        self.batch(self.a); self.assertEqual((self.urls(), self.d.deleted), ([self.ROOT], []))
+        d, b = self.open(); b.normal = True
+        with self.assertRaises(PermissionError): b.call('Target.createTarget', {'url': 'https://chatgpt.com/c/theirs'})
+
+    def test_the_address_changes_under_us(self):
+        self.batch(self.a); made, left, why = self.batch(self.a, wander='https://chatgpt.com/c/theirs')
+        self.assertEqual((made, self.d.deleted, len(self.d.pressed('send'))), ([], [], 1)); self.assertEqual(self.kept(), self.ONE_); self.assertTrue(why)
+
+    def test_the_user_deleted_it_meanwhile(self):
+        self.batch(self.a); self.d.deleted.append(self.ONE_); made, _, _ = self.batch(self.a)
+        self.assertEqual((len(made), self.d.deleted, self.d.pressed('more'), self.kept()), (1, [self.ONE_], [], self.TWO_)); self.assertIn('not there any more', ' '.join(self.said))
+
+    def test_without_its_own_yes_as_before(self):
+        a = painters.agree(self.f, 'browser', 'chatgpt', words='yes', mode='debug')
+        made, _, why = self.batch(a, refused='Image generation is unavailable in this temporary chat.'); self.assertEqual(made, []); self.assertIn('--normal-chats', why)
+        self.assertEqual((self.urls(), self.kept()), ([browser.SITES['chatgpt']['start']], ''))
+
+
+class Relay(Kept):
+    LIMIT = 'You have reached your image limit.'
+
+    def two(self, first='codex', then='gemini', **how):
+        for i, who in enumerate((first, then)):
+            painters.agree(self.f, 'codex', words='yes', then=bool(i)) if who == 'codex' else painters.agree(self.f, 'browser', who, words='yes, go on', mode='debug', then=bool(i), **how)
+        return painters.queue(self.f)
+
+    def relay(self, says='painted: there', jobs=2):
+        calls, web = [], []
+        def codex(i, s): calls.append(i); return says
+        def browse(how, left):
+            made, _, why = self.batch(how, len(left)); web.append(how['service']); return made, left[len(made):], why
+        made, left, why = painters.relay(self.f, [(f'thing{i}', 'object') for i in range(jobs)], codex, browse, self.said.append)
+        return calls, web, made, left, why
+
+    def test_the_same_pictures_go_to_the_next_at_once(self):
+        self.two(); calls, web, made, left, why = self.relay(painters.NO_QUOTA + "You've hit your usage limit. Try again in 3 hours 5 minutes.")
+        self.assertEqual((calls, web, len(made), left, why), (['thing0'], ['gemini'], 2, [], '')); self.assertIn('Gemini goes on', ' '.join(self.said))
+        self.assertAlmostEqual(painters.resting(self.f, 'codex')[0] - time.time(), 3 * 3600 + 300, delta=60)
+        calls, web, made, _, _ = self.relay(); self.assertEqual((calls, web), ([], ['gemini']), 'codex is not asked again before its hour')
+
+    def test_when_none_has_quota_one_line_with_the_hours(self):
+        self.two(); self.d.how['limit'] = self.LIMIT
+        calls, web, made, left, why = self.relay(painters.NO_QUOTA + "You've hit your usage limit.")
+        self.assertEqual((len(calls), web, made, len(left)), (1, ['gemini'], [], 2)); self.assertNotIn('\n', why)
+        for x in ('Codex until ', 'Gemini until ', 'forge.py orders'): self.assertIn(x, why)
+        self.assertEqual(self.relay()[:2], ([], []))
+
+    def test_the_first_takes_back_when_its_hour_comes(self):
+        self.two('gemini', 'codex'); painters.rest(self.f, 'gemini', self.LIMIT); self.assertEqual(self.relay()[:2], (['thing0', 'thing1'], []))
+        with mock.patch.object(time, 'time', lambda real=time.time: real() + 3700): self.assertEqual(self.relay()[:2], ([], ['gemini']))
+
+    def test_the_other_browser_only_if_it_was_agreed_before(self):
+        painters.agree(self.f, 'browser', 'gemini', words='yes', mode='debug'); painters.rest(self.f, 'gemini', self.LIMIT)
+        with self.assertRaises(SystemExit): painters.agree(self.f, 'browser', 'chatgpt', words='yes', mode='debug', then=True)
+        (self.f.at / 'browser-pause.json').unlink(); self.two('gemini', 'chatgpt'); painters.rest(self.f, 'gemini', self.LIMIT)
+        self.assertEqual(painters.paused(self.f, 'chatgpt'), '')
+
+    def test_who_may_relieve(self):
+        with self.assertRaises(SystemExit): painters.agree(self.f, 'codex', words='yes', then=True)           # nothing to relieve
+        painters.agree(self.f, 'codex')
+        for args, kw in ((('browser', 'gemini'), {'mode': 'debug'}), (('browser', 'gemini'), {'mode': 'together', 'words': 'yes'}), (('hand',), {'words': 'yes'}), (('codex',), {'words': 'yes'}), (('browser', 'chatgpt'), {'mode': 'debug', 'words': 'yes'})):
+            with self.subTest(args=args, **kw), self.assertRaises(SystemExit) as e: painters.agree(self.f, *args, then=True, **kw)
+        self.assertIn('one account', str(e.exception)); self.assertEqual(len(painters.queue(self.f)), 1)
+        painters.agree(self.f, 'browser', 'chatgpt', words='yes', mode='debug', normal='a normal chat too', then=True)
+        self.assertEqual([painters.label(h) for h in painters.able(self.f)], ['codex', 'chatgpt'])
+        rows = painters.queue(self.f); rows[1]['seal'] = 'of somebody else'; (self.f.at / 'painter.json').write_text(json.dumps(rows), 'utf-8')
+        self.assertEqual([painters.label(h) for h in painters.able(self.f)], ['codex'])
+
+    def test_the_question_for_both_at_once(self):
+        rows = [{'browser': 'Brave', 'port': (1, '/devtools/browser/x')}]
+        self.assertTrue(browser.question('gemini', 'en', rows, after='codex').startswith('Codex paints; when it has no quota left, may Gemini go on in your Brave?'))
+        self.assertTrue(browser.question('gemini', 'es', rows, then='codex').startswith('Pinta Gemini en tu Brave; cuando se quede sin cupo, ¿puede seguir Codex?'))
+
+    def test_the_hour_that_is_told(self):
+        now = time.mktime((2027, 1, 2, 12, 0, 0, 0, 0, -1)); at = lambda d, h, m=0: time.mktime((2027, 1, d, h, m, 0, 0, 0, -1))
+        for says, want in (('It resets at 18:40.', at(2, 18, 40)), ('try again at 6:05 PM', at(2, 18, 5)), ('Se restablece a las 6:05 p. m.', at(2, 18, 5)), ('hasta mañana a las 9:00', at(3, 9)),
+                           ('resets at 8:00', at(3, 8)), ('try again in 2 days 3 hours', now + 2 * 86400 + 3 * 3600), ('vuelve en 1 hora y 5 minutos', now + 3900),
+                           ('try again at Jan 9th, 2027 3:04 PM.', at(9, 15, 4)), ('no more pictures for now', now + 3600)):
+            self.assertEqual(painters.back(says, now), want, says)
+
+
+class Tray(Kept):
+    def setUp(self):
+        super().setUp()
+        row = {'browser': 'Brave', 'folder': self.at, 'via': 'direct', 'port': (self.d.port, '/devtools/browser/x')}
+        (self.at / 'DevToolsActivePort').write_text('x')
+        p = mock.patch.object(browser, 'look', lambda: [row]); p.start(); self.addCleanup(p.stop)
+        painters.agree(self.f, 'browser', 'gemini', words='yes', mode='debug')
+
+    def leave(self, id_, text='a jug'): tray.leave(self.f, id_, 'object', text, [])
+    def out(self, id_): return self.f.at / 'things' / id_ / 'sheets' / 'object.png'
+
+    def run_tray(self, *steps, hours=1):
+        """Runs it; after each picture the next step is done, and after the last one it is stopped."""
+        steps = list(steps)
+        def say(x):
+            self.said.append(x)
+            if x.startswith('painted:'): steps.pop(0)() if steps else tray.stop(self.f)
+        guard = threading.Timer(20, lambda: tray.stop(self.f)); guard.start(); self.addCleanup(guard.cancel)
+        return tray.run(self.f, hours, say)
+
+    def test_one_allow_and_a_rewritten_order_is_painted_again(self):
+        self.leave('keeper'); seen = []
+        def again(): seen.append(tray.is_open(self.f)); self.leave('keeper', 'a blue jug')
+        done, left = self.run_tray(again)
+        self.assertEqual((done, left, self.d.joined, seen), (2, [], 1, [True])); self.assertEqual([q['params']['text'][-10:] for q in self.d.sent()][1], 'a blue jug')
+        self.assertTrue(self.out('keeper').exists()); self.assertTrue(self.out('keeper').with_name('object.before-1.png').exists())
+        self.assertFalse(tray.is_open(self.f)); self.assertEqual(list(self.d.tabs), ['users-own']); self.assertFalse(list(self.out('keeper').parent.glob('.*')))
+        self.assertTrue(self.said[1].startswith('OPEN')); self.assertIn('tray --stop', self.said[1])
+
+    def test_rewritten_while_it_was_painted(self):
+        self.leave('keeper'); keep = painters.take
+        def take(*a):
+            if not self.d.sent()[1:]: self.leave('keeper', 'a blue jug')
+            return keep(*a)
+        with mock.patch.object(painters, 'take', take): done, left = self.run_tray(lambda: None)
+        self.assertEqual((done, len(self.d.sent()), left), (2, 2, []))
+
+    def test_codex_takes_over_by_itself(self):
+        painters.agree(self.f, 'codex', words='yes', then=True); self.leave('keeper'); self.d.how['limit'] = 'You have reached your image limit.'
+        def paint(text, out, refs=(), model=None):
+            self.assertIn(sheet.END, text); out.parent.mkdir(parents=True, exist_ok=True); out.write_bytes(picture()); return f'painted: {out}'
+        with mock.patch.object(sheet, 'paint', paint): done, left = self.run_tray()
+        self.assertEqual((done, left, len(self.d.sent())), (1, [], 1))
+
+    def test_with_none_left_it_says_so_once_and_waits(self):
+        self.leave('keeper'); painters.rest(self.f, 'gemini', 'You have reached your image limit.')
+        threading.Timer(.5, lambda: tray.stop(self.f)).start(); done, left = self.run_tray()
+        self.assertEqual((done, left, self.d.sent()), (0, ['keeper object'], [])); self.assertEqual(sum('No painter has quota' in x for x in self.said), 1)
+
+    def test_hours_and_one_at_a_time(self):
+        for h in (0, 15):
+            with self.assertRaises(SystemExit): tray.run(self.f, h)
+        self.assertEqual(self.run_tray(hours=1e-9), (0, []))
+        (self.f.at / 'tray' / 'open').touch()
+        with self.assertRaises(SystemExit): tray.run(self.f, 1)
+        r = run('paint', 'keeper', 'turnaround', cwd=self.at); self.assertIn('left for the tray', r.stdout); self.assertTrue((self.f.at / 'tray' / 'keeper.turnaround.json').exists())
 
 
 class Command(Quick):
@@ -337,7 +531,7 @@ class Words(Quick):
 
     def test_normal_chats_are_asked_apart_and_only_of_chatgpt(self):
         rows = [{'browser': 'Brave', 'port': (1, '/devtools/browser/x')}]
-        for lang, needs in (('es', ('chats NORMALES', 'historial', 'ajustes de datos', 'Codex')), ('en', ('NORMAL chats', 'history', 'data settings', 'Codex'))):
+        for lang, needs in (('es', ('UN chat normal', 'historial', 'ajustes de datos', 'Codex', 'riesgo')), ('en', ('ONE normal chat', 'history', 'data settings', 'Codex', 'risk'))):
             for x in needs: self.assertIn(x, browser.question('chatgpt', lang, rows)); self.assertNotIn(x, browser.question('gemini', lang, rows))
         self.assertEqual(browser.WAIT['allow'], 5); self.assertIn("'allow': 900", (SKILL / 'scripts' / 'forge' / 'browser.py').read_text('utf-8'))
 

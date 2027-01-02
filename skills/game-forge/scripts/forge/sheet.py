@@ -16,6 +16,7 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter, PngImagePlugin
 
+from .painters import NO_QUOTA
 from .shape import cross, size, sub, unit
 
 GROUND = 'a perfectly flat, even {ground} background with no gradient, no floor, no cast shadow, no frame and no text, letters, numbers, arrows or signatures anywhere'
@@ -206,12 +207,13 @@ def paint(text, out, refs=(), model=None):
             shutil.copy(r, copy); cmd += ['-i', str(copy)]
         run = subprocess.run(cmd + ['-'], input=text, text=True, encoding='utf-8', errors='replace', capture_output=True, timeout=1500)
     told = run.stdout + run.stderr
-    if 'usage limit' in told.lower(): return 'the painter has no quota left for now: ' + next((x.strip() for x in told.splitlines() if 'usage limit' in x.lower()), '')
+    if 'usage limit' in told.lower(): return NO_QUOTA + next((x.strip() for x in told.splitlines() if 'usage limit' in x.lower()), '')
     sid = re.search(r'session id:\s*([0-9a-f-]+)', told, re.I)
     where = home / sid[1] if sid and (home / sid[1]).is_dir() else home
     made = sorted((p for p in where.rglob('*.png') if p.stat().st_mtime >= begun), key=lambda p: p.stat().st_mtime)
     if not made: return 'no picture came back: ' + told.strip()[-400:]
-    old = put_aside(out); shutil.copy(made[-1], out); out.with_suffix('.order.txt').write_text(text, encoding='utf-8')
+    part = out.with_name(f'.{out.name}.part'); shutil.copy(made[-1], part)
+    old = put_aside(out); part.replace(out); out.with_suffix('.order.txt').write_text(text, encoding='utf-8')
     return f'painted: {out}' + (f' (the one before: {old.name})' if old else '')
 
 
