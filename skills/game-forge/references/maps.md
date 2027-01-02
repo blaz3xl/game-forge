@@ -48,6 +48,23 @@ The kit in its place, in one grey, with the light of the game and nothing painte
 - In realistic, painted and dark styles **order the WHOLE house sculpted**, not only its surfaces: `$F views house out/house.glb`, `paint house sculpt`, `carve house` ([dense.md](dense.md#5b-sculpted-by-the-painter-the-ordinary-way)). It is there that beams stand out from plaster, stones at the corner from the wall, and the joints fall where the sheet has them.
 - What is repeated over many metres (planks, rubble, plaster, tiles) is matter: one square painted flat, the SAME square asked again as grey clay lit from the upper left, and `$F carve --surface clay.png colour.png --out textures/planks --tall 2 --deep 20`: normals, hollows, height and colour with borders that join, both cut along the same line. `--tall`: metres the square is high; `--deep`: millimetres from its deepest to its highest place.
 - Save such pictures without loss, or look at the hollows afterwards: a badly saved one looks like weak relief.
+- The one bend an old house may have is its ridge: 5 to 8 cm lower in the middle, with all that lies on it following (long pieces cut in eight, or they cannot bend).
+
+### What makes it look old and not new
+
+Judged beside what the game already has, by day, by night and at the door, this is what a well-built house still lacks:
+
+- **Wood too pale, all of one tone.** Three to five tones from board to board, darks and lights far apart, worn edges paler, joints nearly black. Measure it beside the wood that looks good in the game (mean lightness and how much it varies): "darker" is not an order, a number is.
+- **Blurred from near.** One picture over a whole house has too few dots at the door. Lay over it a small repeated surface per matter (grain, lime, stone), as light, dark and relief only, that fades out at about 10 m. It costs next to nothing.
+- **A roof in straight rows.** Each tile its own length, some tilted, one or two gone; each row casts a shade on the next; moss thickest at the eaves and on the side without sun, its border broken by noise. Both slopes from one picture look alike: tell the moss apart from the picture.
+- **Walls that turn yellow by a fire.** Lime gives back more than wood: cap it, or wood and wall become one colour.
+- **What has no view of its own** (chamfers, undersides, door leaves, the room behind) shows the colour of the wall. Give each a matter before the first picture.
+
+A painter keeps the shape it is given: stones built as domes come back as eggs, and a seam between two pieces of wall comes back as a beam. One wall, one outline; stones as blocks.
+
+### From one house to a street
+
+One mesh of each part, drawn once for all the houses; from each house's name come its roof, dormer, tint and moss, and whether it is turned left for right (a mesh of its own: a negative size turns the faces inside out). Two or three roofs and two tints already make a street of which nobody says "the same house". Judge it with five in one picture, as it is walked.
 
 ## 6. Dress it
 
