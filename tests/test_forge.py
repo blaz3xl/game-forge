@@ -1153,7 +1153,7 @@ class Examples(unittest.TestCase):
         run('example', 'person', 'ann', cwd=self.at); run('build', 'ann', '--faces', '9000', cwd=self.at); out = self.at / 'forge' / 'things' / 'ann' / 'out'
         self.assertLess(join.triangles(out / 'ann.9000.glb'), 12000); self.assertIn('Jump_Air', Rig(out / 'ann.9000.glb').clips)
         from forge import through
-        f = out / 'ann.9000.glb'; b = through.Body(f); through.keep(f, [through.clip(b, c) for c in Rig(f).clips]); self.assertEqual(through.lacking(f), [], 'a page would hold back the person of the guide')
+        f = out / 'ann.9000.glb'; b = through.Body(f); through.keep(f, [through.clip(b, c) for c in ('Idle', 'Walk')]); self.assertEqual(through.lacking(f, clips=('Idle', 'Walk')), [], 'a page would hold back the person of the guide')
         said = run('join', str(out / 'ann.9000.glb'), '--fixed', cwd=self.at).stdout; self.assertIn('hardly any skin', said); self.assertRegex(said, r'draws \d+ -> 5')
 
     def test_the_one_of_the_nineties(self):

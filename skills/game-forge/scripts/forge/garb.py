@@ -318,6 +318,10 @@ class Body:
             return out
         return g
 
+    def tied(self, cloth, y, over=.10):
+        """Cloth held by a belt at the height y: there and below it goes with the hips, as belt, buckle and skirt do; `over` metres higher it is free again. Before it is cut."""
+        t = np.clip((cloth.v[:, 1] - y - .015) / over, 0, 1)[:, None]; w = np.zeros_like(cloth.w); w[:, self.rig.joints.index(self.rig.role('hips'))] = 1.; cloth.w = cloth.w * t + w * (1 - t); return cloth
+
     def ring(self, cloth, y, high, far, thick=.004, tilt=0.):
         """A band round a skin: belt, hem, collar. Cut from it at the height y, so it lies on it all round. tilt: metres that its front is lower."""
         f = lambda v: v[:, 1] + tilt * v[:, 2] / .1; return cloth.cut(lambda v: np.where(self.sleeve_(v)[0] > .5, -1., 1.) if np.abs(v[:, 0]).max() > .3 else np.ones(len(v)), lambda v: f(v) - (y - high / 2), lambda v: y + high / 2 - f(v)).out(far).thick(thick)

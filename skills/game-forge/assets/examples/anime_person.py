@@ -85,7 +85,8 @@ body.place(rig, head, lm)
 g = garb.Body(rig, **BODY)
 belt_y, hem_y = y(WAIST), y(HEM)
 skin = g.trunk(sleeves=True, loose=.006, faces=1200, to=1.1, sleeve=lambda t: 1.02 + (SLEEVE_WIDE - 1.02) * np.clip(t / .5, 0, 1))
-dress = skin.cut(g.hem(belt_y - .01), g.throat(.044), g.along('l', SLEEVE), g.along('r', SLEEVE))
+g.tied(skin, belt_y)                                            # at the belt it goes with the hips, as belt, buckle and skirt do
+dress = skin.cut(g.hem(belt_y - .03), g.throat(.044), g.along('l', SLEEVE), g.along('r', SLEEVE))
 parts = [*head, body.neck(rig, .56, SKIN), dress.thick(.004).part('dress', DRESS, inside=DRESS_DARK)]
 near = lambda v: .1 - np.hypot(np.abs(v[:, 0]) - .036, v[:, 1] - y(NECK))                                # a collar of two round leaves
 parts.append(dress.cut(near).finer().cut(lambda v: .042 - np.hypot(np.abs(v[:, 0]) - .036, (v[:, 1] - y(NECK)) * 1.05)).out(.003).thick(.003).part('collar', WHITE))
@@ -139,6 +140,7 @@ parts += g.leaves('scarf', fly, .034, 'spine_03', SCARF)
 if FACES: cel.lighter(parts, FACES)
 parts += cel.lines(parts, wide=.0032, uneven=.5, tone=LINE)
 rig.calm(parts=parts)
+if 'Walk' in CLIPS: rig.bend('Walk', arms=-15)                    # below 0 the arms open: past the skirt and the bag
 rig.halves()
 g.swing(CLIPS)
 for c in CLIPS: rig.sway(c, stiff=.45, only='scarf', wind=(1.5, 2, -7) if c in ('Jog', 'Run') else (.6, 1.5, -2.5))

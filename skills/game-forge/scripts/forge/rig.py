@@ -679,7 +679,7 @@ class Rig:
                     u = turnv(w[home], outs[i]); u = unit((u[0], 0., u[2])); pts = [apply(w[home], rest[i][0])]
                     for l in range(1, len(rest[i])):
                         late = [apply(frames[at(k - d)][home], rest[i][l]) for d in range(1 + 2 * l)]
-                        lag = sub(mul(tuple(sum(q[a] for q in late) for a in range(3)), 1 / len(late)), late[0]); lag = sub(lag, mul(u, min(0., dot(lag, u))))
+                        lag = sub(mul(tuple(sum(q[a] for q in late) for a in range(3)), 1 / len(late)), late[0]); lag = sub(lag, mul(u, min(0., dot(lag, u)))); lag = mul(lag, min(1., .16 * sum(long_[i][:l]) / (size(lag) or 1.)))      # who drops from a jump does not open it like an umbrella
                         p = add(add(late[0], lag), mul(u, sum(s * wide[l][at(k + d - 3)] for d, s in enumerate(soft)) / sum(soft)))      # late, and never towards the leg
                         pts.append(add(pts[-1], mul(unit(sub(p, pts[-1])), long_[i][l - 1])))
                     rows.append(pts)

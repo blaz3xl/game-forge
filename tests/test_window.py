@@ -1,5 +1,6 @@
 """One window for everything shown, what it writes down, the pieces joined, and the proposals about the plugin."""
 import http.client
+import importlib.util
 import json
 import os
 import sys
@@ -70,6 +71,7 @@ class Window(Moving):
         self.assertEqual(self.f.log(), [])
         run('answer', 'sheets', 'keeper', 'yes', cwd=self.at); self.assertEqual(self.f.showings()[0]['by'], 'chat'); self.assertIn('NEXT [model]', run('status', cwd=self.at).stdout)
 
+    @unittest.skipUnless(importlib.util.find_spec('PIL'), 'no Pillow')
     def test_a_grey_model_turns_with_its_clips_and_through_holds_nothing_up(self):
         self.model('clay')
         said, page = self.show('clay', {'answer': 'yes'}); self.assertIn('note (it holds nothing up)', said); self.assertIn('"grey": true', page); self.assertIn('"Walk"', page); self.assertIn('look/trial.js', page)
@@ -103,6 +105,7 @@ class Window(Moving):
 
 
 class Joined(Moving):
+    @unittest.skipUnless(importlib.util.find_spec('PIL'), 'no Pillow')
     def test_pieces_of_one_material_become_one_draw_and_what_is_asked_stays(self):
         from forge import look
         from forge.glb import Glb
@@ -127,6 +130,7 @@ class Looks(Folder):
         skin = tube('leg_l', [mid(0), mid(.5), mid(1)], .06, sides=12, steps=12); cloth = tube('trouser_l', [mid(-.1), mid(.35), mid(.75)], .08, sides=16, steps=8)
         out = self.at / 'k.glb'; glb.write(out, [skin, cloth], r, clips=['Idle']); return out, mid
 
+    @unittest.skipUnless(importlib.util.find_spec('PIL'), 'no Pillow')
     def test_fixed_takes_out_what_is_hidden_and_keeps_a_margin(self):
         from forge import look
         f, mid = self.leg(); out, before, after = join.join(f, fixed=True); had = {s.name: s for s in look.load(f)}

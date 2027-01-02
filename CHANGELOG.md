@@ -43,6 +43,7 @@ Mended:
 - `instead OLD NEW --game .` stopped with an error.
 - After a thing was finished, `status` asked again for sheets that were accepted already.
 - `calm` left the hands inside a wide skirt or a bag: it looks at what is worn.
+- A skirt opened like an umbrella when somebody landed from a jump, and a belt sank into the cloth of a runner (`garb` `tied`).
 - `thin` mixed up which bone moves each corner of a piece that had its shares already.
 - `join --fixed` says it when hardly any skin was hidden, and why that is right.
 - A flat engine (Phaser, PixiJS...) was taken for pixel art. Now the look is asked, unless the game says pixels.

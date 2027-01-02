@@ -318,7 +318,7 @@ def lighter(parts, faces):
     for p in parts:
         if p.inner: p.f, p.tones, p.inner = p.f[:p.inner[0]] + p.f[p.inner[1]:], p.tones[:p.inner[0]] + p.tones[p.inner[1]:], None      # from afar nobody sees a lining
     lit = [p for p in parts if not p.unlit]; flat = sum(len(p.f) for p in parts) - sum(len(p.f) for p in lit)
-    weigh = {id(p): len(p.f) * (1.8 if p.name.startswith(('head', 'face', 'lock', 'hand', 'fingers', 'dress', 'top', 'coat')) else 1.) for p in lit}; share = max(600, (faces - flat) / 1.5) / sum(weigh.values())
+    weigh = {id(p): len(p.f) * (1.8 if p.name.startswith(('head', 'face', 'lock', 'hand', 'fingers', 'dress', 'top', 'coat', 'legs', 'arm', 'trousers')) else 1.) for p in lit}; share = max(600, (faces - flat) / 1.5) / sum(weigh.values())
     for p in lit:
         if share < 1 and len(p.f) > 24 and not p.uv: thin([p], max(24, int(weigh[id(p)] * share)))
     return parts
