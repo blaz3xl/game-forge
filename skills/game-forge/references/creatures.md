@@ -19,6 +19,19 @@ Rules that make a fight fair: the warning is seen (body), read (mark on the grou
 6. **Family**: three to five variants from one body by proportion, pieces (horns, plates, rags), one dye and one different attack. A change of colour alone is not another monster.
 7. **Voice**: idle, notices you, warns, strikes, is hit, dies. Six sounds, two takes each. [sound.md](sound.md)
 
+## A beast on four legs
+
+What makes it that beast and not its tame cousin, by numbers read off the sheet with a grid of metres over it:
+
+- **Throat**: the line from chin to breast. A few centimetres too low and the animal is fat.
+- **Ears**: broad leaves with a closed root sunk in the skull, hollow in front, thick at the root and thin at the rim.
+- **Brow**: heavy, falling towards the snout, over the upper third of a small eye with ONE thick lid, the corner of the mouth level. Rising brow, rings of lids and a raised corner make the same skull friendly.
+- **Mane**: many short flat tufts laid backwards, each row beginning where the one before is half gone, rolled to either hand. Long ones far apart look like a pineapple; in one line, sewn on.
+- **Legs** thick to the ground; whatever grows out of them has a root.
+- **Clips** of a bank's animal with other lengths of bone and nothing else: one that does not fit is left out and said, never mended by hand. Look at the rest pose first: its mouth may be open.
+
+Its coat: [dense.md](dense.md#a-beast-with-a-coat).
+
 ## A boss
 
 It is a small story in three acts, and each act teaches something that the next one demands.
