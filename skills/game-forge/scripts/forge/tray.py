@@ -35,6 +35,14 @@ def leave(forge, id_, sheet_, text, refs):
     part.write_text(json.dumps(row, ensure_ascii=False), encoding='utf-8'); part.replace(box / f'{id_}.{sheet_}.json')
 
 
+def first(forge, names=None):
+    """What is most needed is painted before the rest: names of things, or THING.SHEET, in their order. It is read at each turn, so it may be changed while the tray is open. Without names, those that are written."""
+    f = _box(forge) / 'FIRST'
+    if names is not None: f.parent.mkdir(parents=True, exist_ok=True); f.write_text('\n'.join(names) + '\n', encoding='utf-8')
+    try: return f.read_text(encoding='utf-8').split()
+    except OSError: return []
+
+
 def stop(forge):
     if not is_open(forge): return False
     (_box(forge) / 'STOP').touch()
@@ -42,9 +50,10 @@ def stop(forge):
 
 
 def _waiting(forge):
-    """[(file, thing, sheet, what it says)], the oldest first: the orders whose picture is not there and whose references are."""
-    out = []
-    for p in sorted(_box(forge).glob('*.json'), key=lambda p: (p.stat().st_mtime, p.name)):
+    """[(file, thing, sheet, what it says)], what is in FIRST before the rest and then the oldest: the orders whose picture is not there and whose references are."""
+    out, line = [], first(forge)
+    turn = lambda p: min((n for n, x in enumerate(line) if x in (p.stem, p.stem.rpartition('.')[0])), default=len(line))
+    for p in sorted(_box(forge).glob('*.json'), key=lambda p: (turn(p), p.stat().st_mtime, p.name)):
         id_, _, sheet_ = p.stem.rpartition('.')
         try: said = p.read_text(encoding='utf-8'); row = json.loads(said)
         except (OSError, ValueError): continue

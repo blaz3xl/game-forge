@@ -136,3 +136,42 @@ def skins(path, matters):
         got, want = relief(s), WANTED[m]; real = shaped(s) if got else 0.; got = got and (math.hypot(got[0], real), got[1]); ok = bool(got) and got[0] >= want[0] and got[1] >= want[1]; fine &= ok
         lines.append(f'  {"ok  " if ok else "LOOK"} {s.name}, {m}: ' + (f'folds and seams {got[0]:.1f} ({real:.1f} of them real shape), grain {got[1]:.1f} degrees' if got else 'no picture of relief: it will look like plastic') + ('' if ok else f'; {m} that convinces has {want[0]:g} and {want[1]:g}'))
     return lines, fine
+
+
+# ---- a model for afar, thinned from the near one -------------------------------------------------------------------------------------
+def _wears(path):
+    """The places of a file in real metres (points packed as whole numbers are metres only once the bones have placed them) and its triangles, those without a picture left out: (v, f, uv of each corner)."""
+    import numpy as np
+    from . import look
+    from .rig import Rig
+    some = [s for s in look.load(path) if s.uv and s.t and not s.hull]; V, T, U, n = [], [], [], 0
+    if not some: raise SystemExit(f'{path}: nothing in it wears a picture')
+    pal = np.array(Rig(path).palette()).reshape(-1, 4, 4).transpose(0, 2, 1) if any(s.skin for s in some) else None
+    for s in some:
+        v = np.array(s.p, float)
+        if s.skin: j, w = (np.array([[x[k] for x in ws] for ws in s.skin], float) for k in (0, 1)); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); m = (pal[j.astype(int)] * w[..., None, None]).sum(1); v = (m[:, :3, :3] * v[:, None]).sum(-1) + m[:, :3, 3]
+        t = np.array(s.t, int); V.append(v); T.append(t + n); U.append(np.array(s.uv, float)[t]); n += len(v)
+    return np.concatenate(V), np.concatenate(T), np.concatenate(U)
+
+
+def strays(near, far, size=1024):
+    """
+    The faces of a thinned model that wear the paint of another place, a strip of somebody else's skin: each is asked at seven spots whose paint it reads, by the near model of the same picture. near, far: (places, triangles, uv of
+    each corner). Gives the square centimetres of each of them, the largest first: a share of the whole says nothing, for one such face in a cheek is seen by everybody.
+    """
+    import numpy as np
+    from . import rays
+    (v, f, uv), (w, g, at) = near, far; tall = float(np.ptp(v, axis=0).max()); first, last = np.full((size * size, 3), np.inf), np.full((size * size, 3), np.inf)        # left and right may share a place: both are kept
+    for t, x, y, s in rays.dots(uv * size - .5, size, size): d = y * size + x; p = (v[f[t]] * s[..., None]).sum(1); last[d] = p; new = np.isinf(first[d, 0]); first[d[new][::-1]] = p[new][::-1]
+    spots = np.array([[1, 1, 1], [8, 1, 1], [1, 8, 1], [1, 1, 8], [4, 4, 1], [1, 4, 4], [4, 1, 4]], float); spots /= spots.sum(1, keepdims=True); own, u = np.einsum('sk,nkj->nsj', spots, w[g]), np.einsum('sk,nkj->nsj', spots, at) * size - .5
+    off = np.full(own.shape[:2], np.inf)
+    for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+        q = np.clip(np.rint(u).astype(int) + [dx, dy], 0, size - 1); d = q[..., 1] * size + q[..., 0]
+        for a in (first, last): z = a[d]; z = np.where(np.isinf(z), 1e9, z); off = np.minimum(off, np.linalg.norm(z - own, axis=-1))
+    a = w[g]; long_ = np.max([np.linalg.norm(a[:, k] - a[:, k - 1], axis=1) for k in range(3)], 0); area = np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1) / 2 * 1e4; wrong = (off > (.015 * tall + .35 * long_)[:, None]).sum(1) >= 2; return np.sort(area[wrong])[::-1]
+
+
+def paint(near, far):
+    """Lines to read, and whether all is well: does a model for afar wear its own paint?"""
+    a, b = _wears(near), _wears(far); got = strays(a, b); tall = float((a[0].max(0) - a[0].min(0)).max()); limit = (tall / 1.8) ** 2; fine = not len(got) or got[0] <= limit       # a thumbnail on a person
+    return [f'  {"ok  " if fine else "LOOK"} ' + (f'{len(got)} faces wear the paint of another place, the largest of {got[0]:.1f} cm2' if len(got) else 'every face wears its own paint') + ('' if fine else f' (at most {limit:.1f}): thin it with its seams kept, as dense.light() does, and the middle line too where left and right share one place of the picture')], fine

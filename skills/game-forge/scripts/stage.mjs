@@ -7,7 +7,7 @@
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +36,7 @@ if (rest.includes('--film')) {
   if (!pw) { console.error('no playwright here: open the address above and take the pictures with whatever browser tool there is (window.seek(seconds) stops time)'); process.exit(1); }
   const [width, height] = opt('size', '640x480').split('x').map(Number), out = resolve(opt('film')), many = +opt('frames', 16);
   await mkdir(out, { recursive: true });
+  for (const f of await readdir(out)) if (/^\d{3}_[\d.]+\.png$/.test(f)) await rm(join(out, f)); // the film of before would be judged as this one
   const args = ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
   const browser = await pw.chromium.launch({ args }).catch(() => pw.chromium.launch({ args, channel: 'chrome' }));
   try {

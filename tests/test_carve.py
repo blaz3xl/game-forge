@@ -98,6 +98,32 @@ class Carved(unittest.TestCase):
             im = np.asarray(Image.open(way), np.float32) / 255; Image.fromarray((im ** curve * 255).astype(np.uint8)).save(way); g, seen = sculpt._gather(c, quiet(sculpt.read, self.at, sculpt.File(f), .01), 'lean', 5); self.painted(f, high); on = seen > .9; want = self.slope(c.p, c.n, high)[on]; much.append((g[on] * want).sum() / (want ** 2).sum())
         for k in much[1:]: self.assertAlmostEqual(k / much[0], 1, delta=.25, msg=str(much))
 
+    def test_a_canvas_of_another_proportion_is_cut_and_not_stretched(self):
+        f = self.ball(); quiet(sculpt.views, self.at, f, told={'panels': {'front': {'views': [0]}}}); self.sculpted(f); way = sculpt.file_of(self.at, 'sculpt-front'); im = Image.open(way).convert('RGB'); W, H = im.size; c = sculpt.Cloth(sculpt.File(f).parts, 256)
+        lean = lambda: sculpt._gather(c, quiet(sculpt.read, self.at, sculpt.File(f), .01), 'lean', 5); want, seen = lean(); on = seen > .9
+        for more, at in (((90, 0), 20), ((0, 120), 100)):                     # the painter added ground, and more on one side than on the other
+            big = Image.new('RGB', (W + more[0], H + more[1]), im.getpixel((2, 2))); big.paste(im, (at if more[0] else 0, at if more[1] else 0)); got = sculpt.over.shaped(big, W, H, self.at / 'sculpt' / 'front.png')
+            self.assertEqual(got.size, (W, H)); self.assertLess(np.abs(np.asarray(got, float) - np.asarray(im, float)).mean(), 2); big.save(way); g, _ = lean(); self.assertGreater((g[on] * want[on]).sum() / (want[on] ** 2).sum(), .8)
+        self.assertEqual(sculpt.over.shaped(Image.new('RGB', (300, 200)), 1, 1).size, (200, 200)); self.assertEqual(sculpt.over.shaped(im, W, H).size, im.size)
+
+    def test_each_painting_has_a_tone_of_its_own_and_the_model_one(self):
+        f = self.ball(); quiet(sculpt.views, self.at, f, told={'panels': {f'v{k}': {'views': [k]} for k in (0, 90, 180, 270)}}); file = sculpt.File(f); net = sculpt._net(file, {}); told = json.loads((self.at / 'sculpt' / 'views.json').read_text('utf-8'))['panels']
+        spots = lambda p: 1 + .25 * np.sign(np.sin(p[:, 0] * 260) * np.sin(p[:, 1] * 260) * np.sin(p[:, 2] * 260)); skin = np.array([.55, .38, .28]); own = ((1.18, 1, .9), (.85, .9, 1), (1, 1.15, 1.1), (1.05, .85, .9))
+        for (name, r), t in zip(told.items(), own): im = np.asarray(Image.open(self.at / 'sculpt' / f'{name}.png'), np.float32).copy() / 255; o = r['views'][0]; who, n, _ = sculpt._see(net, o, *o['size']); y, x = np.nonzero(who >= 0); W = n[y, x] @ np.stack(rays.eye(o['yaw'], o['pitch'])); im[y + o['from'][1], x + o['from'][0]] = skin * t * spots(W * .2)[:, None]; Image.fromarray((im * 255).astype(np.uint8)).save(sculpt.file_of(self.at, f'paint-{name}'))
+        got = quiet(sculpt.read, self.at, file, .01, 'paint'); c = sculpt.Cloth(file.parts, 512); ways = np.stack([rays.eye(o['yaw'])[2] for r in told.values() for o in r['views']])
+        def apart(tone): m = [np.median(tone[c.n @ w > .8], 0) for w in ways]; return float((np.ptp(m, 0) / np.mean(m, 0)).max())
+        before, seen = sculpt._gather(c, got, 'pic', 6); after, _ = sculpt._tones(c, got); self.assertGreater(apart(before), .25); self.assertLess(apart(after), .06)
+        on = (np.abs(c.n[:, 1]) < .5) & (seen > .5); grain = lambda a: a[on].mean(1) / a[on].mean(); k = np.corrcoef(grain(after), spots(c.p)[on])[0, 1]; self.assertGreater(k, .8 * np.corrcoef(grain(before), spots(c.p)[on])[0, 1]); self.assertGreater(grain(after).std(), .75 * .25)
+
+    def test_the_sheet_is_filled_to_its_last_corner(self):
+        on = np.zeros((200, 200), bool); on[20:60, 20:60] = on[120:160, 130:170] = True; a = np.zeros((200, 200, 3), np.float32); a[20:60, 20:60] = (.8, .2, .1); a[120:160, 130:170] = (.1, .2, .8); got = sculpt.over.bled(np.where(on[..., None], a, .5), on)
+        self.assertTrue(np.allclose(got[on], a[on])); self.assertGreater(got[2, 2, 0], .7); self.assertGreater(got[197, 197, 2], .7); self.assertGreater(np.abs(got - .5).max(-1).min(), .05); self.assertEqual(sculpt.over.bled(np.ones((9, 9)), np.zeros((9, 9), bool)).min(), 1)
+
+    def test_what_was_painted_over_another_picture_is_not_laid_on_the_new_one(self):
+        f = self.ball(); front = {'panels': {'front': {'views': [0]}}}; quiet(sculpt.views, self.at, f, told=front); self.sculpted(f); paint = sculpt.file_of(self.at, 'paint-front'); Image.new('RGB', (420, 420)).save(paint)
+        quiet(sculpt.views, self.at, f, told=front); self.assertTrue(sculpt.file_of(self.at, 'sculpt-front').exists() and paint.exists(), 'the same picture again: nothing is lost')
+        quiet(sculpt.views, self.at, f, told={'panels': {'front': {'views': [30], 'box': [-1, 0, -1, 1, 1, 1]}}}); self.assertFalse(sculpt.file_of(self.at, 'sculpt-front').exists() or paint.exists()); self.assertEqual(len(list((self.at / 'sculpt').glob('*.before-1.png'))), 2)
+
     def test_a_net_without_a_place_in_a_picture_gets_one_and_colour_goes_on(self):
         f = self.ball(False); quiet(sculpt.views, self.at, f); self.sculpted(f); out = quiet(sculpt.carve, self.at, f, size=256); self.assertIsNotNone(sculpt.File(out).parts[0]['uv'])
         for n in json.loads((self.at / 'sculpt' / 'views.json').read_text('utf-8'))['panels']: im = np.asarray(Image.open(self.at / 'sculpt' / f'{n}.png')).copy(); on = im.max(-1) > 60; im[on] = (200, 60, 40); Image.fromarray(im).save(sculpt.file_of(self.at, f'paint-{n}'))

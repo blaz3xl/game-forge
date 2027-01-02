@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 - 2027-01-02
+
+**What went wrong while a whole game was made with it**, mended in the code, so that nobody has to know of it:
+
+- **One tone for the whole body.** Each painted view comes back with a tone of its own, and a trunk painted in one and arms painted in another looked like two people. What is broader than a hand, measured along the skin, is now an understanding between all the views; the detail comes from one.
+- **A painter that gives back another proportion**: the picture is cut to that of its order, where the outline lies, and never stretched nor refused.
+- **The whole sheet is filled outwards** with the nearest colour. Models for afar cut the corners of their pieces and read what lies between them: dark slits in the chest.
+- **Thinning keeps the middle line** of a body whose left and right share one place of the picture, as it kept the other seams: nose and brow came out of one flat colour. `facets FAR.glb --near NEAR.glb` says whether a model thinned elsewhere still wears its own paint, and how large the worst face is, in real square centimetres.
+- **The dead lie on their body.** The lowest point touched the ground and the man floated, propped on an elbow or on the axe in his belt: `joints` now looks at the trunk.
+- **Numbers that are none** (NaN) passed every check, for no comparison with them is true. They are looked for first, in whatever is read, unfolded, thinned or written, and told by the name of the piece.
+- **An old picture is not judged as the new one.** A build that stops half way leaves the model of before with its name: no command takes it any more. When the grey pictures change, what was painted over the old ones is set aside. A film is cleared before the next is taken into the same folder.
+- **`tray --first ID...`**: what is most needed is painted before the rest, also while the tray is open.
+
 ## 1.3.0 - 2027-01-02
 
 **Automatic mode.** `/game-forge:auto`, or the box **Automatic** in any of its windows: nothing is asked at each step, and everything is shown once, at the end, in one window. `/game-forge:auto off`, or clearing the box, and it asks again at each of the three showings. What passes without you is written as its own judgement, never as your yes. It still stops for money, downloads, signing in, and once for the general idea of a whole game.

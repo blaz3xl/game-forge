@@ -1,7 +1,7 @@
 {
   "name": "game-forge",
   "displayName": "Game Forge",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "2D and 3D skill for Claude Code: a whole game's art in one style. It looks at your project, has design sheets painted, models them in 3D, puts real bones and movements on them, and shows you every step before it goes on. Made for Bellum Online (www.bellumonline.com).",
   "author": {"name": "blaz3xl", "url": "https://github.com/blaz3xl"},
   "homepage": "https://www.bellumonline.com",

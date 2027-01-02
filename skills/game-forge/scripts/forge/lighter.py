@@ -15,13 +15,14 @@ def _sum(at, what, n): return np.stack([np.bincount(at, what[:, k], n) for k in 
 def wedges(f, n, cut=None, uv=None, chart=None):
     """
     The net as if it were cut open along its borders: a number for each corner of each triangle, the same one where the picture goes on without a break. cut: pairs of corners;
-    uv: (k, 3, 2), cut where it jumps; chart: a number for each face, cut where it changes. Gives (numbers, which corner of the net each number is).
+    uv: (k, 3, 2), cut where it jumps, and where it turns back upon itself: the middle line of a body whose left and right share one place of the picture is a border, or the nose comes out of one flat colour; chart: a number for each face, cut where it changes. Gives (numbers, which corner of the net each number is).
     """
     k = len(f); who = np.tile(np.arange(k), 3); i, j = np.repeat([0, 1, 2], k), np.repeat([1, 2, 0], k); a, b = f[who, i], f[who, j]; turned = a > b; lo, hi = np.where(turned, b, a), np.where(turned, a, b); key = lo * n + hi
     o = np.argsort(key, kind='stable'); s = key[o]; first = np.r_[True, s[1:] != s[:-1]]; start = np.flatnonzero(first); many = np.diff(np.r_[start, len(s)]); two = start[many == 2]; p, q = o[two], o[two + 1]; ok = turned[p] != turned[q]
     at = lambda e, low: who[e] * 3 + np.where(turned[e] == low, j[e], i[e])           # the place (face, corner) of the lower or the higher end of an edge
     pl, ph, ql, qh = at(p, True), at(p, False), at(q, True), at(q, False)
     if uv is not None: u = np.asarray(uv).reshape(-1, 2); ok &= (np.abs(u[pl] - u[ql]).max(1) < 1e-6) & (np.abs(u[ph] - u[qh]).max(1) < 1e-6)
+    if uv is not None: u = np.asarray(uv, float); hand = np.sign((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 1, 1] - u[:, 0, 1]) * (u[:, 2, 0] - u[:, 0, 0])); ok &= hand[who[p]] * hand[who[q]] >= 0
     if chart is not None: c = np.asarray(chart); ok &= c[who[p]] == c[who[q]]
     if cut is not None and len(cut): c = np.sort(np.asarray(cut, np.int64), 1); ok &= ~np.isin(key[p], c[:, 0] * n + c[:, 1])
     x, y = np.r_[pl[ok], ph[ok]], np.r_[ql[ok], qh[ok]]; name = np.arange(3 * k)

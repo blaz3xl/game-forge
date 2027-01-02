@@ -499,6 +499,10 @@ class Tray(Kept):
         self.leave('keeper'); self.d.halves = [b'half'] * 6; threading.Timer(1.5, lambda: self.leave('pilot')).start(); done, left = self.run_tray()
         self.assertEqual((done, left, len(self.d.sent())), (1, ['keeper object'], 3)); self.assertFalse(any('left aside' in x for x in self.said))
 
+    def test_what_is_most_needed_goes_before_the_rest(self):
+        self.leave('keeper'); self.leave('pilot'); r = run('tray', '--first', 'pilot', cwd=self.at); self.assertIn('painted first: pilot', r.stdout); done, left = self.run_tray(lambda: None)
+        self.assertEqual((done, ['pilot' in x for x in self.said if x.startswith('painted:')]), (2, [True, False])); self.leave('keeper'); self.leave('pilot'); tray.first(self.f, ['keeper.object', 'pilot']); self.assertEqual([x[1] for x in tray._waiting(self.f)], ['keeper', 'pilot']); self.assertEqual(tray.first(self.f, []), [])
+
     def test_what_has_no_place_is_not_painted_twice(self):
         self.leave('nobody'); threading.Timer(1.5, lambda: self.leave('pilot')).start(); done, left = self.run_tray(); self.assertEqual((done, len(self.d.sent())), (1, 2))
 

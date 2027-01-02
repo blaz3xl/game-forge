@@ -15,6 +15,7 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   painter WAY [--service chatgpt|gemini] [--mode debug|together] [--browser NAME] [--tool NAME] [--words "..."] [--normal-chats "..."] [--then]   write down what was agreed (codex tool browser hand); --then: after the ones there, to relieve them when they have no quota
   browser [--ask --service chatgpt|gemini] [--after WHO | --then WHO] [--lang L]   whether the user's browser is ready to paint, and how to get it ready; --ask: the question to put to them first (--after codex: «Codex paints; may this go on?»)
   tray [--hours 4] [--stop]             joins the browser once (one Allow) and paints what paint leaves for it, for hours
+  tray --first ID[.SHEET]...            what is most needed is painted before the rest, in this order; also while it is open
   bone-ways                             where the bones can come from, for this plan and this computer
 
   example person|person-90s|corner ID   a complete anime person, or the pieces of a corner of the open air, in code that works: put in forge/things/ID/build.py, to be changed at its top
@@ -55,6 +56,7 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
                                           the three tones of each matter in the sheet: itself, its hollows, its edges (dots, or shares of the picture up to 1), and the ones to PAINT so that
                                           in the light of the game they are seen like that ("light" of forge/style.json; what it is made of: forge/daylight.py). Painted as read, all comes out darker
   facets FILE.glb [--px 420] [--tall 1.78] [--thing thing.json]   does it look polygonal: straight pieces in its outline at the size it is played (px: dots that `tall` metres take), and what the light finds on each "matter"
+  facets FAR.glb --near NEAR.glb        does a model thinned for afar still wear its own paint, and how large is the worst face that does not
   through MINE.glb [CLIP...] [--held FILE.glb:hold.json]... [--meant "WHAT:IN:why"]... [--out PNG]   does it go through itself, and how much flesh its joints lose; in clay already
   film MINE.glb BANK.glb CLIP [--out NAME] [--frames N] [--weapon FILE.glb --hold hold.json]   a bank beside itself is drawn as sticks
   aim MINE.glb hold.json CLIP [--face=-x] [--ground WEAPON.glb] [--write]   how the weapon must lie in the hand; the second of the strike
@@ -87,9 +89,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 HERE = Path(__file__).resolve().parent.parent
 
 
+def current(files):
+    """A build that stopped leaves the model of before with its old name, and whoever goes on judges that one as the new: no command takes it."""
+    for f in files:
+        f = Path(f.partition('=')[0])
+        if f.suffix.lower() != '.glb' or not f.is_file(): continue
+        for up in f.resolve().parents[:3]:
+            if (m := up / '.stopped').exists() and f.stat().st_mtime < m.stat().st_mtime: raise SystemExit(f'{f} is of before: the last build of {up.name} stopped half way. Mend that first (forge.py build {up.name})')
+
+
 def main():
     if len(sys.argv) < 2 or sys.argv[1] in ('-h', '--help', 'help'): return print(__doc__.strip())
     cmd, args = sys.argv[1], sys.argv[2:]
+    if cmd != 'build': current(args)
     p = argparse.ArgumentParser(prog=f'forge.py {cmd}')
     add = p.add_argument
     fine = True
@@ -115,7 +127,7 @@ def main():
             print(f'{to / "style.json"}: a draft. Only assumed, so ask or decide, then empty the list "assumed": ' + ', '.join(style['assumed']))
         if (to / 'plan.json').exists(): print(f'{to / "plan.json"} was there already: left as it is')
         else: shutil.copyfile(HERE / 'assets' / 'plan.json', to / 'plan.json'); print(f'{to / "plan.json"}: write in it everything that will be made')
-        if not (to / '.gitignore').exists(): (to / '.gitignore').write_text('inbox/\norders/\nbrowser-notes.jsonl\nbrowser-pause.json\nchatgpt-chat.json\ntray/\nproposals/\n__pycache__/\n', encoding='utf-8')
+        if not (to / '.gitignore').exists(): (to / '.gitignore').write_text('inbox/\norders/\nbrowser-notes.jsonl\nbrowser-pause.json\nchatgpt-chat.json\ntray/\nproposals/\n.stopped\n__pycache__/\n', encoding='utf-8')
         if (to.resolve().parent / '.git').exists(): print('its sheets weigh megabytes: only if they want them out of git, forge.py ignore (all of forge/) or forge.py ignore --sheets')
         return
     if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'browser', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'tray', 'views', 'carve', 'clay', 'beside', 'skills'):
@@ -228,10 +240,9 @@ def main():
             add('what', nargs='*', metavar='FILE ID SHEET'); a = done(); f = plan.Forge(a.forge)
             if a.what and len(a.what) != 3: raise SystemExit('take FILE ID SHEET, or nothing to empty forge/inbox')
             if a.what and a.what[2].startswith(('sculpt-', 'paint-')):
-                from PIL import Image
                 from forge import sculpt
                 if not sculpt.jobs(f.at / 'things' / a.what[1], a.what[2]): raise SystemExit(f'{a.what[1]} has no such panel: see its sculpt/views.json')
-                to = sculpt.file_of(f.at / 'things' / a.what[1], a.what[2]); sheet.put_aside(to); Image.open(a.what[0]).convert('RGB').save(to); return print(to)
+                return print(painters.take(f, *a.what))
             placed, lost = ([(a.what[1], a.what[2], painters.take(f, *a.what))], []) if a.what else painters.empty_inbox(f)
             for i, s, where in placed: print(f'{where}'); show(sheet.measure(where, sheet.FIGURES.get(s))[0])
             for n in lost: print(f'  LOOK {n}: nobody knows what it is; call it <thing>.<sheet>.png')
@@ -239,7 +250,8 @@ def main():
         elif cmd == 'tray':
             from forge import tray
             import signal
-            add('--hours', type=float, default=4); add('--stop', action='store_true'); a = done(); f = plan.Forge(a.forge)
+            add('--hours', type=float, default=4); add('--stop', action='store_true'); add('--first', nargs='*', metavar='ID[.SHEET]'); a = done(); f = plan.Forge(a.forge)
+            if a.first is not None: return print('painted first: ' + (', '.join(tray.first(f, a.first)) or 'the oldest order'))
             if a.stop: return print('the tray closes' if tray.stop(f) else 'no tray is open')
             signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
             tray.run(f, a.hours, lambda x: print(x, flush=True))
@@ -365,7 +377,12 @@ def main():
         import runpy
         add('id'); add('--faces', type=int, default=0); add('--forge', default='forge'); a = done(); os.environ['FACES'] = str(a.faces); p_ = Path(a.forge) / 'things' / a.id / 'build.py'
         if not p_.exists(): raise SystemExit(f'{p_} is not there: forge.py example person {a.id}, or write it')
-        sys.argv = [str(p_)]; runpy.run_path(str(p_), run_name='__main__')
+        mark = p_.parent / '.stopped'; mark.touch()                                # while it stands, what is there is of before
+        sys.argv = [str(p_)]
+        try: runpy.run_path(str(p_), run_name='__main__')
+        except SystemExit as e:
+            if e.code: raise
+        mark.unlink(missing_ok=True)
     elif cmd == 'versus':
         from forge import judge
         add('before'); add('after'); add('--out'); add('--head', action='store_true'); add('--clay', action='store_true'); add('--sheet'); a = done()
@@ -394,7 +411,8 @@ def main():
         if not known: print('  LOOK the light of this game is not written down: a common one was taken. ' + 'Put "light" into forge/style.json (forge/daylight.py says how)')
     elif cmd == 'facets':
         from forge import facets
-        add('file'); add('--px', type=int, default=420); add('--tall', type=float); add('--thing'); add('--only', default=''); a = done()
+        add('file'); add('--px', type=int, default=420); add('--tall', type=float); add('--thing'); add('--only', default=''); add('--near', metavar='NEAR.glb'); a = done()
+        if a.near: lines, fine = facets.paint(a.near, a.file); show(lines); return None if fine else sys.exit(1)
         lines, fine = facets.ask(a.file, a.px, a.tall, only=tuple(x for x in a.only.split(',') if x)); matters = json.loads(Path(a.thing).read_text(encoding='utf8')).get('matter', {}) if a.thing else {}
         if matters: more, good = facets.skins(a.file, matters); lines += more; fine &= good
         show(lines)

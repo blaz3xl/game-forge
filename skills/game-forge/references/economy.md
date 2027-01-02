@@ -45,7 +45,7 @@ Whoever is within reach of a blow always moves whole: a trick of drawing never d
 
 ## Traps
 
-- Thinning may tear the paint: a mesh without its islands shows zigzags on fur and cloth. Photograph the skin **near**, at every level of detail, beside the original, before giving it for good. The outline is no proof.
+- Thinning may tear the paint: a face that goes from one piece of the picture to another wears a strip of somebody else's. `dense.light` keeps every seam; whatever was thinned by another program is asked with `$F facets FAR.glb --near NEAR.glb`. A share of the whole says nothing, the largest wrong face does. Then photograph the skin **near**, at every level, beside the original: the outline is no proof.
 - **The levels for afar come from the near one, thinned, never made apart**, or they come out with faults that nobody sees close: a head and a body that no longer share their rim (a dark line at the nape), hair or a hat tied to another bone, that stays behind or floats when it walks. Film each level walking, seen from near.
 - A joint that swells or thins at the worst moment of a movement is measured against the body it had before, movement by movement; what was accepted is the limit from then on, and the other bodies keep theirs.
 - The cheap version is judged in motion and at playing size; the dear one in the creator, the inventory and the picture of the shop. Both have to hold.
