@@ -1,0 +1,14 @@
+/* How we go on: each step shown, or everything at the end. In every window and page, the same. */
+.how { display: grid; grid-template-columns: repeat(2, minmax(0, 500px)); gap: 10px; margin: 12px 0 0; padding: 0; border: 0; }
+.how legend { padding: 0; margin: 0 0 6px; font-size: 14px; font-weight: 500; opacity: .8; }
+.how label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center; padding: 9px 14px 10px; border: 1px solid #55565d; border-radius: 8px; font-size: 15px; font-weight: 400; line-height: 1.35; cursor: pointer; }
+.how label:hover { background: #ffffff0d; }
+.how label:has(input:checked) { border-color: #e7c46a; background: #e7c46a14; }
+.how label:focus-within { outline: 3px solid #8fb7ff; outline-offset: 2px; }
+.how input { width: 18px; height: 18px; margin: 0; accent-color: #e7c46a; outline: 0; }
+.how b { font-size: 16px; font-weight: 650; }
+.how span, .how code { grid-column: 2; }
+.how span { color: #c6c6c2; }
+.how code { width: fit-content; font: 14px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #f2d27d; user-select: all; }
+.how p { grid-column: 1 / -1; margin: 0; min-height: 21px; font-size: 14px; color: #c6c6c2; }
+@media (max-width: 760px) { .how { gap: 8px; } .how label { padding: 8px 10px; } .how span { display: none; } .how code { grid-column: 1 / -1; font-size: 12px; } }

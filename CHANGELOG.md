@@ -2,6 +2,8 @@
 
 ## 1.4.1 - 2027-01-02
 
+**Automatic or each step, said plainly in every window.** Where there was one box to tick there are now two choices side by side, **Show me each step** and **Automatic**, each with what it does and with what you would write in the chat for the same: `/game-forge:steps` and `/game-forge:auto`. What you press is kept at once, also if you close the window without an answer; and closing it after choosing Automatic means: go on alone. `/game-forge:auto off` still works.
+
 **The same game, given to somebody who had only the plugin**, showed what was missing in anime:
 
 - **`read ID`**: the numbers that a person's recipe asks for, taken off her sheets: top, chin, soles, middle line, eyes, mouth, skin and hair. What no program knows is read by eye on the same pictures, ruled in dots of the sheet. Until they are those of the sheet, building gives no advice about her face.

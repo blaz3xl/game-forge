@@ -103,9 +103,32 @@ class Window(Moving):
         lines = window.show(self.f, 'keeper', 'sheets', hours=.0005, opener=pressing({'answer': 'yes'}, origin='https://evil.example')); self.assertIn('CLOSED', lines[-1])
 
     def test_the_box_of_the_window_turns_automatic_on_and_off(self):
-        said, page = self.show('sheets', {'answer': 'yes', 'auto': True}); self.assertIn('id="auto"', page); self.assertNotIn('id="auto" checked', page); self.assertIn('AUTOMATIC is ON', said); self.assertTrue(self.f.auto)
+        said, page = self.show('sheets', {'answer': 'yes', 'auto': True}); self.assertIn('id="auto"', page); self.assertNotIn('id="auto" checked', page); self.assertIn('value="steps" checked', page); self.assertIn('AUTOMATIC is ON', said); self.assertTrue(self.f.auto)
         run('auto', 'off', cwd=self.at); self.assertFalse(self.f.auto); self.assertIn('AUTOMATIC is off', run('status', cwd=self.at).stdout)
         self.show('sheets', {'answer': 'yes'}); self.assertFalse(self.f.auto)                     # a page that says nothing of it changes nothing
+        pairs = json.loads((SKILL / 'assets' / 'pages' / 'words.json').read_text(encoding='utf-8'), object_pairs_hook=lambda p: (self.assertEqual(len({k for k, _ in p}), len(p), 'a word said twice'), dict(p))[1]); self.assertEqual(set(pairs['en']), set(pairs['es']))
+        for lang in ('en', 'es'):
+            self.f.style['language'] = lang; page = self.show('sheets', {'answer': 'chat'})[1]
+            for x in ('how_on', 'how_steps', 'how_steps_say', 'how_auto', 'how_auto_say'): self.assertIn(pages.words(self.f)[x], page)
+            for x in ('/game-forge:steps', '/game-forge:auto'): self.assertIn(f'<code>{x}</code>', page); self.assertTrue((SKILL.parents[1] / 'commands' / f'{x[12:]}.md').is_file())
+
+    def pressed(self, *autos, then=None):
+        """Presses automatic or each step as somebody would, and closes the window with or without an answer."""
+        kept = []
+        def opener(url):
+            u = urlsplit(url)
+            def go():
+                c = http.client.HTTPConnection('127.0.0.1', u.port, timeout=10); live = http.client.HTTPConnection('127.0.0.1', u.port, timeout=10); live.request('GET', u.path + 'alive'); live.getresponse()
+                for x in autos: c.request('POST', u.path + 'how', json.dumps({'auto': x}), {'content-type': 'application/json'}); r = c.getresponse(); r.read(); kept.append((r.status, self.f.auto))
+                if then: c.request('POST', u.path + 'answer', json.dumps(then), {'content-type': 'application/json'}); c.getresponse().read()
+                c.close(); live.close()
+            threading.Thread(target=go).start()
+        return kept, '\n'.join(window.show(self.f, 'keeper', 'sheets', hours=0 if not then and not autos else .0012, opener=opener))
+
+    def test_what_is_pressed_is_kept_at_once_and_closing_after_automatic_means_go_on_alone(self):
+        kept, said = self.pressed(True, 'yes', False); self.assertEqual(kept, [(200, True), (400, True), (200, False)]); self.assertIn('CLOSED: the window', said); self.assertNotIn('AUTOMATIC', said); self.assertEqual(self.f.log(), [])
+        kept, said = self.pressed(True); self.assertEqual(kept, [(200, True)]); self.assertIn('AUTOMATIC is ON', said); self.assertIn('go on alone', said); self.assertIn('NEXT', said)
+        self.assertEqual({e['who'] for e in self.f.log()}, {'me'})                                # nobody said yes: it passed by whoever makes it
 
     def test_automatic_asks_nothing_until_everything_is_made_and_never_writes_a_yes_of_the_user(self):
         self.assertIn('AUTOMATIC is ON', run('auto', cwd=self.at).stdout); self.model(); shut = lambda url: self.fail('a window was opened')
