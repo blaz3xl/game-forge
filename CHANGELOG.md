@@ -5,7 +5,7 @@
 New:
 - **Sculpted relief**, the ordinary way for realistic, painted and dark styles: `views` draws the smooth grey model, the painter gives it back as a master sculptor's clay, `carve` measures the height out of it and lays it on the model. Few triangles, and the light finds every vein, nail and crack. numpy alone, about half a minute a picture; `carve --surface` for matter that is repeated ([dense.md](skills/game-forge/references/dense.md)).
 - **Painters that relieve one another.** Codex, then Gemini or ChatGPT in your browser, each only with your yes: when one has no quota, what is left goes to the next at once, and each one's own limit is waited for.
-- **One Allow for a whole night**: `tray` joins the browser once and paints what is left for it, for up to 14 hours.
+- **One Allow for a whole night**: `tray` joins the browser once and paints what is left for it, for up to 14 hours. A picture that arrives in halves is fetched again, and an order that failed goes once more after the rest.
 - **ChatGPT, one chat of its own**: with your yes to a normal chat it uses always the same one, and deletes that one and no other when it is full. Deleting has not been tried on the real page yet.
 - The guide says how to order what has to come back pixel over pixel.
 - **Games in 2D and 2.5D** ([flat2d.md](skills/game-forge/references/flat2d.md)): the same road and the same three showings; only the last step is another. `sprites` takes the frames from the model in movement, `draw` has them drawn over it in the drawn styles, `layers` makes a background of several planes from an accepted picture.

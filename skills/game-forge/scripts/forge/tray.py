@@ -72,7 +72,8 @@ def run(forge, hours, say=print):
         while time.time() < end and not (box / 'STOP').exists():
             alive = [h for h in rows if painters.label(h) not in gone]
             if not alive: say('no painter is left that can go on'); break
-            job = next((j for j in _waiting(forge) if failed.get(j[0]) != j[0].stat().st_mtime_ns), None)
+            tries = lambda j: failed.get((j[0], j[0].stat().st_mtime_ns), 0)
+            job = next((j for n in (0, 1) for j in _waiting(forge) if tries(j) == n), None)                       # what failed once goes again, after the rest
             how = painters.free(forge, alive) if job else None
             if job and not how and said != (line := painters.nothing(forge, alive)): said = line; say(line)      # once, not at every look
             if not how: time.sleep(browser.WAIT['beat']); continue
@@ -98,10 +99,11 @@ def run(forge, hours, say=print):
                 painters.rest(forge, name, str(e)); say(f'{painters.NAMES[name]} has no more pictures for now: «{e}»')
             except browser.Stop as e: gone.add(name); say(f'LOOK {painters.NAMES[name]} stops here: {e}')
             except (browser.Lost, browser.Moved, SystemExit, OSError, subprocess.TimeoutExpired) as e:
-                failed[p] = p.stat().st_mtime_ns; bad[name] = bad.get(name, 0) + 1
+                key = (p, p.stat().st_mtime_ns); once = key not in failed; failed[key] = 1 if once and not isinstance(e, SystemExit) else 2   # what has no place would be painted again for nothing
+                if once: bad[name] = bad.get(name, 0) + 1                                                          # one hard order does not put a painter aside
                 if how['way'] == 'browser': browser.note(forge, name, where, getattr(e, 'step', type(e).__name__))
-                say(f'  LOOK {id_} {sheet_}: {e}. It is tried again if its order is written again')
-                if bad[name] == 2: gone.add(name); say(f'LOOK two in a row failed with {painters.NAMES[name]}: it is left aside')
+                say(f'  LOOK {id_} {sheet_}: {e}. {"It is tried once more, after the rest" if failed[key] == 1 else "It is tried again if its order is written again"}')
+                if once and bad[name] == 2: gone.add(name); say(f'LOOK two in a row failed with {painters.NAMES[name]}: it is left aside')
     finally:
         closing.set(); b.close()
         for f in ('open', 'STOP'): (box / f).unlink(missing_ok=True)

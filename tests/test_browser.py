@@ -57,7 +57,7 @@ class DevTools(threading.Thread):
     def __init__(self, accept=True, **how):
         super().__init__(daemon=True); self.s = socket.create_server(('127.0.0.1', 0)); self.port = self.s.getsockname()[1]
         self.accept_, self.how, self.tabs, self.seen, self.pongs, self.joined = accept, how, {'users-own': Page('https://bank.test/')}, [], 0, 0
-        self.chats, self.deleted = [], []; self.start()                             # the chats that were begun here, and those deleted
+        self.chats, self.deleted, self.halves = [], [], []; self.start()                             # the chats that were begun here, those deleted, and what arrives in halves first
 
     def run(self):
         while True:
@@ -101,7 +101,9 @@ class DevTools(threading.Thread):
         if method == 'Input.insertText': page.text += p['text']; page.url = page.how['wander'] or page.url
         if method == 'DOM.setFileInputFiles': page.files = [Path(f).read_bytes() for f in p['files']]; self.names = p['files']
         if method == 'Page.getResourceTree': return {'frameTree': {'frame': {'id': 'f'}, 'resources': [{'url': 'https://files.test/one.png'}]}}
-        if method == 'Page.getResourceContent': return {'base64Encoded': True, 'content': base64.b64encode(page.how.get('kept', page.how['data'])).decode()}
+        if method == 'Page.getResourceContent':
+            kept = self.halves.pop(0) if self.halves else page.how.get('kept', page.how['data'])
+            return {'base64Encoded': True, 'content': base64.b64encode(kept).decode()}
         if method != 'Runtime.evaluate': return {}
         what = re.match(r'/\*forge:(\w+)\*/', p['expression'])[1]; page.did.append(what)
         if what == 'look': return {'result': {'value': page.look()}}
@@ -208,6 +210,11 @@ class Order(Quick):
             d, b, go = self.paint(data=whole, kept=kept)
             with self.assertRaises(browser.Lost) as e: go()
             self.assertEqual(e.exception.step, 'keeping the picture')
+
+    def test_half_a_picture_is_fetched_again_not_ordered_again(self):
+        if Image is None: self.skipTest('no Pillow')
+        whole = picture(); d, b, go = self.paint(data=whole); d.halves = [whole[:200], whole[:300]]
+        self.assertEqual(go(), whole); self.assertEqual((len(d.sent()), d.halves), (1, []))
 
     def test_the_temporary_button_may_go_away_after_sending(self):
         if Image is None: self.skipTest('no Pillow')
@@ -475,6 +482,18 @@ class Tray(Kept):
             return keep(*a)
         with mock.patch.object(painters, 'take', take): done, left = self.run_tray(lambda: None)
         self.assertEqual((done, len(self.d.sent()), left), (2, 2, []))
+
+    def test_what_failed_goes_once_more_after_the_rest(self):
+        self.leave('keeper'); self.leave('pilot'); self.d.halves = [b'half'] * 3; done, left = self.run_tray(lambda: None)
+        self.assertEqual((done, left, len(self.d.sent())), (2, [], 3)); self.assertEqual(['pilot' in x for x in self.said if x.startswith('painted:')], [True, False])
+        self.assertEqual(sum('once more' in x for x in self.said), 1)
+
+    def test_one_hard_order_does_not_put_the_painter_aside(self):
+        self.leave('keeper'); self.d.halves = [b'half'] * 6; threading.Timer(1.5, lambda: self.leave('pilot')).start(); done, left = self.run_tray()
+        self.assertEqual((done, left, len(self.d.sent())), (1, ['keeper object'], 3)); self.assertFalse(any('left aside' in x for x in self.said))
+
+    def test_what_has_no_place_is_not_painted_twice(self):
+        self.leave('nobody'); threading.Timer(1.5, lambda: self.leave('pilot')).start(); done, left = self.run_tray(); self.assertEqual((done, len(self.d.sent())), (1, 2))
 
     def test_codex_takes_over_by_itself(self):
         painters.agree(self.f, 'codex', words='yes', then=True); self.leave('keeper'); self.d.how['limit'] = 'You have reached your image limit.'

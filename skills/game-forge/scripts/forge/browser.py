@@ -517,12 +517,20 @@ class Hand:
             if good:
                 best = max(p['w'] * p['h'] for p in good); p = [p for p in good if p['w'] * p['h'] == best][-1]
                 if p['src'] != one[0]: one = (p['src'], time.time())
-                if p['whole'] and not s['busy'] and time.time() - one[1] >= WAIT['still']: return self._keep(p)
+                if p['whole'] and not s['busy'] and time.time() - one[1] >= WAIT['still']: return self._kept(p)
             if s['busy'] or good: quiet = time.time()
             elif time.time() - quiet > WAIT['quiet'] and not found: raise Lost('the order among what the page shows', 'so its answer cannot be told from the rest')
             elif time.time() - quiet > WAIT['quiet']: raise Lost('the picture', f"the service answered without one: {s['said'] or '(nothing)'}")
             time.sleep(WAIT['beat'])
         raise Lost('the picture', 'it did not come in time')
+
+    def _kept(self, p):
+        """The picture is painted already: fetching it again costs nothing, so what arrives in halves is asked for three times."""
+        for n in range(3):
+            try: return self._keep(p)
+            except Lost as e:
+                if n == 2 or e.step != 'keeping the picture': raise
+                time.sleep(WAIT['beat'])
 
     def _keep(self, p):
         data = None
