@@ -17,34 +17,22 @@ Who paints: the sheets; and on the model only what is drawn in the drawing too: 
 
 **It begins with the sheets** (turnaround, head, attitudes, hands: [sheets.md](sheets.md#attitudes)), accepted. No person is built without them, not even as a trial: a body with no sheet is a doll, and anime is in the drawing, in the shape of the clothes, the locks of the hair, the eyes, legs and shoulders of few sure curves.
 
-Then the code builds **what the sheet shows**. Measure on it, and change every number and tone here: height, chin, eyes, each lock, widths of shoulder, waist and hip, and its clothes as pieces with thickness ([modelling.md](modelling.md)). What follows is only the order of the pieces and their names, never the person to show. Run it from the folder of the game.
+**Then copy a whole person that works, and change its numbers.** Do not begin from an empty file:
 
-```python
-import sys; sys.path.insert(0, 'PATH OF THE SKILL/scripts')
-from forge import body, cel, garb, glb
-from forge.rig import Rig
-
-H = 1.62; SKIN, HAIR, TOP, SKIRT, BOOT = '#f5d0b5', '#4a3a7c', '#efe9dc', '#39456e', '#6b3b34'
-rig = Rig('PATH OF THE SKILL/assets/bank/starter-human.glb').fit(H / 1.80, {'clavicle': .78}).hands(H); rig.stance(arms=58)      # or the file of the game's own people
-lm, head = cel.head('modern', SKIN, HAIR, '#3f86c8')             # or 'nineties'
-body.place(rig, head, lm)
-g = garb.Body(rig, shoulders=.95, chest=.88, waist=.90, hips=.95); WAIST, HEM = g.y(.34), g.y(-.72)                  # widths and heights, read on the sheet
-
-whole = g.trunk(sleeves=True, loose=.008, faces=1500, to=1.1); top = whole.cut(g.hem(WAIST - .02), g.throat(.050), g.along('l', .62), g.along('r', .62))
-legs = g.legs(faces=1300).cut(g.below(HEM + .22), g.above(.27))
-parts = head + [body.neck(rig, .66, SKIN), top.thick(.004).part('top', TOP), g.ring(whole, WAIST, .034, .006).part('belt', BOOT), g.skirt(WAIST, HEM, tone=SKIRT, dark='#2b3454'), legs.part('legs', SKIN)]
-for s in 'lr': parts += [g.arm(s, faces=300).cut(g.after(s, .45)).part(f'arm_{s}', SKIN), g.hand(s, faces=380).part(f'hand_{s}', SKIN), g.boot(s, faces=380).part(f'boot_{s}', BOOT)]
-parts += [top.ink(f'fold_{s}', [('front', x * .11, g.y(.80)), ('front', x * .09, g.y(.66)), ('front', x * .085, g.y(.52))], [.016, .009, 0]) for s, x in (('l', 1), ('r', -1))]
-parts += cel.lines(parts, wide=.0036, uneven=.6)                 # last of all
-rig.calm(); g.swing(['Idle', 'Walk'])                            # the bank's Idle is a fighter's stance: this is somebody who waits; and the skirt swings, outside the legs
-print(glb.write('forge/things/ID/out/ID.glb', parts, rig, clips=['Idle', 'Walk']), 'faces')
+```
+$F example person ID          young, modern: round smiling face, short tousled hair, dress with a skirt, flying scarf, satchel, boots
+$F example person-90s ID      the nineties: sharp chin, spikes, open jacket, trousers, gloves, belt and bag, black folds
+$F build ID                   writes forge/things/ID/out/ID.glb, with its clips
 ```
 
-- **Hair.** 'modern' brings `cel.hair`, locks that fall. **Short and tousled is another thing**: `cel.spikes(face, HAIR, table)`, large pointed locks, one row of `cel.SHORT` for each: where it grows, where its point ends, how wide. Copy the table and change rows until the outline is that of the sheet, from the front and from the side.
-- **Clothes** are grown round the bones in one skin (`trunk`, `legs`) and then cut, so that shoulder, elbow and hip hold when they move. A jacket: `.cut(g.hem(1.12), g.open_((1.44, .03), (1.12, .076)), ...)`, `.thick(.006).part('coat', RED, inside=LINING)`; a garment over the first one: `.out(.009)`.
+Everything that changes stands at the top of `forge/things/ID/build.py`, and each line says on which sheet it is read. In the first, **places are written in dots of the sheet**, as you see them. Go down the list with the sheets open; take out the pieces that your person does not wear, bring from the other one those it does. The one in the example is nobody: whatever you have not changed is not yours.
+
+- **The head first.** With `sheets/head.png` in place, building prints `cel.against`: your face beside the sheet's, which number to move and by how much (`face.png` shows both). A help, not an exam: an open mouth is wider than a shut one.
+- **Hair is one round mass with locks lying on it**, and its volume is what makes somebody be recognised. Short and tousled: `cel.tousled(face, HAIR, locks, round_=MASS)`, one row of `LOCKS` for each lock: where round the head, where it begins, where its point ends, how wide, where the point goes and how far it stands out. Long hair that falls: `cel.hair(wide=)`. Angular spikes: `cel.spikes`, rows of `cel.SHORT`. Change rows until the outline is that of the sheet from the front, the side and behind.
+- **Clothes** are grown round the bones in one skin (`trunk`, `legs`) and then cut, so that shoulder, elbow and hip hold when they move; a garment over another: `.out(.009)`. `g.skirt(waist, hem, wide=, deep=, pleats=)` has real folds and `g.swing(CLIPS)` lets the knees push it; `g.leaves(name, paths, wide, 'spine_03', TONE)` makes flat tails (scarf, ribbon, sash), each with its chain, which `rig.sway(clip, only=name)` moves.
 - **Folds** are black wedges, `ink`, where the sheet has them: each is born at a seam, an armpit, a knee or the belt and tapers to a point. Few and long; loose ones look like leaves.
-- **The nineties** (`'nineties'`): sharp chin, tall eyes under a strong lash, a black wedge for a nose, spikes with a zigzag light; a line of changing thickness, `cel.lines(parts, wide=.0042, uneven=.7)`.
-- Limbs made with `body.arm` and `body.leg` instead: `rig.halves()` before writing, or elbows lose half their flesh.
+- **Somebody who waits**: `rig.calm(parts=parts)`, or the Idle of the bank is a fighter's. It opens the arms as far as what is worn needs. By hand: `bend(arms=)` above 0 brings them to the body, **below 0 opens them**.
+- The file of the game's own people instead of the bank: `Rig('their.glb')`, the same lines. Limbs made with `body.arm` and `body.leg`: `rig.halves()` before writing, or elbows lose half their flesh.
 
 Show it: `$F show clay ID` in grey and already moving, and after their yes, with its tones, `$F show done ID`.
 
@@ -58,27 +46,15 @@ Show it: `$F show clay ID` in grey and already moving, and after their yes, with
 | "the chin" | `cel.face(chin=)`; any other point of the face: `cel.face({'jaw': (x, y, z)})`, in metres, added |
 | "angry", "sad" | `cel.brows(tilt=)` below 0 is sad; `cel.mouth(smile=)`, below 0 downwards, `open_=` |
 | "that lock" | its name, `lock_04`; the whole: `fringe sides back long_ drop lift loose`. Hair that is not this one (a tail, a bun, spikes) is made with the same `tube(..., flat=.4, tip=True)` |
-| "the line" | `cel.lines(parts, wide=, face=)`; thicker if it is played from afar: about a dot and a half on the screen |
+| "the line" | `cel.lines(parts, wide=, face=, uneven=)`; thicker if it is played from afar: about a dot and a half on the screen. It takes half the faces of each piece (`share=`) |
+| "older", "younger" | `cel.face(wide=)`, above 1 rounder and younger; eyes lower and larger; `cel.blush` |
+| "she does not smile" | `cel.mouth(open_=, smile=)`: 1 open, with teeth and tongue |
 
 It speaks or blinks: make the shut eyes and the open mouths as pieces of other names, and let the game show one at a time.
 
 ## In the game
 
-Two steps of shade, in one place for all that is loaded. Eyes, mouth and line come without light (`KHR_materials_unlit`) and are left as they are. In three.js:
-
-```js
-const steps = new THREE.DataTexture(new Uint8Array([120, 255]), 2, 1, THREE.RedFormat);   // the shade, the light
-steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
-const drawn = new Map();
-function cel(root) {
-  root.traverse((o) => {
-    if (!o.isMesh || !o.material.isMeshStandardMaterial) return;
-    const m = o.material;
-    if (!drawn.has(m)) drawn.set(m, new THREE.MeshToonMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, alphaTest: m.alphaTest, transparent: m.transparent, opacity: m.opacity, gradientMap: steps }));
-    o.material = drawn.get(m);
-  });
-}
-```
+Two steps of shade, in one place for all that is loaded. Eyes, mouth and line come without light (`KHR_materials_unlit`) and are left as they are. In three.js, `assets/three/put.js` of the skill does it, and puts people and scenery in place ([improve.md](improve.md#putting-it-in-in-threejs)).
 
 One sun, and a `HemisphereLight` of a cold colour: the shade takes its colour from it. Two suns make four tones. Shadows with a hard edge (`THREE.BasicShadowMap` or a small radius). The window of `$F show` does this by itself when the family is `cel`. Hair casts no shadow on a drawn face. Babylon.js: `CellMaterial`. Godot: `diffuse_mode = Toon`, `specular_mode = Toon`. Unity: a toon shader of its own (URP has none ready: look at what the project has). Unreal: a post process of two steps.
 

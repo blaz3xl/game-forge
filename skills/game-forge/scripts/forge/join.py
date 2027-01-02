@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .glb import Glb, KIND, MANY, Writer
 
-SKIN = ('torso*', 'body*', 'chest*', 'belly*', 'hip*', 'neck*', 'arm_*', 'leg_*', 'foot_*', 'skin*')     # what clothes may hide
+SKIN = ('torso*', 'body*', 'chest*', 'belly*', 'hip*', 'neck*', 'arm_*', 'leg_*', 'legs', 'foot_*', 'skin*')     # what clothes may hide
 LOOSE = ('skirt*', 'cape*', 'cloak*', 'coat_tail*', 'hair*', 'lock*', 'cap', 'tail*', 'strap*', 'scarf*')   # what swings hides nothing for sure
 
 
@@ -111,14 +111,22 @@ def hidden(path, skin=SKIN, keep=(), far=.06, margin=.025):
 
 
 def _cut(g, w, drop):
-    """Takes those faces out of the pieces (and out of their dark lines, which have the same faces in the same order), with the corners nothing uses any more."""
-    doc = g.doc
+    """Takes those faces out of the pieces and out of their dark lines, with the corners nothing uses any more. A line with fewer faces than its piece loses those that stand over corners that go."""
+    doc = g.doc; whole = {n.get('name'): doc['meshes'][n['mesh']]['primitives'][0] for n in doc.get('nodes', ()) if 'mesh' in n and n.get('name') in drop}
+    whole = {k: (g.read(p['attributes']['POSITION']), g.read(p['indices'])) for k, p in whole.items()}
     for n in doc.get('nodes', ()):
         name = n.get('name', ''); gone = drop.get(name) or drop.get(name[:-5] if name.endswith('_line') else None)
         if 'mesh' not in n or not gone: continue
         mesh = doc['meshes'][n['mesh']]
         if len(mesh['primitives']) != 1 or mesh['primitives'][0].get('targets'): continue
-        p = mesh['primitives'][0]; idx = g.read(p['indices']); left = [idx[k:k + 3] for k in range(0, len(idx), 3) if k // 3 not in gone]
+        p = mesh['primitives'][0]; idx = g.read(p['indices'])
+        if name not in drop:
+            at, faces = whole[name[:-5]]
+            if len(faces) != len(idx):
+                stay = {i for k, i in enumerate(faces) if k // 3 not in gone}; mine = g.read(p['attributes']['POSITION'])
+                near = {i: min(range(len(at)), key=lambda q: sum((a - b) ** 2 for a, b in zip(at[q], mine[i]))) for i in set(idx)}
+                gone = {k // 3 for k in range(0, len(idx), 3) if not any(near[i] in stay for i in idx[k:k + 3])}
+        left = [idx[k:k + 3] for k in range(0, len(idx), 3) if k // 3 not in gone]
         if not left: del n['mesh']; n.pop('skin', None); continue
         used = sorted({i for t in left for i in t}); new = {old: k for k, old in enumerate(used)}
         attributes = {}

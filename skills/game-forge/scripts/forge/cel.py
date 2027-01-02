@@ -312,6 +312,18 @@ def nose(skin, tone=INK, at=(.002, .0670), high=.016, wide=.0055):
     return drawn(skin, 'nose_mark', lambda u: (x + w * .15 * u, y + h * (1 - u)), lambda u: (x - w * math.sin(math.pi * min(1, u * .62)) * (1 if u < .96 else .8), y + h * (1 - u) - h * .10 * u), tone, .0012, 10, 2)
 
 
+def lighter(parts, faces):
+    """The same person for afar: thinned until, with its dark line, it has about so many faces. Before `lines`. The head keeps more than the rest; under 6000 the drawn folds go."""
+    if faces < 6000: parts[:] = [p for p in parts if not p.name.startswith(('fold_', 'toecap', 'knee_', 'strap_edge'))]
+    for p in parts:
+        if p.inner: p.f, p.tones, p.inner = p.f[:p.inner[0]] + p.f[p.inner[1]:], p.tones[:p.inner[0]] + p.tones[p.inner[1]:], None      # from afar nobody sees a lining
+    lit = [p for p in parts if not p.unlit]; flat = sum(len(p.f) for p in parts) - sum(len(p.f) for p in lit)
+    weigh = {id(p): len(p.f) * (1.8 if p.name.startswith(('head', 'face', 'lock', 'hand', 'fingers', 'dress', 'top', 'coat')) else 1.) for p in lit}; share = max(600, (faces - flat) / 1.5) / sum(weigh.values())
+    for p in lit:
+        if share < 1 and len(p.f) > 24 and not p.uv: thin([p], max(24, int(weigh[id(p)] * share)))
+    return parts
+
+
 def _half(p, share):
     """The same piece with a share of its faces, for its dark line: an outline needs few. Each corner that stays keeps what it carries."""
     q = p.copy()

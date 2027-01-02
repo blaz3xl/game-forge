@@ -98,14 +98,14 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 | The user wants | Read | Steps |
 |---|---|---|
 | A whole game, or to begin | [start.md](references/start.md), [pages.md](references/pages.md) | the road above |
-| **A game that exists, better**: "improve the people and the world with its style" | [improve.md](references/improve.md) | scan, see it, tell, one sample, replace in place |
+| **A game that exists, better**: "improve the people and the world with its style" | [improve.md](references/improve.md) | scan, see it, tell, one sample (`example person`, `example corner`), replace in place |
 | A look, a style guide, "make it look like X" | [style.md](references/style.md) | look at the game, propose, write `style.json` |
 | To know who can paint, "I have no Codex" | [painters.md](references/painters.md) | `painters`, ask, `painter`, `browser` |
 | Bones, a rig, movements, "where do I get animations" | [bones.md](references/bones.md), [animation.md](references/animation.md) | `bone-ways`, choose, `bend`, fit, film, `gesture` |
 | A list of what is missing, a whole game | [plan.md](references/plan.md) | inventory, order, clips per thing |
 | A character, an NPC, clothes, a cape, a bag | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, bones, clips, hair, paint |
 | "The chin is wrong", any correction | [review.md](references/review.md) | before, only that, after |
-| Somebody in anime, cel shading, outlines | [cel.md](references/cel.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | sheet, body round the bones, hair in locks, eyes, line, two tones, clips |
+| Somebody in anime, cel shading, outlines | [cel.md](references/cel.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | sheets, `example person ID`, its numbers changed by the sheets, `build ID`, clips |
 | A monster, a boss | the same + [creatures.md](references/creatures.md) | creature sheet, clay, bones, attacks that warn, paint |
 | A weapon, an item | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) (hands) | object sheet, model, hold, draw and put away |
 | Effects for blows and skills, combos | [effects.md](references/effects.md) | skill cards, code, film |

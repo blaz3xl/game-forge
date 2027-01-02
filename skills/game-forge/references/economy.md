@@ -8,6 +8,16 @@ A game that runs in a browser or on a phone is refused for a jerk long before it
 2. **Measure in the real game, before and after**, on the weakest machine that counts: work per frame of processor and of card apart, not frames per second. Find out which of the two holds the game back: they are cured differently.
 3. What does not gain is taken out, however clever. What was not measured is not called cheaper.
 
+## How much, in a browser
+
+| A person | Faces, with the dark line | Draws, joined | KB |
+|---|---|---|---|
+| the heroine, whoever is seen near | up to 25,000 (a third of it is the line) | 5 | 1,500 |
+| the others, up to ten at once | 10,000 | 5 | 1,000 |
+| a crowd, or from afar | 4,000 to 6,000 | 5 | 900, shared |
+
+The whole picture: under 300,000 triangles and 150 draws; on a phone, half. Draws stop a game before triangles do. **To come down, two commands**: `$F build ID --faces 9000` (the same person for afar, in ID.9000.glb; in a `build.py` of your own, `cel.lighter(parts, 9000)` before the line) and `$F join FILE.glb --fixed`.
+
 ## Where detail goes
 
 - **Into the paint, not into the faces.** Folds, rivets, scars, chain and wrinkles are colour and normals taken from the dense model; faces are for the outline.

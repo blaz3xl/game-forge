@@ -17,7 +17,7 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   bone-ways                             where the bones can come from, for this plan and this computer
 
   example person|person-90s|corner ID   a complete anime person, or the pieces of a corner of the open air, in code that works: put in forge/things/ID/build.py, to be changed at its top
-  build ID                              runs forge/things/ID/build.py with the skill at hand
+  build ID [--faces 9000]               runs forge/things/ID/build.py with the skill at hand; --faces: the same person for afar
   show idea|trial [--open] [--hours N] [--check]   show one of the two pages and wait for the answer
   show sheets|clay|done ID [FILE[=LABEL]...] [--choose] [--say ".."]   one window: its pictures, the grey model moving, or the finished one; Accept, Again or Talk in the chat
   answer idea|trial yes|again ["WORDS"] the same answer, given in the chat
@@ -65,6 +65,7 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
 """
 import argparse
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -273,7 +274,7 @@ def main():
         to.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(have[a.name], to); print(f'{to}: it works as it is. Change what is at its top, each number read on your sheets; then: forge.py build {a.id}')
     elif cmd == 'build':
         import runpy
-        add('id'); add('--forge', default='forge'); a = done(); p_ = Path(a.forge) / 'things' / a.id / 'build.py'
+        add('id'); add('--faces', type=int, default=0); add('--forge', default='forge'); a = done(); os.environ['FACES'] = str(a.faces); p_ = Path(a.forge) / 'things' / a.id / 'build.py'
         if not p_.exists(): raise SystemExit(f'{p_} is not there: forge.py example person {a.id}, or write it')
         sys.argv = [str(p_)]; runpy.run_path(str(p_), run_name='__main__')
     elif cmd == 'versus':
@@ -333,6 +334,7 @@ def main():
         names = lambda t: [x.strip() for x in t.split(',') if x.strip()]
         out, before, after = join.join(a.file, a.out, names(a.keep), a.fixed, names(a.skin) or join.SKIN, a.margin)
         print(f'{out}\n  triangles {join.triangles(a.file)} -> {join.triangles(out)}   draws {before} -> {after}   kilobytes {Path(a.file).stat().st_size // 1024} -> {out.stat().st_size // 1024}\n  for the game only: correct and build from {a.file}')
+        if a.fixed and join.triangles(out) > .99 * join.triangles(a.file): print('  hardly any skin was hidden under the clothes: right for a person made in pieces that end where the clothes begin. Skin under a skirt or a cape stays: it is seen when they fly. Skin with other names: --skin "name*"')
     elif cmd == 'propose':
         from forge import propose, window
         add('what', nargs='?'); add('--was', default=''); add('--should', default=''); add('--send', type=int); add('--never', action='store_true'); add('--forge', default='forge'); a = done(); at = Path(a.forge)

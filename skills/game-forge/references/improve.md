@@ -26,54 +26,45 @@
 
 ## 3. One sample of two things
 
-**One person and one corner of the world, in the game itself**, in its camera and its light, before and after from the same spot. The corner has the ground, one large thing, some small ones and the light. The person goes by the quick way ([quick.md](quick.md)).
+**One person and one corner of the world, in the game itself**, in its camera and its light, before and after from the same spot. The person goes by the quick way ([quick.md](quick.md)); the corner, [below](#a-corner-of-the-open-air).
 
-It is made beside what exists, never over it: a branch in git, and a way back that is one word (`?look=old`, or a scene apart). Put the pictures in `forge/things/ID/` as `1_before.png` and `2_after.png`, and `$F gallery forge/things/ID`. Show it (`$F show done ID`: one window, Accept, Again or Talk in the chat) and say what you still see wrong. **Nothing else is touched until they say yes.** What they say is written: `$F learn`.
+**A person who exists only in the code of the game** (boxes and spheres, no `.glb`) reaches the painter as it is today: the capture with the person near, cut round it, is `forge/things/ID/1_before.png`. The order for its sheets finds it there and asks for the same person.
+
+It is made beside what exists, never over it: a branch in git, and a way back that is one word (`?look=old`, or a scene apart). Put the pictures in `forge/things/ID/` as `1_before.png` and `2_after.png`, and `$F gallery forge/things/ID`. Show it as everything is shown, **three windows one after another** (`$F show sheets ID`, its pictures; `show clay ID`, the grey model already moving; `show done ID`, finished; Accept, Again or Talk in the chat in each), and say what you still see wrong. **Nothing else is touched until they say yes.** What they say is written: `$F learn`.
 
 ### Putting it in, in three.js
 
-Every named piece is a draw of its own, and a person has a hundred and more: **`$F join FILE.glb`** makes them one for each material before the file goes into the game (the skeleton and the clips stay; `--keep "mouth*"` leaves apart what the game shows or hides; a person whose clothes never change: add `--fixed`, [quick.md](quick.md#3-fixed-or-to-be-dressed); the named file stays beside, to be corrected). If the game has no `GLTFLoader`, it is in the skill: copy `vendor/three/examples/jsm/loaders/GLTFLoader.js` and `utils/BufferGeometryUtils.js`, `utils/SkeletonUtils.js` into its `lib/loaders/` and `lib/utils/`, if `REVISION` in its `three.core.js` is that of `vendor/three`.
+1. **`$F join FILE.glb`** for each file: a person has a hundred and more named pieces, each one a draw of its own; joined, five (the skeleton and the clips stay; `--keep "mouth*"` leaves apart what the game shows or hides; clothes that never change: `--fixed`, [quick.md](quick.md#3-fixed-or-to-be-dressed)). The named file stays beside, to be corrected.
+2. **Copy `assets/three/put.js`** of the skill into the game's code. It gives `NEW` (`?look=old`: the game as it was), the two tones, and:
 
 ```js
-import * as THREE from 'three';
-import { GLTFLoader } from '../lib/loaders/GLTFLoader.js';                // or 'three/addons/loaders/GLTFLoader.js'
-
-export const NEW = new URLSearchParams(location.search).get('look') !== 'old';   // ?look=old: the game as it was
-const steps = new THREE.DataTexture(new Uint8Array([150, 255]), 2, 1, THREE.RedFormat);   // two tones (drawn styles only)
-steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
-const drawn = new Map();
-
-function dress(root) {
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    o.frustumCulled = !o.isSkinnedMesh;
-    o.castShadow = !o.name.endsWith('_line'); o.receiveShadow = !o.isSkinnedMesh;   // a body that shades itself with a hard two-tone gets dirty
-    const m = o.material;
-    if (!m.isMeshStandardMaterial) return;                              // the dark line and the eyes come without light
-    if (!drawn.has(m)) drawn.set(m, new THREE.MeshToonMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors, side: m.side, gradientMap: steps }));
-    o.material = drawn.get(m);                                          // painted or realistic: leave the material as it is
-  });
-  return root;
-}
-
-// Put in place of what was there: an empty group at once, filled when the file has arrived. The game moves the group as it moved the old one.
-export function put(name) {
-  const group = new THREE.Group(); let mixer, now; const actions = {};
-  new GLTFLoader().load(new URL(`../art/${name}.glb`, import.meta.url).href, ({ scene, animations }) => {
-    group.add(dress(scene)); mixer = new THREE.AnimationMixer(scene);
-    for (const a of animations) actions[a.name] = mixer.clipAction(a);
-    (now = actions.Idle)?.play();
-  });
-  group.userData.move = (dt, clip) => {                                  // each frame: which clip, and how much time
-    const next = actions[clip];
-    if (next && next !== now) { next.reset().play(); now?.crossFadeTo(next, .15, false); now = next; }
-    mixer?.update(dt);
-  };
-  return group;
-}
+import { NEW, put, scatter, path, clouds } from './put.js';
+const me = NEW ? put('ID') : oldOne();                                   // a group at once: the game moves it as it moved the old one
+me.userData.move?.(dt, state);                                           // each frame: 'Idle', 'Walk', 'Jog'...
+if (NEW) { scatter(scene, 'tree', TREES); scatter(scene, 'flowers', FLOWERS, { shadow: false }); path(scene, [[0, 0], [1.6, -3], [5, -10]]); clouds(scene); }      // TREES: [[x, z], { x, z, turn, size, tint }, ...]
 ```
 
-In the game: `const me = NEW ? put('hana') : oldHana();` and each frame `me.userData.move?.(dt, going ? 'Run' : 'Idle')`. Scenery the same, without `move`; a thing that repeats is loaded once and `clone()`d (one with bones: `SkeletonUtils.clone`).
+**What repeats is never `clone()`d: `scatter`** draws all of a kind at once, line included, each with its turn, size and tint. A thing with bones that repeats: `SkeletonUtils.clone`.
+
+**What the game's states take**, from the bank of the skill: standing `Idle`, walking `Walk`, running `Jog` (or `Run`, faster), and a jump in three pieces: `Jump_Start` when the feet push, `Jump_Air` for as long as it is in the air, `Jump_Land` when it touches. A short hop: `Jump_Air` alone.
+
+If the game has no `GLTFLoader`: copy `vendor/three/examples/jsm/loaders/GLTFLoader.js` and `utils/BufferGeometryUtils.js`, `utils/SkeletonUtils.js` into its `lib/loaders/` and `lib/utils/`, if `REVISION` in its `three.core.js` is that of `vendor/three`.
+
+### A corner of the open air
+
+`$F example corner ID`, then `$F build ID`: house, tree, bush, stones, flowers, fence and letter box in code that works. Change what is at its top to what **the sheet of the place** shows. What gives a corner its life, in the order in which it is noticed:
+
+| | On the sheet, look at | With | Faces, once joined 1 or 2 draws for all of a kind |
+|---|---|---|---|
+| ground of two or three greens, and a **path** that leads somewhere | its colours, how it bends | `path()`; soft patches of the second tone | hardly any |
+| **round trees of two tones**, light above and dark below | how many heaps, where the trunk shows | `CROWN` | 2,200 |
+| **a house of its own**: tiles one by one, eaves, shutters, flowers at the window | roof, door, what hangs on its walls | `ROOF`, `TILE`, `WINDOWS`; **footprint and door of the old one** | 9,500 |
+| what stands at its foot: bushes, stones, a fence | against walls and along the path, never alone in the middle | `scatter` | 650, 130, 600 |
+| **flowers and blades** in clumps, more beside the path | two or three colours | `scatter`, no shadow, no line | 750 |
+| **large soft clouds**, low over the horizon | white and the tone of their shade | `clouds()` | 2 draws |
+| one thing that says who lives there | a letter box, a washing line | | 350 |
+
+All of it together: under 150,000 triangles and 25 draws. Sizes beside the person: a door of 1.9 m, a tree of 4, a fence at the hip. Nothing in rows: leave the turn and the size of each to `scatter`. Then the same by evening, if the game has one.
 
 ## 4. Replace in place
 
@@ -88,7 +79,7 @@ In the game: `const me = NEW ? put('hana') : oldHana();` and each frame `me.user
 
 ## 5. What it weighs
 
-Before and after, in the same spot, on the device they play on: frames in a second or milliseconds a frame, calls to draw and triangles (`renderer.info.render` in three.js), kilobytes that are loaded. If it costs more than it gives, say so and take it out. [economy.md](economy.md)
+Before and after, in the same spot, on the device they play on: frames in a second or milliseconds a frame, calls to draw and triangles (`renderer.info.render` in three.js), kilobytes that are loaded. If it costs more than it gives, say so and take it out. What is sensible, and how to come down: [economy.md](economy.md#how-much-in-a-browser)
 
 ## Then, all the rest
 

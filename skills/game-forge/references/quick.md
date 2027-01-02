@@ -33,7 +33,7 @@ With code, in named parts, straight from those pictures. What moves is made **ro
 | The painter paints on the model | only eyes, marks of the face, patterns and emblems | face, eyes, hair, marks, patterns; cloth and leather full of detail |
 | Never | pores, grain, photographs of skin, baked relief | hollows with an edge (they are read as drawn lines); skin greyed or darkened afterwards to match the sheet; hair nearly black |
 
-An anime person step by step, eyes, outline and the two tones included: [cel.md](cel.md).
+**An anime person: copy one that works**, `$F example person ID`, and change its numbers by your sheets: [cel.md](cel.md).
 
 **One look at the end of the clay**: `$F beside ID FILE.glb` puts it under each of its sheets, in the same views and attitudes. Mend what is worst, and on.
 
@@ -60,7 +60,7 @@ In both: **what has a movement of its own stays with its bones** (hair, cape, sk
 
 Real ones that exist already, chosen by their effort, put on as they are: standing, walking, and the one that is most its own. A fighter also a blow, being hit and falling. Nobody animates.
 
-- **Nothing to download**: the bank inside the skill, `assets/bank/starter-human.glb` (`$F bones` on it lists its ten clips), is enough for the first showing. `starter-manylegs.glb` for beasts of eight legs.
+- **Nothing to download**: the bank inside the skill, `assets/bank/starter-human.glb` (`$F bones` on it lists its fourteen clips: `Idle Idle_Lantern Walk Jog Run Jump_Start Jump_Air Jump_Land Greet Attack_1H Attack_2H_Slam Attack_Spear Hit Death`), is enough for the first showing. A jump is three pieces: it pushes, it is in the air, it lands. `starter-manylegs.glb` for beasts of eight legs.
 - **More**: Mesh2Motion, 250 clips for people and a hundred for beasts, free, CC0, no account: https://github.com/Mesh2Motion/mesh2motion-app. Say what, from where and how large, and download it only after their yes. Others: [bones.md](bones.md).
 - **None that fits, or they say no**: the nearest one of the starter bank, and say which movement is missing. Never one made up.
 

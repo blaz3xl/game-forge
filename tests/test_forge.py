@@ -1122,7 +1122,75 @@ class Attitudes(Folder):
         self.assertIn('four fingers and one thumb', say('hands')); self.assertIn('a round wooden haft 4 cm thick', say('grip', grip='a round wooden haft 4 cm thick')); self.assertIn('arms straight up', say('attitudes')); self.assertIn('three fingers', say('hands', fingers='three fingers and one thumb'))
 
 
+class AfterAYes(Folder):
+    def test_what_was_accepted_is_not_asked_again(self):
+        f = self.forge([ONE, TWO]); f.shown('pilot', 'sheets', 'yes'); f.shown('keeper', 'done', 'yes'); said = run('status', cwd=self.at).stdout
+        self.assertIn('show clay pilot', said); self.assertNotIn('show sheets pilot', said)
+        f.shown('pilot', 'clay', 'yes'); f.shown('keeper', 'done', 'yes'); self.assertIn('show done pilot', run('status', cwd=self.at).stdout)
+        f.shown('pilot', 'done', 'yes'); self.assertIn('what was made is accepted', run('status', cwd=self.at).stdout)
+
+    def test_instead_reads_the_game(self):
+        bank = str(SKILL / 'assets' / 'bank' / 'starter-human.glb'); (self.at / 'game.js').write_text("play('Idle')", 'utf-8')
+        r = run('instead', bank, bank, '--game', '.', cwd=self.at, fine=False); self.assertNotIn('Traceback', r.stderr)
+
+    def test_who_waits_keeps_the_hands_off_what_is_worn(self):
+        from forge import body
+        from forge.rig import Rig
+        from forge.shape import box
+        def hand(parts):
+            rig = Rig(SKILL / 'assets' / 'bank' / 'starter-human.glb').fit(1.).hands(1.8); rig.stance(arms=57); rig.calm(parts=parts); return rig.world('Idle', .2)[rig.role('hand', 'l')][12]
+        self.assertGreater(hand([box('skirt', .9, .5, .5, (0, .85, 0)).set(bones=['pelvis'])]), hand([box('belt', .2, .1, .2, (0, 1., 0)).set(bones=['pelvis'])]) + .05)
+
+
+class Examples(unittest.TestCase):
+    """What a stranger copies has to work as it is."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.at = Path(self.tmp.name); self.addCleanup(self.tmp.cleanup)
+
+    def test_the_corner(self):
+        from forge import join
+        run('example', 'corner', 'place', cwd=self.at); run('build', 'place', cwd=self.at); out = self.at / 'forge' / 'things' / 'place' / 'out'
+        self.assertEqual({p.stem for p in out.glob('*.glb')}, {'house', 'tree', 'bush', 'flowers', 'stones', 'fence', 'letterbox'})
+        for p in sorted(out.glob('*.glb')): self.assertLessEqual(join.join(p)[2], 2, p.name); self.assertLess(join.triangles(p), 12000)
+        self.assertNotEqual(run('example', 'corner', 'place', cwd=self.at, fine=False).returncode, 0)          # what somebody has changed is not written over
+
+    def test_a_person_for_afar(self):
+        try: import numpy
+        except ImportError: self.skipTest('numpy is not here')
+        from forge import join
+        from forge.rig import Rig
+        run('example', 'person', 'ann', cwd=self.at); run('build', 'ann', '--faces', '9000', cwd=self.at); out = self.at / 'forge' / 'things' / 'ann' / 'out'
+        self.assertLess(join.triangles(out / 'ann.9000.glb'), 12000); self.assertIn('Jump_Air', Rig(out / 'ann.9000.glb').clips)
+        said = run('join', str(out / 'ann.9000.glb'), '--fixed', cwd=self.at).stdout; self.assertIn('hardly any skin', said); self.assertRegex(said, r'draws \d+ -> 5')
+
+    def test_the_one_of_the_nineties(self):
+        try: import numpy
+        except ImportError: self.skipTest('numpy is not here')
+        from forge import join
+        run('example', 'person-90s', 'rin', cwd=self.at); run('build', 'rin', cwd=self.at); self.assertLess(join.triangles(self.at / 'forge' / 'things' / 'rin' / 'out' / 'rin.glb'), 25000)
+
+    def test_a_thinner_piece_keeps_its_bones_and_its_line(self):
+        from forge import cel, shape
+        p = shape.loft('p', [dict(y=i * .1, w=.1, d=.1) for i in range(12)], 16, 1, True); p.shares = [(i,) for i in range(len(p.v))]; where = dict(zip(p.shares, p.v)); full = len(p.f)
+        shape.thin([p], full // 2); self.assertEqual(len(p.shares), len(p.v)); self.assertTrue(all(where[s] == v for s, v in zip(p.shares, p.v)))
+        q = shape.loft('q', [dict(y=i * .1, w=.1, d=.1) for i in range(12)], 16, 1, True); line = cel.lines([q])[0]; self.assertLessEqual(len(line.f), full * .55); self.assertEqual(len(q.f), full)
+
+
 class Package(unittest.TestCase):
+    def test_no_command_uses_what_only_another_one_brought_in(self):
+        """A name imported in one branch is a local of the whole function: where it was not imported, it is an error that nobody sees until the command is run."""
+        import ast
+        tree = ast.parse(CLI.read_text('utf-8')); wrong = []
+        def brought(nodes): return {(a.asname or a.name).split('.')[0] for n in nodes for x in ast.walk(n) if isinstance(x, (ast.Import, ast.ImportFrom)) for a in x.names}
+        for fn in (n for n in tree.body if isinstance(n, ast.FunctionDef)):
+            chains = [n for n in fn.body if isinstance(n, ast.If)]; every = brought(chains); whole = brought([n for n in fn.body if not isinstance(n, ast.If)])
+            for n in chains:
+                while n:
+                    have = brought(n.body) | whole | {a.arg for x in ast.walk(n) if isinstance(x, ast.Lambda) for a in x.args.args} | {x.id for b in n.body for x in ast.walk(b) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
+                    wrong += [f'{fn.name}:{x.lineno} {x.id}' for b in n.body for x in ast.walk(b) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Load) and x.id in every - have]
+                    n = n.orelse[0] if len(n.orelse) == 1 and isinstance(n.orelse[0], ast.If) else None
+        self.assertEqual(wrong, [])
+
     def test_manifests(self):
         p, m = (json.loads((ROOT / '.claude-plugin' / f'{n}.json').read_text('utf-8')) for n in ('plugin', 'marketplace'))
         self.assertEqual(p['name'], m['plugins'][0]['name']); self.assertNotIn('version', m['plugins'][0]); self.assertIn(p['version'], (ROOT / 'CHANGELOG.md').read_text('utf-8'))

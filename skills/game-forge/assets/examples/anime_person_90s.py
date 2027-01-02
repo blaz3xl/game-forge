@@ -7,6 +7,7 @@ A whole person in the anime of the nineties: sharp chin, tall eyes, angular spik
 Heights and widths in metres: dots of the turnaround, from the sole, times HEIGHT / dots from the sole to the top of the hair. For somebody young in a dress, modern: anime_person.py.
 """
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -42,6 +43,7 @@ LEG_FOLDS = [('front', [(.003, .868), (.030, .905), (.072, .958)], [.013, .010, 
              ('side', [(-.020, .560), (.004, .650), (.026, .770)], [0, .018, 0]), ('side', [(.060, .300), (.020, .395), (-.020, .500)], [.024, .018, 0])]
 BAG = (.118, .985)                                               # turnaround: middle of the bag on the hip, across and height
 CLIPS = ['Idle', 'Walk', 'Run', 'Attack_1H']                     # names of the bank
+FACES = int(os.environ.get('FACES', 0))                           # 0: everything, she is seen near. `build ID --faces 9000`: the same one for afar, in ID.9000.glb
 # ---------------------------------------------------------------- FROM HERE ON, THE SAME FOR EVERYBODY WHO WEARS THESE THINGS
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / 'out' / (Path(__file__).resolve().parent.name + '.glb')
@@ -116,7 +118,9 @@ for s, k in (('l', 1), ('r', -1)):
     parts += [boot.ink(f'fold_boot0_{s}', [('front', a - .03, .155), ('front', a, .140), ('front', a + .032, .152)], [0, .010, 0]), boot.ink(f'fold_boot1_{s}', [(side, -.085, .120), (side, -.045, .132), (side, -.005, .118)], [0, .012, 0])]
 
 # --- the dark line, uneven as a brush leaves it, and the file. Her Idle is a fighter's stance, and she is one: for somebody who waits, rig.calm(parts=parts)
+if FACES: cel.lighter(parts, FACES)
 parts += cel.lines(parts, wide=.0042, face=.0022, uneven=.7)
 OUT.parent.mkdir(parents=True, exist_ok=True)
+if FACES: OUT = OUT.with_suffix(f'.{FACES}.glb')
 faces = glb.write(str(OUT), parts, rig, clips=CLIPS)
 print(f'{OUT}: {faces} faces, {sum(len(p.f) for p in parts if p.hull)} of them the line, {OUT.stat().st_size // 1024} KB')

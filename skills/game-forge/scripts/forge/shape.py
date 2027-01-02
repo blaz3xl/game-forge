@@ -291,8 +291,8 @@ def thin(parts, total, weigh=None):
         used = sorted({x for t in mine for x in t[2:]})
         to = {x: i for i, x in enumerate(used)}
         tones = [p.tones[t[1]] for t in mine]
-        for extra in ('look', 'facing'):
-            if getattr(p, extra, None): setattr(p, extra, [getattr(p, extra)[x - shift[k]] for x in used])
+        for extra in ('look', 'facing', 'line', 'facing_as', 'spread', 'shares'):
+            if isinstance(getattr(p, extra, None), (list, tuple)) and len(getattr(p, extra)) == len(p.v): setattr(p, extra, [getattr(p, extra)[x - shift[k]] for x in used])
         p.v, p.f, p.tones, p.shade = [spots[x] for x in used], [tuple(to[x] for x in t[2:]) for t in mine], tones, None
     return parts
 

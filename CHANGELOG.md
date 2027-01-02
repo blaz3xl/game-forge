@@ -9,6 +9,11 @@
 **Why some of it still looked polygonal and misshapen, and what was done about it** ([dense.md](skills/game-forge/references/dense.md)): first a dense model with its folds, thickness, seams and cracks; then a light one with the same outline; the relief of the first laid on the second; and the colour comes out of that relief.
 
 New:
+- **A complete anime person to begin from, in code that works**: `example person ID` (young, smiling, short tousled hair, dress, scarf, satchel) or `example person-90s ID`, then `build ID`. Everything that changes stands at its top, and each line says on which sheet it is read, in dots of the sheet.
+- **Hair with volume** (`cel.tousled`, one round mass with its locks lying on it; `cel.hair(wide=)`), an open smile with teeth, blush, and `cel.against`: the face beside the one of its sheet, and which number to move.
+- A skirt with real folds, flat tails for scarves and ribbons with chains of their own (`garb` `leaves`).
+- **A corner of the open air**: `example corner ID` gives a house with its tiles, tree, bush, stones, flowers, fence and letter box; and `assets/three/put.js` puts people and scenery into a three.js game, all of a kind in one draw with its turn, size and tint, with paths and clouds.
+- **A lighter dark line**, half of what it was, and the same person for afar: `build ID --faces 9000`. One table of what is sensible in a browser ([economy.md](skills/game-forge/references/economy.md#how-much-in-a-browser)); the budget of a person counts its line.
 - **`/game-forge:make`, one thing quickly**, in three showings: its pictures; the model in grey, already moving with real clips, to be turned in 3D; and the same, painted. The fine work comes after you like it, not before.
 - **Anime as a road of its own** ([cel.md](skills/game-forge/references/cel.md)): large eyes that lie on the face, hair in thick pointed locks, a dark line, and two tones of shade that the game works out by itself. `look --cel` draws it so, and the window too.
 - **Anime by its decade, and clothes that are clothes.** `cel.head('nineties')` beside the modern one: sharp chin, tall eyes under a strong lash, angular spikes with a zigzag light. And `garb.py`: trunk with its arms, or hips with their legs, in one skin round the bones of the bank, cut into jacket, trousers, gloves and boots that end in a real edge and do not fold at armpit and groin; black wedges for the folds, which move with the cloth.
@@ -35,6 +40,11 @@ New:
 - `scan` reads whether a game is **2D, 2.5D or 3D**, and asks it first if nothing says it. In 2D it says what can be made today; frames of movement are not there yet.
 
 Mended:
+- `instead OLD NEW --game .` stopped with an error.
+- After a thing was finished, `status` asked again for sheets that were accepted already.
+- `calm` left the hands inside a wide skirt or a bag: it looks at what is worn.
+- `thin` mixed up which bone moves each corner of a piece that had its shares already.
+- `join --fixed` says it when hardly any skin was hidden, and why that is right.
 - A flat engine (Phaser, PixiJS...) was taken for pixel art. Now the look is asked, unless the game says pixels.
 - Colours written as `0x9fd8ff` and a height written in the code are read, and win over those of the family; what was only proposed says so.
 - `fit` takes `shin` or `calf`, whichever the bank says.

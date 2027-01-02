@@ -137,8 +137,9 @@ class Forge:
         if e['verdict'] == 'again': return 'remake', f'{i}: make its {what} again with the rule, and show it: forge.py show {what} {i}'
         if what == 'sheets': return 'model', f'{i}: build it in grey, moving, and show it: forge.py show clay {i}'
         if what == 'clay': return 'paint', f'{i}: give it its colour and show it: forge.py show done {i} (the yes was to the grey, not to the paint)'
-        had = {x['thing'] for x in shows if x['show'] == 'done' and x['verdict'] == 'yes'}
-        left = next((t['id'] for t in self.plan['things'] if t['id'] not in had), None)
+        latest = {x['thing']: x for x in shows}; left = next((t['id'] for t in self.plan['things'] if (latest.get(t['id'], {}).get('show'), latest.get(t['id'], {}).get('verdict')) != ('done', 'yes')), None)
+        if left in latest: return self._one_thing([latest[left]])
+        if left and all(self.last_steps().get((left, s), {}).get('verdict') in DONE for s in self.steps(left)[:1]): return 'model', f'{left}: build it in grey, moving, and show it: forge.py show clay {left}'
         if left: return 'sheets', f'{left}: its pictures, then forge.py show sheets {left}'
         return 'finished', 'what was made is accepted; put it in the game if it is not there yet (references/improve.md, "Replace in place")'
 

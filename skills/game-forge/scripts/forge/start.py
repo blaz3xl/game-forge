@@ -301,10 +301,10 @@ def family_of(found):
 
 
 def budget(engine, phone=True):
-    """Faces and pictures that a game of this kind can afford: a beginning, to be measured in the real game."""
+    """Faces and pictures that a game of this kind can afford: a beginning, to be measured in the real game. person: whoever is seen near, with the dark line, which is a third of it; the others: references/economy.md."""
     web = engine in ('', 'three.js', 'Babylon.js', 'PlayCanvas', 'Roblox')
-    if web and phone: return {'person': 12000, 'creature': 10000, 'weapon': 1500, 'bones_per_corner': 4, 'picture': 1024, 'kilobytes': 1500}
-    if web: return {'person': 20000, 'creature': 15000, 'weapon': 2500, 'bones_per_corner': 4, 'picture': 2048, 'kilobytes': 4000}
+    if web and phone: return {'person': 24000, 'creature': 10000, 'weapon': 1500, 'bones_per_corner': 4, 'picture': 1024, 'kilobytes': 1500}
+    if web: return {'person': 28000, 'creature': 15000, 'weapon': 2500, 'bones_per_corner': 4, 'picture': 2048, 'kilobytes': 4000}
     return {'person': 30000, 'creature': 25000, 'weapon': 5000, 'bones_per_corner': 4, 'picture': 2048, 'kilobytes': 12000}
 
 

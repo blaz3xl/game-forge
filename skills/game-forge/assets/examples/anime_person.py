@@ -7,6 +7,7 @@ A whole anime person, young and smiling: face, tousled hair, dress with a skirt 
 Places are written in DOTS OF THE SHEET, as you read them on the picture: x to the right, y downwards. Nothing has to be converted. This one is nobody: her sheets do not exist. For trousers, an open jacket and the nineties: anime_person_90s.py.
 """
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -49,6 +50,7 @@ SKIN, IRIS, IRIS_DARK, BROW_TONE = '#ffd2aa', '#3f8f78', '#17443f', '#274a52'   
 HAIR, HAIR_DARK, GLEAM = '#3f8fa0', '#28586e', '#9fdbe0'
 DRESS, DRESS_DARK, SCARF, LEATHER, FLAP, BOOT, SOLE_TONE, WHITE, SHORTS, METAL, LINE = '#e2913f', '#a85c35', '#f4ead2', '#7b4a35', '#8d573e', '#5b4a63', '#3c3145', '#fbf6ee', '#4b3550', '#ffd34a', '#231a33'
 CLIPS = ['Idle', 'Walk', 'Jog', 'Jump_Start', 'Jump_Air', 'Jump_Land']       # names of the bank: change them to those the game asks for with rig.join(NEW NAME, OLD NAME)
+FACES = int(os.environ.get('FACES', 0))                           # 0: everything, she is seen near. `build ID --faces 9000`: the same one for afar, in ID.9000.glb
 # ---------------------------------------------------------------- FROM HERE ON, THE SAME FOR EVERYBODY WHO WEARS THESE THINGS
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / 'out' / (Path(__file__).resolve().parent.name + '.glb')
@@ -134,11 +136,13 @@ fly = [[tuple(knot + ((a - t[0][0]) * m, (t[0][1] - b) * m, -(a - t[0][0]) * m))
 parts += g.leaves('scarf', fly, .034, 'spine_03', SCARF)
 
 # --- the dark line, the way of waiting, what swings, the file
+if FACES: cel.lighter(parts, FACES)
 parts += cel.lines(parts, wide=.0032, uneven=.5, tone=LINE)
 rig.calm(parts=parts)
 rig.halves()
 g.swing(CLIPS)
 for c in CLIPS: rig.sway(c, stiff=.45, only='scarf', wind=(1.5, 2, -7) if c in ('Jog', 'Run') else (.6, 1.5, -2.5))
 OUT.parent.mkdir(parents=True, exist_ok=True)
+if FACES: OUT = OUT.with_suffix(f'.{FACES}.glb')
 faces = glb.write(str(OUT), parts, rig, clips=CLIPS)
 print(f'{OUT}: {faces} faces, {sum(len(p.f) for p in parts if p.hull)} of them the line, {OUT.stat().st_size // 1024} KB')
