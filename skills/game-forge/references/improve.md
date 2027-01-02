@@ -44,7 +44,7 @@ me.userData.move?.(dt, state);                                           // each
 if (NEW) { scatter(scene, 'tree', TREES); scatter(scene, 'flowers', FLOWERS, { shadow: false }); path(scene, [[0, 0], [1.6, -3], [5, -10]]); clouds(scene); }      // TREES: [[x, z], { x, z, turn, size, tint }, ...]
 ```
 
-**Does their code move the old one's limbs by name** (`arm.rotation.x = ...`, `getObjectByName('legL')`)? Look before putting the new one in: it has bones and clips instead, and that line stops the game. Leave it for the old one only (`if (!NEW)`). Anything new that stands in the way (a fence, a tree) needs its collision too, or one walks through it: say which have none.
+**Does their code move the old one's limbs by name** (`arm.rotation.x = ...`, `getObjectByName('legL')`)? Look before putting the new one in: it has bones and clips instead, and that line stops the game. Leave it for the old one only (`if (!NEW)`). Anything new that stands in the way (a fence, a tree) needs its collision too, or one walks through it: say which have none. And play one minute with the game's own camera: a crown, a roof or a hill larger than the old one comes between it and the hero. Smaller, further from the paths, or let it fade while it is in the way.
 
 **What repeats is never `clone()`d: `scatter`** draws all of a kind at once, line included, each with its turn, size and tint. A thing with bones that repeats: `SkeletonUtils.clone`.
 

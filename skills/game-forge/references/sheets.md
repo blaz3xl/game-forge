@@ -66,7 +66,7 @@ Apart from the body, or armpits, waist and hands cannot be modelled. If the bank
 
 ## Attitudes
 
-**Whatever has a body has four sheets before it is modelled**, and the clay is made to come out as true to them as it can: turnaround, large head, attitudes, hands. One batch, some ten minutes. For a stone or a cup the turnaround is enough; for somebody of the crowd too.
+**Whatever has a body has its sheets before it is modelled**, and the clay is made to come out as true to them as it can: the turnaround first and, painted from it in one batch, large head, attitudes of the arms, legs and hands. Some ten minutes. For a stone or a cup the turnaround is enough; for somebody of the crowd too.
 
 - `$F paint ID attitudes`: arms straight up from front, side and back; the trunk turned with an arm across; arms drawn back; bent forward. `$F paint ID legs`: a lunge, a squat from two sides, a knee raised, a side bend.
 - `$F paint ID hands`: eight large pictures of the right hand, open, hanging, as a fist, spread. If it will hold something, `$F paint ID grip` too (`"grip"` in thing.json says what: "a round wooden haft 4 cm thick").

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.3 - not out yet
+## 1.1.3 - 2027-01-02
 
 **Your game exists already? "Improve my game with its own style, the people and the world."** The skill looks at it, says in one message what stays and what spoils the whole, cheapest first (light, line, colours and ground before any new model), makes one sample, a person and a corner of the world, before and after in the game itself, and only after your yes replaces in place, with a way back. `/game-forge:improve`, or just say it. [improve.md](skills/game-forge/references/improve.md)
 
@@ -46,6 +46,7 @@ Mended:
 - The order of a place asked to keep somebody's face and hair; that of one sheet told a painter by hand how to use Codex.
 - Sheets with two rows of figures, or with two that touch, were counted wrong. `cel.against` took the nose for the mouth; it also tells its answer in dots of the sheet.
 - The guide of costs tells what goes wrong in the levels for afar, and the one of review how hands are judged on the weapons of the game.
+- By hand, `orders` gives first what the others are painted from, and then all the rest together; `order` names the picture that goes with it. A thing whose three showings were accepted is finished for `status`.
 - The example house has its roof with two slopes too (`GABLE`), and the sun no longer comes through its tiles.
 - After a thing was finished, `status` asked again for sheets that were accepted already.
 - `calm` left the hands inside a wide skirt or a bag: it looks at what is worn.

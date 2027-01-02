@@ -173,7 +173,7 @@ class Forge:
     def last_steps(self): return {(e['id'], e['step']): e for e in self.log() if 'id' in e}
 
     def status(self):
-        last, lines = self.last_steps(), []
+        last, lines = self.last_steps(), []; seen = {e['thing']: (e['show'], e.get('verdict')) for e in self.showings() if e.get('thing')}
         for t in self.plan['things']:
             row, nxt = [], None
             for s in self.steps(t['id']):
@@ -181,6 +181,7 @@ class Forge:
                 done = e and e['verdict'] in DONE
                 row.append(('-' if done and e['verdict'] == 'skip' else '+' if done and e['who'] == 'user' else 'o' if done else 'x' if e else '.') + s)
                 if not done and nxt is None: nxt = s
+            if seen.get(t['id']) == ('done', 'yes'): nxt = None                       # its three showings were accepted: what was not needed is not asked for
             lines.append(f"{t['id']:<18} {t['kind']:<9} {' '.join(row)}   next: {nxt or 'finished'}")
         if not lines: lines = ['the plan has no things yet']
         lines += ['', '+ approved by the user   o passed my own review   - left out, with a reason   x sent back   . not begun', '']

@@ -8,7 +8,7 @@ Only those that this thing needs, in the game's style, in one order if the paint
 
 | What | Pictures |
 |---|---|
-| A person, an NPC | **four sheets, in one batch: turnaround, large head, attitudes (arms; legs), hands**, and the grip if it holds something ([sheets.md](sheets.md#attitudes)); expressions if it speaks. Somebody of the crowd: the turnaround |
+| A person, an NPC | **turnaround first; then, painted from it and in one batch: large head, attitudes of the arms, legs, hands**, and the grip if it holds something ([sheets.md](sheets.md#attitudes)); expressions if it speaks. Somebody of the crowd: the turnaround |
 | A creature, a boss | front, side and back; its attitudes; its paws, claws or wings large, and how many there are |
 | Clothes, armour | the piece alone on a grey body, front, side and back; what it is made of, from near |
 | A weapon, a thing | front, side and above; beside a person, for its size; its mark from near |

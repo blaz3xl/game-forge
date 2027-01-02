@@ -182,9 +182,11 @@ def main():
             todo = plan.to_paint(f, a.ids); later = [x for x in plan.cost(f)['todo'] if x not in todo]
             bare = sorted({i for i, _ in todo if not (f.at / 'things' / i / 'thing.json').exists()}); todo = [x for x in todo if x[0] not in bare]
             if bare: print('  LOOK no thing.json yet, so no order: ' + ', '.join(bare))
+            first = [x for x in todo if all(r.exists() for r in sheet.references(f, *x))]; after = [x for x in todo if x not in first]; todo = first or todo       # what is painted from a picture waits until that picture is there
             rows = [(i, s, sheet.order(s, f.style, f.thing(i), f.memory.order(i, f.kind(i), s), end=False), sheet.references(f, i, s)) for i, s in todo]
             print(f'{painters.hand_over(f, rows).resolve()}: {len(rows)} orders. The pictures go to {(f.at / "inbox").resolve()}; then: forge.py take')
-            if later and not a.ids: print(f'  {len(later)} more are painted from these, so they come after: once these are in and looked at, forge.py orders ID gives the others of that thing')
+            if first and after: print(f'  {len(after)} more are painted FROM these, so they come after: {", ".join(i + "." + s for i, s in after)}. Once these are in and looked at, the same command gives them, all together')
+            elif later and not a.ids: print(f'  {len(later)} more are painted from these, so they come after: once these are in and looked at, forge.py orders ID gives the others of that thing')
         elif cmd == 'take':
             from forge import painters, sheet
             add('what', nargs='*', metavar='FILE ID SHEET'); a = done(); f = plan.Forge(a.forge)
@@ -208,7 +210,10 @@ def main():
             words = lambda i, s, end: sheet.order(s, f.style, f.thing(i), f.memory.order(i, f.kind(i), s), end)
             from forge import painters
             how = painters.agreed(f) or {}
-            if cmd == 'order': return print(words(a.id, a.sheet, how.get('way', 'codex') == 'codex'))
+            if cmd == 'order':
+                print(words(a.id, a.sheet, how.get('way', 'codex') == 'codex'))
+                for r in sheet.references(f, a.id, a.sheet): print(f'goes with it: {r.resolve()}' + ('' if r.exists() else '   (not there yet: that one is painted first)'), file=sys.stderr)
+                return
             debug = how.get('way') == 'browser' and how.get('mode') == 'debug'
             if how.get('way') != 'codex' and not debug: raise SystemExit(f'paint is for Codex, or for the browser in the mode debug, and what was agreed is: {" ".join(how[k] for k in ("way", "mode") if k in how) or "nothing yet"}. See who can paint (forge.py painters), write it down (forge.py painter ...), or use: forge.py orders, forge.py take')
             jobs = [(a.id, a.sheet)] if a.all is None else plan.to_paint(f, a.all)[:a.many]

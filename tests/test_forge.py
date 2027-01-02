@@ -1250,7 +1250,21 @@ class ThirdStranger(Folder):
         (d / 'thing.json').write_text(json.dumps({'name': 'Mia', 'brief': 'a courier.', **more}), 'utf-8'); return f, d
 
     def test_a_hero_without_expressions_is_ordered(self):
-        self.mia(); told = run('orders', 'mia', cwd=self.at).stdout; self.assertIn('5 orders', told)
+        f, d = self.mia(); told = run('orders', 'mia', cwd=self.at).stdout; self.assertIn(': 1 orders', told); self.assertIn('4 more are painted FROM these', told); self.assertIn('not there yet', run('order', 'mia', 'head', cwd=self.at).stderr)
+        (d / 'sheets').mkdir(); (d / 'sheets' / 'turnaround.png').write_bytes(b'x'); self.assertIn(': 4 orders', run('orders', 'mia', cwd=self.at).stdout)
+
+    def test_what_was_accepted_whole_is_finished(self):
+        self.mia(sheets=['turnaround', 'head'])
+        for what in ('sheets', 'clay', 'done'): run('answer', what, 'mia', 'yes', cwd=self.at)
+        said = run('status', cwd=self.at).stdout; self.assertIn('next: finished', said); self.assertNotIn('next: head', said)
+
+    @PILLOW
+    def test_the_shade_on_a_chin_is_not_a_mouth(self):
+        import numpy as np
+        from forge import cel
+        skin = np.array((240, 195, 162.)); a = np.ones((500, 500, 3)) * skin; a[400:470, 180:330] = skin * .70; a[418:421, 230:271] = 30          # a mouth of 41 dots in a shade of 150
+        for x in (170, 290): a[290:340, x:x + 40] = 250
+        self.assertAlmostEqual(cel._read(a, 100, 500, 250, '#f0c3a2')['mouth'] * 400, 40, delta=2)
 
     def test_the_sheets_of_its_own_file_count(self):
         f, _ = self.mia(sheets=['turnaround', 'head']); self.assertEqual(plan.cost(plan.Forge(f))['todo'], [('mia', 'turnaround'), ('mia', 'head')])
