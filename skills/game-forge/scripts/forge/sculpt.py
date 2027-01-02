@@ -597,6 +597,9 @@ def _lean(c, got):
     return wide / np.maximum(W, 1e-12)[:, None] + fine / np.maximum(B, 1e-12)[:, None], best
 
 
+_fill = over.bled      # its name until 1.3.0: whoever builds on these parts still calls it so
+
+
 def _tones(c, got):
     """
     The colours out of all the views. Each painting comes back with a tone of its own, and a trunk painted in one and arms painted in another would be of two people: so what is broader than a hand, measured along the skin and not
