@@ -38,10 +38,12 @@ It is made beside what exists, never over it: a branch in git, and a way back th
 2. **Copy `assets/three/put.js`** of the skill into the game's code. It gives `NEW` (`?look=old`: the game as it was), the two tones, and:
 
 ```js
-import { NEW, put, scatter, path, clouds } from './put.js';
+import { NEW, put, scatter, path, clouds, living } from './put.js';
 const me = NEW ? put('ID') : oldOne();                                   // a group at once: the game moves it as it moved the old one
 me.userData.move?.(dt, state);                                           // each frame: 'Idle', 'Walk', 'Jog'...
-if (NEW) { scatter(scene, 'tree', TREES); scatter(scene, 'flowers', FLOWERS, { shadow: false }); path(scene, [[0, 0], [1.6, -3], [5, -10]]); clouds(scene); }      // TREES: [[x, z], { x, z, turn, size, tint }, ...]
+if (NEW) { scatter(scene, 'tree', TREES); scatter(scene, 'flowers', FLOWERS, { shadow: false }); path(scene, [[0, 0], [1.6, -3], [5, -10]]); clouds(scene); }
+const world = NEW && living(scene); if (world) { world.lawn({ half: 30, paths: PATHS, off: [[x, z, 3]] }); world.smoke([x, y, z]); }      // and each frame: world?.step(dt, me.position)
+// TREES: [[x, z], { x, z, turn, size, tint }, ...]
 ```
 
 **Does their code move the old one's limbs by name** (`arm.rotation.x = ...`, `getObjectByName('legL')`)? Look before putting the new one in: it has bones and clips instead, and that line stops the game. Leave it for the old one only (`if (!NEW)`). Anything new that stands in the way (a fence, a tree) needs its collision too, or one walks through it: say which have none. And play one minute with the game's own camera: a crown, a roof or a hill larger than the old one comes between it and the hero. Smaller, further from the paths, or let it fade while it is in the way.
@@ -64,9 +66,13 @@ If the game has no `GLTFLoader`: copy `vendor/three/examples/jsm/loaders/GLTFLoa
 | what stands at its foot: bushes, stones, a fence | against walls and along the path, never alone in the middle | `scatter` | 650, 130, 600 |
 | **flowers and blades** in clumps, more beside the path | two or three colours | `scatter`, no shadow, no line | 750 |
 | **large soft clouds**, low over the horizon | white and the tone of their shade | `clouds()` | 2 draws |
-| one thing that says who lives there | a letter box, a washing line | | 350 |
+| one thing that says who lives there | a letter box, a signpost, a washing line, smoke | `world.smoke()` | 350 |
+| **grass that parts** where one goes, dust at the heels | tone and height of the grass | `living(scene)`: `lawn()`, and `step(dt, me.position)` each frame | 5 draws, 7,000 |
+| **no two houses alike** | another roof and wall for each | `tint` of `scatter`, or a second roof | |
 
-All of it together: under 150,000 triangles and 25 draws. Sizes beside the person: a door of 1.9 m, a tree of 4, a fence at the hip. Nothing in rows: leave the turn and the size of each to `scatter`. Then the same by evening, if the game has one.
+All of it together: under 150,000 triangles and 25 draws. Sizes beside the person: a door of 1.9 m, a tree of 4, a fence at the hip. **A world that answers is noticed before a better face.** The same game, given once to somebody without this skill, came back with grass that parts, dust, smoke and a letter that flies into its box, and it was liked more than ours, which had a better heroine on an empty lawn. So the corner is not finished until something in it moves by itself and something in it answers the hero. And **look at the heroine at the size the game shows her**: where she is a hand's breadth high, her face has to be read from there (larger eyes, a larger head if the style allows it, a little nearer the camera), not only on her sheet.
+
+Nothing in rows: leave the turn and the size of each to `scatter`. Then the same by evening, if the game has one.
 
 ## 4. Replace in place
 

@@ -87,3 +87,56 @@ export function clouds(scene, { count = 9, far = 110, size = 4.2, high = 6, colo
     m.frustumCulled = false; scene.add(m);
   }
 }
+
+// A world that answers: grass that the wind moves and that parts where somebody goes, larger spots of a second green, dust at the heels, smoke from the chimneys. Five draws in all.
+//   const world = living(scene);
+//   world.lawn({ half: 30, paths: PATHS, off: [[x, z, r], ...] });      // PATHS: the lists of points given to path(); off: houses, water, whatever has no grass
+//   world.smoke([x, y, z]);                                               // the mouth of a chimney
+//   each frame: world.step(dt, me.position);                              // where the one who is played stands
+export function living(scene, { puffs = 60, dust = 0xf1e3bd, smoke = 0xffffff } = {}) {
+  const now = { value: 0 }, who = { value: new THREE.Vector3(1e4, 0, 1e4) }, at = new THREE.Object3D(), chimneys = [], alive = [], last = new THREE.Vector3(1e4, 0, 0);
+  const air = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), toon(0xffffff), puffs), tones = { dust: new THREE.Color(dust), smoke: new THREE.Color(smoke) }; let heel = 0, side = 1;
+  air.frustumCulled = false; air.count = 0; scene.add(air);
+  let seed = 7; const any = (a, b) => a + (b - a) * ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const puff = (o) => { if (alive.length < puffs) alive.push({ age: 0, ...o }); };
+
+  function lawn({ half = 30, many = 1400, paths = [], wide = 1.2, off = [], y = 0, tall = .3, colors = [0x6cc04f, 0x8fdc63, 0x59ad45], patches = 26, patch = 0x94dc60 } = {}) {
+    const roads = paths.flatMap((p) => new THREE.CatmullRomCurve3(p.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(p.length * 12));
+    const road = (x, z) => { let d = 1e9; for (const p of roads) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); return d - wide / 2; }, free = (x, z, r = 0) => off.every(([a, b, c]) => Math.hypot(a - x, b - z) > c + r);
+    const v = [], n = [];                                                  // one clump: five leaves, one face each
+    for (let i = 0; i < 5; i++) { const a = i * 2.4, x = Math.cos(a) * .07, z = Math.sin(a) * .07, t = tall * (.65 + .35 * Math.abs(Math.sin(i * 5 + 1))), w = .034; v.push(x - Math.sin(a) * w, 0, z + Math.cos(a) * w, x + Math.sin(a) * w, 0, z - Math.cos(a) * w, x * 2.6, t, z * 2.6); for (let k = 0; k < 3; k++) n.push(0, 1, 0); }
+    const leaf = new THREE.BufferGeometry(); leaf.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); leaf.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+    const green = toon(0xffffff, { side: THREE.DoubleSide });
+    green.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { now_: now, who_: who });
+      s.vertexShader = 'uniform float now_; uniform vec3 who_;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position;
+        { vec3 foot = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz; vec2 from = foot.xz - who_.xz; float up = position.y / ${tall.toFixed(3)}, near = (1. - smoothstep(.2, 1., length(from))) * step(abs(foot.y - who_.y), 1.2);
+          float gust = sin(now_ * 1.6 + foot.x * .35 + foot.z * .22) * .6 + sin(now_ * 3.3 + foot.x * 1.4) * .25;
+          vec2 lean = vec2(.07, .03) * gust + from / max(length(from), .05) * near * .3; mat3 own = mat3(instanceMatrix); float big = dot(own[0], own[0]);
+          transformed.xz += vec2(dot(own[0].xz, lean), dot(own[2].xz, lean)) / big * up * up; transformed.y *= 1. - .5 * near; }`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);');
+    };
+    const grass = new THREE.InstancedMesh(leaf, green, many), tone = new THREE.Color(); let i = 0;
+    for (let tries = 0; i < many && tries < many * 12; tries++) {
+      const x = any(-half, half), z = any(-half, half), d = road(x, z), thick = d < 1.1 ? 1 : .5 + .5 * Math.sin(x * .55 + 1.7 * Math.sin(z * .31)) * Math.sin(z * .6);
+      if (d < .05 || any(0, 1) > thick || !free(x, z)) continue;           // thick beside the paths, in drifts elsewhere, none on the sand
+      at.position.set(x, y, z); at.rotation.set(0, any(0, 6.28), 0); at.scale.setScalar(any(.7, 1.35)); at.updateMatrix(); grass.setMatrixAt(i, at.matrix); grass.setColorAt(i++, tone.setHex(colors[Math.floor(any(0, colors.length))]));
+    }
+    grass.count = i; grass.receiveShadow = true; grass.computeBoundingSphere(); scene.add(grass);
+    const round = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), spots = new THREE.InstancedMesh(round, toon(patch), patches); i = 0;
+    for (let tries = 0; i < patches && tries < patches * 20; tries++) { const x = any(-half, half), z = any(-half, half), r = any(1.2, 3.4); if (!free(x, z, r * .7)) continue; at.position.set(x, y + .004 + i * .0001, z); at.rotation.set(0, any(0, 3), 0); at.scale.set(r, 1, r * any(.45, .8)); at.updateMatrix(); spots.setMatrixAt(i++, at.matrix); }
+    spots.count = i; spots.receiveShadow = true; spots.computeBoundingSphere(); scene.add(spots);
+    return grass;
+  }
+
+  function step(dt, me) {
+    now.value += dt; who.value.copy(me);
+    const gone = Math.hypot(me.x - last.x, me.z - last.z), fast = gone / Math.max(dt, .001); last.copy(me);
+    if (fast > 2 && fast < 40 && (heel -= dt) < 0) { heel = .13; side = -side; for (let k = 0; k < 3; k++) puff({ x: me.x + side * .08 + any(-.09, .09), y: me.y + .03, z: me.z + any(-.09, .09), up: any(.1, .35), size: any(.03, .065), life: any(.35, .6) }); }      // three small ones in a heap: one alone is a ball
+    for (const c of chimneys) if ((c.wait -= dt) < 0) { c.wait = .7; puff({ x: c.x, y: c.y, z: c.z, up: .7, size: any(.13, .22), life: 3.4, wind: .35, tone: 'smoke' }); }
+    for (let i = alive.length; i--;) { const o = alive[i]; if ((o.age += dt) > o.life) alive.splice(i, 1); }
+    air.count = alive.length;
+    alive.forEach((o, i) => { const k = o.age / o.life; at.position.set(o.x + (o.wind ?? 0) * o.age, o.y + o.up * o.age * (1 - .35 * k), o.z); at.rotation.set(0, o.size * 90, 0); const b = o.size * (1 + 1.6 * k) * Math.min(1, (1 - k) * 2.5); at.scale.set(b, b * .78, b); at.updateMatrix(); air.setMatrixAt(i, at.matrix); air.setColorAt(i, tones[o.tone ?? 'dust']); });
+    air.instanceMatrix.needsUpdate = true; if (air.instanceColor) air.instanceColor.needsUpdate = true;
+  }
+  return { lawn, step, smoke: ([x, y, z]) => chimneys.push({ x, y, z, wait: any(0, .7) }), puff };
+}
