@@ -200,13 +200,9 @@ class Finish:
         return self
 
     def bleed(self, a, dots=8):
-        """What is beyond the border of each piece is given the colour of the border: seen from afar the picture is shrunk, and the ground would come in."""
-        a, on = a.copy(), self.on.copy()
-        for _ in range(dots):
-            s, n = np.zeros_like(a), np.zeros(on.shape, F)
-            for x, y in ((0, 1), (0, -1), (1, 0), (-1, 0)): k = np.roll(on, (x, y), (0, 1)); n += k; s += np.roll(a, (x, y), (0, 1)) * (k[..., None] if a.ndim == 3 else k)
-            new = ~on & (n > 0); a[new] = s[new] / (n[new][:, None] if a.ndim == 3 else n[new]); on |= new
-        return a
+        """What is beyond the border of each piece, on the whole sheet, is given the colour of what lies nearest."""
+        from .over import bled
+        return bled(a, self.on, dots)
 
     def save(self, name, strong=1.):
         """Three pictures, and where they are: colour, direction (the baked one and the grain together), and one of hollows, roughness and metal."""

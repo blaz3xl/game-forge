@@ -183,6 +183,7 @@ def files_of(forge, id_, what, asked=()):
     want = ('clay', id_, 'paint') if what == 'clay' else (id_, 'paint')
     best = next((p for n in want for p in models if p.stem == n), None) or next((p for p in models if what == 'clay' or p.stem != 'clay'), None)
     if not best: raise SystemExit(f'{here / "out"}: no .glb yet; build it, or name the file: forge.py show {what} {id_} FILE.glb')
+    if (mark := here / '.stopped').exists() and best.stat().st_mtime < mark.stat().st_mtime: raise SystemExit(f'the last build of {id_} stopped half way, and {best.name} is the one of before: forge.py build {id_}')
     return [(best, '')]
 
 

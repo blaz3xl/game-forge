@@ -338,6 +338,15 @@ class Made(unittest.TestCase):
         self.assertTrue(judge.gesture(self.at / 'old.glb', 'Lift', 'light', out=self.at / 'g.png')[1]); lines, fine = judge.gesture(self.at / 'old.glb', 'Old', 'light'); self.assertFalse(fine); self.assertIn('below the eyes', ' '.join(lines))
         r = run('bend', str(self.BANK), 'Idle', '--feet', '.5', '--rest', 'l', '--frames', '1', '--out', str(self.at / 'b.png'), cwd=self.at); self.assertIn("rig.bend('Idle', feet=0.5, rest='l')", r.stdout)
 
+    def test_a_dead_one_rests_on_its_body_and_not_on_its_elbow(self):
+        from forge import glb, judge, look
+        from forge.rig import Rig
+        r = Rig(self.BANK); trunk = shape.tube('trunk', [r.at('pelvis'), r.at('spine_03')], .12, sides=10, steps=6); trunk.bones = ('pelvis', 'spine_01', 'spine_02', 'spine_03'); arm = shape.tube('arm', [r.at('lowerarm_l'), r.at('hand_l')], .04); arm.bones = ('lowerarm_l',); foot = shape.tube('foot', [(0, 0, 0), (0, .1, 0)], .04); foot.bones = ('foot_l',)
+        def lies(up):
+            q = Rig(self.BANK); hips = q.find('pelvis'); q.clips['Death'] = [(i, w, t, [(v[0], v[1], v[2] + up) for v in vs] if i == hips and w == 'translation' else vs, h) for i, w, t, vs, h in q.clips['Death']]
+            f = self.at / f'{up}.glb'; glb.write(f, [trunk, arm, foot], q, clips=['Death', 'Idle']); a = Rig(f); return judge.lying(a, [s for s in look.load(f)], 'Death'), judge.lying(a, look.load(f), 'Idle'), judge.joints(f, f, 'Death', 3)
+        low, standing, _ = lies(0.); high, _, (lines, fine) = lies(.3); self.assertIsNone(standing); self.assertIsNotNone(low); self.assertLess(low, .03); self.assertGreater(high, low + .1); self.assertFalse(fine); self.assertIn('it floats', ' '.join(lines))
+
     def test_joints_names_the_bones(self):
         from forge import body, glb, judge
         from forge.rig import Rig
@@ -662,6 +671,26 @@ class Dense(unittest.TestCase):
         x, y = np.meshgrid(np.linspace(0, .2, 41), np.linspace(0, .1, 21)); i = np.arange(x.size).reshape(x.shape); sheet = d.Piece('sheet', np.stack([x, y, .01 * np.sin(x * 30)], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4))
         s = d.light(sheet, 120, iron=0); e = s.edges(once=True); rim = s.v[np.unique(e)]; on = (np.abs(rim[:, 1]) < 1e-9) | (np.abs(rim[:, 1] - .1) < 1e-9) | (np.abs(rim[:, 0]) < 1e-9) | (np.abs(rim[:, 0] - .2) < 1e-9); self.assertTrue(on.all())                 # an open border runs only along itself
         for c in ((0, 0), (.2, 0), (0, .1), (.2, .1)): self.assertLess(np.linalg.norm(s.v[:, :2] - c, axis=1).min(), 1e-9)
+
+    def test_a_thinned_model_wears_its_own_paint_also_on_its_middle_line(self):
+        d, np = self.d, self.np; from forge import facets, lighter; a = np.linspace(.02, np.pi - .02, 40); p = d.lathe([(.06 * np.sin(x), .1 - .1 * np.cos(x)) for x in a], 64); right = np.asarray(p.v[p.tris()].mean(1)[:, 0] > 0); f = p.tris()[right]; half = d.Piece('half', p.v, f); self.quiet(d.unfold, half, 512)
+        v = np.r_[p.v, p.v * [-1, 1, 1]]; g = np.r_[half.f[:, :3], half.f[:, :3][:, ::-1] + len(p.v)]; uv = np.r_[half.uv, half.uv[:, ::-1]]; _, one, back = np.unique(np.round(v * 1e6).astype(int), axis=0, return_index=True, return_inverse=True); v, g = v[one], back.ravel()[g]; both = d.Piece('both', v, g); both.uv = uv; few = d.light(both, 500, iron=0)
+        near = (v, g, uv); self.assertEqual(len(facets.strays(near, near)), 0); got = facets.strays(near, (few.v, few.f[:, :3], few.uv)); self.assertLess(got.max() if len(got) else 0, .02 * (.2 / 1.8) ** 2 * 1e4 / 100)
+        side = few.v[few.f[:, :3]][..., 0]; self.assertFalse(((side.min(1) < -.002) & (side.max(1) > .002)).any(), 'no face goes over the line from one half to the other')
+        whole = self.pear(); whole = d.light(whole, 3000); self.quiet(d.unfold, whole, 512); g, uv = whole.f[:, :3], whole.uv; at, h, _, _ = lighter.collapse(whole.v, g, 300); lost = np.zeros((len(whole.v), 2)); lost[g.ravel()] = uv.reshape(-1, 2); self.assertGreater(facets.strays((whole.v, g, uv), (whole.v[at], h, lost[at][h]))[0], .5, 'thinned without its seams')
+
+    def test_what_is_no_number_passes_no_check(self):
+        d, np = self.d, self.np; from forge import flat, glb, look, sculpt; from unittest import mock; p = d.light(self.pear(), 400); bad = p.copy(); bad.v[7] = np.nan
+        with tempfile.TemporaryDirectory() as t:
+            for f in (lambda: d.unfold([bad], 128), lambda: d.light(bad, 100), lambda: d.save(f'{t}/x.glb', [bad]), lambda: glb.write(f"{t}/y.glb", [shape.tube("b", [(0, float("nan"), 0), (0, 1, 0)], .1)])):
+                with self.assertRaises(SystemExit) as no: self.quiet(f)
+                self.assertIn('no numbers', str(no.exception))
+            self.quiet(d.save, f'{t}/z.glb', [p]); raw = bytearray(Path(f'{t}/z.glb').read_bytes()); n = int.from_bytes(raw[12:16], 'little'); raw[28 + n:32 + n] = b'\0\0\xc0\x7f'; Path(f'{t}/z.glb').write_bytes(raw)
+            for f in (look.load, sculpt.File):
+                with self.assertRaises(SystemExit) as no: f(f'{t}/z.glb')
+                self.assertIn('no numbers', str(no.exception))
+        u = np.full((4, 2), np.nan); w = np.array([[0, 1, 2], [0, 2, 3]]); v = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0.]])
+        with mock.patch.object(flat, '_angles', lambda *a: u): self.assertEqual(flat.open_(v, w), (None, 'folds'))
 
     def test_a_lighter_net_keeps_its_bones_and_the_borders_of_its_picture(self):
         d, np = self.d, self.np; p = d.light(self.pear(), 3000); self.quiet(d.unfold, p, 256); k = np.clip(p.v[:, 1] / .2, 0, 1); p.w = np.stack([1 - k, k], 1); q = d.light(p, 500, iron=0)
@@ -1131,6 +1160,13 @@ class AfterAYes(Folder):
         self.assertIn('show clay pilot', said); self.assertNotIn('show sheets pilot', said)
         f.shown('pilot', 'clay', 'yes'); f.shown('keeper', 'done', 'yes'); self.assertIn('show done pilot', run('status', cwd=self.at).stdout)
         f.shown('pilot', 'done', 'yes'); self.assertIn('what was made is accepted', run('status', cwd=self.at).stdout)
+
+    def test_a_build_that_stopped_is_not_judged_by_the_model_of_before(self):
+        f = self.forge([ONE]); here = f.at / 'things' / 'keeper'; code = 'from pathlib import Path\nfrom forge import glb, shape\nout = Path(__file__).parent / "out" / "keeper.glb"\n{}glb.write(out, [shape.tube("t", [(0, 0, 0), (0, 1, 0)], .1)])\n'
+        (here / 'build.py').write_text(code.format(''), 'utf-8'); run('build', 'keeper', cwd=self.at); glb_ = here / 'out' / 'keeper.glb'; os.utime(glb_, (1e9, 1e9)); run('look', str(glb_), cwd=self.at); self.assertFalse((here / '.stopped').exists())
+        (here / 'build.py').write_text(code.format('1 / 0\n'), 'utf-8'); self.assertTrue(run('build', 'keeper', cwd=self.at, fine=False).returncode)
+        for what in (('look', str(glb_)), ('show', 'clay', 'keeper', '--no-open', '--hours', '0.0001')): r = run(*what, cwd=self.at, fine=False); self.assertTrue(r.returncode); self.assertIn('of before', r.stderr); self.assertNotIn('Traceback', r.stderr)
+        (here / 'build.py').write_text(code.format('') + 'raise SystemExit(0)\n', 'utf-8'); run('build', 'keeper', cwd=self.at); run('look', str(glb_), cwd=self.at)
 
     def test_instead_reads_the_game(self):
         bank = str(SKILL / 'assets' / 'bank' / 'starter-human.glb'); (self.at / 'game.js').write_text("play('Idle')", 'utf-8')

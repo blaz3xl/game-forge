@@ -25,6 +25,12 @@ import numpy as np
 from . import flat, lighter, rays
 
 
+def finite(a, what):
+    """Every check begins here: what is no number passes all of them, for NaN <= 0 is as false as NaN > 0."""
+    if not np.isfinite(a).all(): raise SystemExit(f'{what}: {int((~np.isfinite(a)).sum())} numbers that are no numbers (NaN or endless): somewhere something was divided by nothing. No check can be believed until that is mended')
+    return a
+
+
 def unit(a): a = np.asarray(a, float); return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
 def _sum(at, what, n): return np.stack([np.bincount(at, what[:, k], n) for k in range(what.shape[1])], 1)
 def _ease(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
@@ -580,7 +586,7 @@ def light(piece, faces, keep=None, near=(), unseen=False, lift=0., iron=3, hide=
     hide    a mask of corners that go in any case; lift: metres outwards, for what lies over another piece: with few faces the one below would come through
     even    how often its corners are spread more evenly over the dense skin afterwards: a long straight piece in an outline is what the eye finds. Not done to what has a picture already
     """
-    p = piece.copy(); w = np.zeros(len(p.v)) if keep is None else np.asarray(keep, float); gone = np.zeros(len(p.f), bool)
+    finite(piece.v, piece.name or 'a piece'); p = piece.copy(); w = np.zeros(len(p.v)) if keep is None else np.asarray(keep, float); gone = np.zeros(len(p.f), bool)
     if hide is not None: gone |= np.where(p.f >= 0, np.asarray(hide)[p.f], True).all(1)
     if unseen:
         a = p.v[p.tris()]; area = np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1).sum() / 2; s = seen(p, near, margin=1.5 * math.sqrt(2 * area / max(faces, 1))); gone |= ~s
@@ -632,7 +638,7 @@ def unfold(pieces, size=1024, gap=4, share=None, hidden=None):
     """
     pieces = _list(pieces); share = share or {}; laid, whose = [], []
     for p in pieces:
-        p.three(); t = p.f[:, :3]; a = p.v[t]; n = unit(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])); A, B, i, j = flat.beside(t, len(p.v)); cut_ = [np.zeros((0, 2), np.int64)]; m = (n[A] * n[B]).sum(1) < math.cos(math.radians(p.sharp)); cut_.append(np.stack([i[m], j[m]], 1))
+        p.three(); t = p.f[:, :3]; a = finite(p.v, p.name or 'a piece')[t]; n = unit(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])); A, B, i, j = flat.beside(t, len(p.v)); cut_ = [np.zeros((0, 2), np.int64)]; m = (n[A] * n[B]).sum(1) < math.cos(math.radians(p.sharp)); cut_.append(np.stack([i[m], j[m]], 1))
         if p.chart is not None: m = np.asarray(p.chart)[A] != np.asarray(p.chart)[B]; cut_.append(np.stack([i[m], j[m]], 1))
         if p.seam is not None and len(p.seam): cut_.append(np.asarray(p.seam))
         dark = None if not hidden else 1 - np.clip(sight(p, [q for q in pieces if q is not p]) * 1.5, 0, 1); got = flat.charts(p.v, t, np.concatenate(cut_), dark); k = share.get(p.name, 1.); laid += [u * k for _, u in got]; whose += [(p, f) for f, _ in got]; p.uv = np.zeros((len(t), 3, 2))
@@ -782,8 +788,8 @@ def save(path, pieces, pictures=None, sharp=None, double=False):
     def view(raw, target=None): blob.extend(b'\0' * (-len(blob) % 4)); doc['bufferViews'].append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': len(raw), **({'target': target} if target else {})}); blob.extend(raw); return len(doc['bufferViews']) - 1
     def put(a, kind, type_, target, ends=False): doc['accessors'].append({'bufferView': view(a.tobytes(), target), 'componentType': kind, 'count': len(a), 'type': type_, **({'min': a.min(0).tolist(), 'max': a.max(0).tolist()} if ends else {})}); return len(doc['accessors']) - 1
     for i, p in enumerate(pieces):
-        v, n, uv, back, _ = corners(p, sharp); back = back.ravel(); at = {'POSITION': put(v.astype('<f4'), 5126, 'VEC3', 34962, True), 'NORMAL': put(n.astype('<f4'), 5126, 'VEC3', 34962)}
-        if uv is not None: at['TEXCOORD_0'] = put(uv.astype('<f4'), 5126, 'VEC2', 34962)
+        finite(p.v, p.name or 'a piece'); v, n, uv, back, _ = corners(p, sharp); back = back.ravel(); at = {'POSITION': put(v.astype('<f4'), 5126, 'VEC3', 34962, True), 'NORMAL': put(n.astype('<f4'), 5126, 'VEC3', 34962)}
+        if uv is not None: at['TEXCOORD_0'] = put(finite(uv, p.name or 'a piece').astype('<f4'), 5126, 'VEC2', 34962)
         small = len(v) < 65535; prim = {'attributes': at, 'indices': put(back.astype('<u2' if small else '<u4'), 5123 if small else 5125, 'SCALAR', 34963), 'material': 0}; doc['meshes'].append({'name': p.name, 'primitives': [prim]}); doc['nodes'].append({'name': p.name, 'mesh': i})
     mat = {'name': 'made', 'pbrMetallicRoughness': {'metallicFactor': 0., 'roughnessFactor': .8}}; pbr = mat['pbrMetallicRoughness']
     if double: mat['doubleSided'] = True

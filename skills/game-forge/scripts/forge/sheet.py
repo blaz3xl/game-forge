@@ -14,7 +14,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from PIL import Image, ImageFilter, PngImagePlugin
+from PIL import Image, ImageChops, ImageFilter, PngImagePlugin
 
 from .painters import NO_QUOTA
 from .shape import cross, size, sub, unit
@@ -188,7 +188,17 @@ def put_aside(out):
     while (old := out.with_name(f'{out.stem}.before-{n}{out.suffix}')).exists(): n += 1
     out.rename(old); said = out.with_suffix('.order.txt')
     if said.exists(): said.replace(old.with_suffix('.order.txt'))
+    if out.name.endswith('.sculpt.png'): put_aside(out.with_name(out.name[:-len('sculpt.png')] + 'paint.png'))       # its colours were painted over the sculpt of before
     return old
+
+
+def drawn(im, to, *over):
+    """Saves a picture that others are painted over. If it is no longer the same, what was painted over the one of before is set aside (kept, and not laid on the new one)."""
+    to = Path(to); same = False
+    if to.exists():
+        with Image.open(to) as was: same = was.size == im.size and max(b for _, b in ImageChops.difference(was.convert('RGB'), im.convert('RGB')).getextrema()) <= 8
+    gone = [f for f in map(Path, over) if not same and to.exists() and f.exists() and put_aside(f)]; im.save(to)
+    if gone: print('  ' + ', '.join(f.name for f in gone) + ': painted over the picture of before, set aside')
 
 
 def paint(text, out, refs=(), model=None):

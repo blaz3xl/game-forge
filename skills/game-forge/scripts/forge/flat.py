@@ -82,7 +82,7 @@ def open_(v, f, ease=12):
     if N is not None: X = _unit(np.cross(N, [0, 1., 0] if abs(N[1]) < .9 else [1., 0, 0])); start = np.stack([(v - v[p]) @ X, (v - v[p]) @ np.cross(N, X)], 1)
     u = _angles(f, flat, area, n, p, q, far, start)
     if u is None: return None, 'no answer'
-    got = np.abs(_cross(u[f[:, 1]] - u[f[:, 0]], u[f[:, 2]] - u[f[:, 0]])).sum() / 2; u = u * math.sqrt(area.sum() / max(got, 1e-30)); solid = area > 1e-9 * area.sum(); torn = lambda u: (_cross(u[f[:, 1]] - u[f[:, 0]], u[f[:, 2]] - u[f[:, 0]])[solid] <= 0).any()
+    got = np.abs(_cross(u[f[:, 1]] - u[f[:, 0]], u[f[:, 2]] - u[f[:, 0]])).sum() / 2; u = u * math.sqrt(area.sum() / max(got, 1e-30)); solid = area > 1e-9 * area.sum(); torn = lambda u: not (_cross(u[f[:, 1]] - u[f[:, 0]], u[f[:, 2]] - u[f[:, 0]])[solid] > 0).all()
     if torn(u): return None, 'folds'
     give, free = _solver(a, b, w, n, [p]); rest = np.concatenate([flat[:, k] - flat[:, (k + 1) % 3] for k in range(3)]); last = u
     for _ in range(ease):                                                # then sizes: each face as it is, only turned, and the corners where they agree best
@@ -123,8 +123,8 @@ def eased(v, f, turns=60):
     u = u[:n]; P = v[f]; e1, e2 = P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]; l = np.linalg.norm(e1, axis=1); l = np.maximum(l, np.median(l) * 1e-3); d = _rows(e2, e1) / l; h = np.maximum(np.linalg.norm(np.cross(e1, e2), axis=1) / l, l * .02); w = l * h / 2; whole = w.sum(); w = np.maximum(w, w.mean() * 1e-3)
     G = np.zeros((m, 3, 2)); G[:, 1, 0] = 1 / l; G[:, 1, 1] = -d / (l * h); G[:, 2, 1] = 1 / h; G[:, 0] = -G[:, 1] - G[:, 2]; GG = np.einsum('mai,mbi->mab', G, G) * w[:, None, None]; J = lambda u: np.einsum('mci,mcj->mij', u[f], G); turned = lambda u: _cross(u[f[:, 1]] - u[f[:, 0]], u[f[:, 2]] - u[f[:, 0]])
     if turned(u).sum() < 0: u = u * [1, -1]
-    if (turned(u) <= 0).any(): return None, 0
-    def cost(u): j = J(u); t = np.linalg.det(j); return np.inf if (t <= 0).any() else (w * (j ** 2).sum((1, 2)) * (1 + 1 / t ** 2)).sum()
+    if not (turned(u) > 0).all(): return None, 0
+    def cost(u): j = J(u); t = np.linalg.det(j); return np.inf if not (t > 0).all() else (w * (j ** 2).sum((1, 2)) * (1 + 1 / t ** 2)).sum()
     def back(x): return np.stack([np.bincount(f.ravel(), x[..., j].ravel(), n) for j in (0, 1)], 1)
     u = u * math.sqrt(whole / (turned(u).sum() / 2)); now = cost(u)
     for _ in range(turns):

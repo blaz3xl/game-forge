@@ -26,12 +26,18 @@ def emission(part):
     return tuple(round(linear(x) * k, 5) for x in c), round(max(1., part.glow), 3)
 
 
+def finite(flat, what):
+    """Every check begins here: what is no number passes all of them, for NaN <= 0 is as false as NaN > 0."""
+    if not math.isfinite(sum(flat)): raise SystemExit(f'{what}: numbers that are no numbers (NaN or endless) in it: somewhere something was divided by nothing. No check can be believed until that is mended')
+    return flat
+
+
 class Glb:
     """An open file: .doc is its JSON, read(i) the values of an accessor, picture(i) the bytes of an image."""
     def __init__(self, path):
         raw = Path(path).read_bytes()
         if raw[:4] != b'glTF': raise SystemExit(f'{path}: not a .glb (a .gltf with loose files has to be packed first)')
-        at, self.bin = 12, b''
+        at, self.bin, self.path = 12, b'', path
         while at < len(raw):
             n, kind = struct.unpack_from('<II', raw, at)
             body = raw[at + 8:at + 8 + n]
@@ -49,10 +55,14 @@ class Glb:
         step = view.get('byteStride') or wide
         if step == wide: flat = struct.unpack_from(f'<{many * a["count"]}{kind}', self.bin, start)
         else: flat = [x for k in range(a['count']) for x in struct.unpack_from(f'<{many}{kind}', self.bin, start + k * step)]
+        if kind == 'f': finite(flat, self._whose(i))
         if a.get('normalized'):
             top = {'b': 127, 'B': 255, 'h': 32767, 'H': 65535}[kind]
             flat = [max(-1., x / top) for x in flat]
         return list(flat) if many == 1 else [tuple(flat[k:k + many]) for k in range(0, len(flat), many)]
+
+    def _whose(self, i):
+        name = next((m.get('name') or 'a piece' for m in self.doc.get('meshes', []) for p in m['primitives'] if i in (*p['attributes'].values(), p.get('indices'))), 'its bones or clips'); return f'{self.path}, {name}'
 
     def picture(self, i):
         im = self.doc['images'][i]
@@ -75,6 +85,7 @@ class Writer:
     def put(self, rows, many, kind='f', target=None, span=False, norm=False):
         flat = [x for r in rows for x in r] if many != 'SCALAR' else list(rows)
         code = {v: k for k, v in KIND.items()}[kind]
+        if kind == 'f': finite(flat, 'what is to be written')
         a = {'bufferView': self.view(struct.pack(f'<{len(flat)}{kind}', *flat), target), 'componentType': code, 'count': len(rows), 'type': many}
         if norm: a['normalized'] = True
         if span:

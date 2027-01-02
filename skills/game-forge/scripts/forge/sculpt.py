@@ -76,7 +76,7 @@ class File:
         if 'sparse' in a: raise SystemExit('sparse accessors are not read: export the file without them')
         if 'bufferView' not in a: return np.zeros((a['count'], n), t)
         b = self.doc['bufferViews'][a['bufferView']]; at, wide = b.get('byteOffset', 0) + a.get('byteOffset', 0), t.itemsize * n; go = b.get('byteStride') or wide
-        return np.ndarray((a['count'], n), t, self.bin, at, (go, t.itemsize)).copy()
+        x = np.ndarray((a['count'], n), t, self.bin, at, (go, t.itemsize)).copy(); return dense.finite(x, 'the file that was opened') if t.kind == 'f' else x
 
     def read(self, i):
         a, x = self.doc['accessors'][i], self.raw(i)
@@ -84,7 +84,7 @@ class File:
 
     def put(self, part, key, x, like=None):
         """Gives a piece other values for one attribute. like: the accessor whose kind it keeps. A key that begins with a space (' POSITION') is not hung on the piece: whoever asks hangs it where it belongs."""
-        x = np.asarray(x); x = x.reshape(len(x), -1); a = {k: v for k, v in self.doc['accessors'][like].items() if k in ('componentType', 'type', 'normalized')} if like is not None else {'componentType': 5126, 'type': {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[x.shape[1]]}
+        x = dense.finite(np.asarray(x), part['name']); x = x.reshape(len(x), -1); a = {k: v for k, v in self.doc['accessors'][like].items() if k in ('componentType', 'type', 'normalized')} if like is not None else {'componentType': 5126, 'type': {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[x.shape[1]]}
         x = x.astype(TYPES[a['componentType']]); a['count'] = len(x)
         if key.endswith('POSITION'): a['min'], a['max'] = x.min(0).tolist(), x.max(0).tolist()
         self.doc['accessors'].append(a); i = len(self.doc['accessors']) - 1; self.rows[i] = x.tobytes()
@@ -266,6 +266,7 @@ def _even(n):
 
 def views(at, what, kind='object', told=None, only=(), say=print):
     """Draws the grey pictures of a thing for the painter: at/sculpt/PANEL.png, and at/sculpt/views.json. kind: as in kind_of(). Gives the names."""
+    from . import sheet
     at, file, told = Path(at), File(what), told or {}; (at / 'sculpt').mkdir(parents=True, exist_ok=True); known, done = {'file': str(what), 'kind': kind, 'panels': {}}, []; todo = []
     for name, how in (told.get('panels') or panels(file, what, kind)).items():
         net = _net(file, how); R, mid = np.eye(3), np.zeros(3)
@@ -286,7 +287,7 @@ def views(at, what, kind='object', told=None, only=(), say=print):
         for yaw, pitch, f in rows:
             w, h = math.ceil((f[2] - f[0]) * k), math.ceil((f[3] - f[1]) * k); pad = max(2, int(min(gap * k / 2 - 1, 24))); x0, y0 = int(round(x)), (H - h) // 2; a, b = max(0, x0 - pad), max(0, y0 - pad); o = {'yaw': yaw, 'pitch': pitch, 'frame': f, 'k': k, 'at': [x0, y0], 'from': [a, b], 'size': [min(W, x0 + w + pad) - a, min(H, y0 + h + pad) - b], 'turn': R.tolist(), 'mid': mid.tolist()}
             who, n, _ = _see(net, o, *o['size'], 2); c = np.where((who >= 0)[..., None], _even(n)[..., None], GROUND); im[b:b + o['size'][1], a:a + o['size'][0]] = over._pool(c, 2); out.append(o); x += (f[2] - f[0] + gap) * k
-        Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)).save(at / 'sculpt' / f'{name}.png'); return name, {'size': [W, H], 'views': out, **{x: how[x] for x in ('pieces', 'but', 'box', 'bones', 'without', 'mirror') if how.get(x)}}
+        sheet.drawn(Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)), at / 'sculpt' / f'{name}.png', *(file_of(at, f'{s}-{name}') for s in STEPS)); return name, {'size': [W, H], 'views': out, **{x: how[x] for x in ('pieces', 'but', 'box', 'bones', 'without', 'mirror') if how.get(x)}}
     with ThreadPoolExecutor(4) as pool:
         for name, r in pool.map(one, [j for j in todo if not only or j[0] in only]): known['panels'][name] = r; done.append(name); say(f"  {at / 'sculpt' / name}.png: {len(r['views'])} views, {1000 / r['views'][0]['k']:.2f} mm a dot")
     old = at / 'sculpt' / 'views.json'
@@ -449,8 +450,7 @@ def read(at, file, limit, step_='sculpt', only=(), say=print):
     at = Path(at); told = json.loads((at / 'sculpt' / 'views.json').read_text(encoding='utf-8'))['panels']
 
     def one(job):
-        name, r, path = job; W, H = r['size']; im = Image.open(path).convert('RGB'); begun = time.time()
-        if abs(im.width / im.height / (W / H) - 1) > .03: raise SystemExit(f'{path}: it is {im.width} x {im.height}, and what it was made over {W} x {H}: another canvas cannot be laid back')
+        name, r, path = job; W, H = r['size']; begun = time.time(); im = over.shaped(Image.open(path).convert('RGB'), W, H, at / 'sculpt' / f'{name}.png')
         im = np.asarray(im.resize((W, H), Image.LANCZOS) if im.size != (W, H) else im, F) / 255; mask, net, got = over.body(im), _net(file, r), []; grey = im @ np.array([.3, .59, .11], F)
         for o in r['views']:
             (a, b), (w, h) = o['from'], o['size']; cut = (slice(b, b + h), slice(a, a + w)); who, n, deep = _see(net, o, w, h); dx, dy, before, after = over.lies(mask[cut].astype(F), (who >= 0).astype(F)); dx, dy = (most * np.tanh(v / most) * (before < .995) for most, v in ((.015 * max(w, h), dx), (.015 * max(w, h), dy))); y, x = np.mgrid[:h, :w].astype(F); dot = 1 / o['k']; good = _solid(who, deep, dot)
@@ -597,6 +597,24 @@ def _lean(c, got):
     return wide / np.maximum(W, 1e-12)[:, None] + fine / np.maximum(B, 1e-12)[:, None], best
 
 
+def _tones(c, got):
+    """
+    The colours out of all the views. Each painting comes back with a tone of its own, and a trunk painted in one and arms painted in another would be of two people: so what is broader than a hand, measured along the skin and not
+    along a picture, is an understanding between all the views that see the place, and the detail on it comes from the one that looks at it straight. Gives (colours, how well the best one saw them).
+    """
+    d = Cloth(c.parts, min(512, c.size)); wide = .03 * float(max(np.ptp(np.concatenate([p['v'] for p in c.parts]), axis=0))); known = []; N, M_ = len(d.p), len(c.p); log = lambda g, x, y: np.log(np.maximum(over._read(g['pic'], x, y), .02))
+    for g, i, x, y, t, M, _ in _eyes(d, got):
+        k, a = np.zeros(N, F), np.zeros((N, 3), F); k[i] = t; a[i] = log(g, x, y) * t[:, None]; near = np.maximum(d.soften(d.spread(k), wide)[d.on], 1e-3); low = np.stack([d.soften(d.spread(a[:, j]), wide)[d.on] for j in range(3)], 1) / near[:, None]; known.append(((id(g), int(M[0])), i, t, low[i]))
+    gain = over._gains([(None, i, np.exp(low), None, t) for _, i, t, low in known], N); tone, W = np.zeros((N, 3)), np.zeros(N); up = lambda a, on: over._wide(over.filled(a, on), c.size, c.size)[c.on]
+    for (_, i, t, low), k in zip(known, gain): tone[i] += (low + np.log(k)) * t[:, None] ** 2; W[i] += t ** 2
+    tone = up(d.spread((tone / np.maximum(W, 1e-9)[:, None]).astype(F)), d.on & (d.spread(W.astype(F)) > 1e-6)); own = {k: (i, low) for k, i, _, low in known}; fine, B, best = np.zeros((M_, 3)), np.zeros(M_), np.zeros(M_)
+    for g, i, x, y, t, M, _ in _eyes(c, got):
+        best[i] = np.maximum(best[i], t); k = own.get((id(g), int(M[0])))
+        if k is None: continue
+        on = np.zeros(N, bool); on[k[0]] = True; a = np.zeros((N, 3), F); a[k[0]] = k[1]; s = t ** 6 + 1e-12; fine[i] += (log(g, x, y) - up(d.spread(a), d.spread(on.astype(F)) > 0)[i]) * s[:, None]; B[i] += s
+    return np.clip(np.exp(tone + fine / np.maximum(B, 1e-12)[:, None]), 0, 1), best
+
+
 def _step_of(c, h):
     """How a height leans at each dot of the thing, as a vector along its skin."""
     S = c.size; g, n = [np.zeros((S, S), F) for _ in range(2)], [np.zeros((S, S), F) for _ in range(2)]; D = [np.zeros((S, S, 3), F) for _ in range(2)]
@@ -685,7 +703,7 @@ def carve(at, what=None, out=None, size=0, deep=0., only=(), net=True, say=print
         c.n = unit(c.mix('n')); lean = np.zeros((len(c.p), 3), F); who = c.part[c.at]
         for i, p in enumerate(parts):
             corner = p['n'][p['f']]; T, B = file.ways(p); m = who == i; t, s = c.tri[c.at[m]], c.s[c.at[m]][..., None]; lean[m] = dense._told(way[m], unit((T[t] * s).sum(1)), unit((B[t] * s).sum(1)), unit((corner[t] * s).sum(1)))
-        fill = lambda x, ground: _fill(np.where(c.on[..., None] if x.ndim == 3 else c.on, x, ground).astype(F), c.on); shade = 1 - .55 * hollow; normal = fill(c.spread(lean * .5 + .5), np.array([.5, .5, 1], F)); worn = np.repeat(fill(shade * c.on, 1.)[..., None], 3, -1)
+        fill = lambda x, ground: over.bled(np.where(c.on[..., None] if x.ndim == 3 else c.on, x, ground).astype(F), c.on); shade = 1 - .55 * hollow; normal = fill(c.spread(lean * .5 + .5), np.array([.5, .5, 1], F)); worn = np.repeat(fill(shade * c.on, 1.)[..., None], 3, -1)
         two = [_png(normal, 'JPEG', quality=91, subsampling=0), _png(np.asarray(Image.fromarray((worn * 255).astype(np.uint8)).resize((full // 2, full // 2), Image.BOX)) / 255, 'JPEG', quality=86)]; a, b = (file.picture(k, x, 'image/jpeg') for k, x in zip(('relief', 'hollows'), two)); two = [np.asarray(Image.open(io.BytesIO(x)).convert('RGB'), F) / 255 for x in two]
         for p in parts: file.material(p, normal=a, worn=b); pics[next(i for i, q in enumerate(file.parts) if q is p)] = two
         _bake(at / 'sculpt' / ('bake' if not n_ else f'bake-{n_ + 1}'), c, way, lean, shade[c.on], [p['name'] for p in parts]); say(f'  one height of {len(got)} views on {len(c.at)} dots of {c.dot * 1000:.2f} mm: from {h[c.on].min() * 1000:.1f} to {h[c.on].max() * 1000:.1f} mm, {(seen > .3).mean() * 100:.0f} % of it seen; finer than {broad * 1000:.0f} mm, each place by one view', flush=True)
@@ -710,16 +728,6 @@ def _push(file, parts, c, broad, limit):
     for p, a, b in zip(parts, own, own[1:]): file.place(p, new[a:b], n1[a:b])
 
 
-def _fill(a, on, dots=8):
-    """What lies beyond a border of the picture takes the value of the border."""
-    a, on = a.copy(), on.copy()
-    for _ in range(dots):
-        s, n = np.zeros_like(a), np.zeros(on.shape, F); ex = (...,) + (None,) * (a.ndim - 2)
-        for x, y in ((0, 1), (0, -1), (1, 0), (-1, 0)): k = np.roll(on, (x, y), (0, 1)); n += k; s += np.roll(a, (x, y), (0, 1)) * k[ex]
-        new = ~on & (n > 0); a[new] = s[new] / n[new][(...,) + (None,) * (a.ndim - 2)]; on |= new
-    return a
-
-
 def _bake(to, c, way, lean, shade, names):
     """The same that dense.bake() leaves, so that finish.Finish() and its matters, dust and wear go on from here. Row 0 is the lowest."""
     to.mkdir(parents=True, exist_ok=True); put = lambda x: c.spread(np.asarray(x, F))[::-1]
@@ -733,7 +741,7 @@ def colour(at, what=None, out=None, size=0, rough=.8, only=(), say=print):
     for parts in _grouped(file, size, say, got):
         parts = _told(parts, got, 'pic', 6)
         if not parts: continue
-        file.own(parts); c = Cloth(parts, size); tone, seen = _gather(c, got, 'pic', 6); tone = over.beside(c.p, c.part[c.at].astype(int), tone.astype(F), step(.03, .2, seen)); im = _fill(np.where(c.on[..., None], c.spread(tone), .5).astype(F), c.on); a = file.picture('colour', _png(im, 'JPEG', quality=90, subsampling=0), 'image/jpeg'); [file.material(p, colour=a) for p in parts]; say(f'  painted: {(seen > .2).mean() * 100:.0f} % of it, the rest takes the tone of what lies beside it')
+        file.own(parts); c = Cloth(parts, size); tone, seen = _tones(c, got); tone = over.beside(c.p, c.part[c.at].astype(int), tone.astype(F), step(.03, .2, seen)); im = over.bled(np.where(c.on[..., None], c.spread(tone), .5).astype(F), c.on); a = file.picture('colour', _png(im, 'JPEG', quality=90, subsampling=0), 'image/jpeg'); [file.material(p, colour=a) for p in parts]; say(f'  painted: {(seen > .2).mean() * 100:.0f} % of it, the rest takes the tone of what lies beside it')
     file.save(out); say(f'  {out}: {out.stat().st_size // 1024} KB'); return out
 
 
@@ -744,7 +752,7 @@ def surface(sculpt, out, paint=None, tall=2., deep=.02, size=1024, shade=.35, sa
     Repeatable matter: one flat square of it as grey sculpted clay, lit from the upper left, and the same square painted. Writes out_normal.png, out_worn.png (openness, roughness, metal), out_height.png and out_colour.png, whose borders join.
     tall: metres that the square is high; deep: metres from its deepest to its highest place.
     """
-    begun = time.time(); open_ = lambda f: np.asarray(Image.open(f).convert('RGB').resize((size + size // 8,) * 2, Image.LANCZOS), F) / 255; clay = open_(sculpt).mean(-1); pics = [clay[..., None]]
+    begun = time.time(); open_ = lambda f: np.asarray(over.shaped(Image.open(f).convert('RGB'), 1, 1).resize((size + size // 8,) * 2, Image.LANCZOS), F) / 255; clay = open_(sculpt).mean(-1); pics = [clay[..., None]]
     if paint:                                                    # the painter moves things a little: brought back by what both have in common
         p = open_(paint); g = [np.hypot(*np.gradient(soft(x, 1))) for x in (clay, p.mean(-1))]; w = np.hanning(len(clay))[:, None] * np.hanning(len(clay)); a, b = (np.fft.rfft2((x - x.mean()) * w) for x in g); k = a * np.conj(b); z = np.fft.irfft2(k / np.maximum(np.abs(k), 1e-9), g[0].shape); y, x = np.unravel_index(z.argmax(), z.shape); y, x = ((v + len(clay) // 2) % len(clay) - len(clay) // 2 for v in (y, x))
         if max(abs(y), abs(x)) < .03 * size: p = np.roll(p, (y, x), (0, 1))

@@ -74,7 +74,7 @@ Never drive these two services in any other way (your own script, another browse
 
 ### One Allow for the whole session: `tray`
 
-`$F tray --hours 4` (at most 14), run in the background: they press Allow once, it prints OPEN and how to close it (`$F tray --stop`), and stays. While it is open `paint` leaves its orders for it, in `forge/tray`, instead of painting: the sheet that was there is set aside, and the new one arrives whole. Ordering a sheet again is painting it again. For a night of painting, agree on who relieves before it begins.
+`$F tray --hours 4` (at most 14), run in the background: they press Allow once, it prints OPEN and how to close it (`$F tray --stop`), and stays. `$F tray --first ID...` puts what is most needed before the rest, at any moment. While it is open `paint` leaves its orders for it, in `forge/tray`, instead of painting: the sheet that was there is set aside, and the new one arrives whole. Ordering a sheet again is painting it again. For a night of painting, agree on who relieves before it begins.
 
 ### Together: `--mode together`
 

@@ -87,6 +87,21 @@ def skeleton(mine, bank, meant=()):
     return lines, fine
 
 
+TRUNK = ('hips', 'pelvis', 'spine', 'chest', 'torso', 'abdomen', 'ribs', 'trunk', 'body')
+
+
+def lying(rig, skin, clip):
+    """
+    How high the trunk of somebody who lies still at the end of a clip is over the ground, in shares of the height: the tenth of its skin that is lowest. None if nobody lies there. The lowest point of all says nothing: a dead man
+    propped on an elbow, or on the axe in his belt, touches the ground with that and floats.
+    """
+    flat_ = [(s, i) for s in skin for i, ws in enumerate(s.skin) if any(k in plain(rig.names[rig.joints[max(ws, key=lambda x: x[1])[0]]]) for k in TRUNK)]; floor_, top = (f(p[1] for s in skin for p in s.p) for f in (min, max)); tall = top - floor_
+    if not flat_ or tall <= 0: return None
+    pal = rig.palette(clip, rig.length(clip)); put = lambda s, i: sum(apply(pal[q], s.p[i])[1] * w for q, w in s.skin[i] if w) / (sum(w for _, w in s.skin[i]) or 1.); now = sorted(put(s, i) for s, i in flat_[::max(1, len(flat_) // 1500)]); rest = sorted(s.p[i][1] for s, i in flat_)
+    if now[len(now) // 2] - floor_ > .45 * (rest[len(rest) // 2] - floor_): return None
+    return (now[len(now) // 10] - floor_) / tall
+
+
 def joints(mine, bank, clip, frames=16, meant=()):
     """
     Compares a finished file with the original, clip by clip. Returns lines to read and whether all is well. meant = names, or parts of
@@ -166,6 +181,8 @@ def joints(mine, bank, clip, frames=16, meant=()):
         lines.append(f"  {'--  ' if why else 'LOOK'} {n} turns {d:.0f} degrees on itself at {t:.2f} s" + (f', in the real clip {real.get(plain(n), 0.):.0f}' if source else ', in a clip that no bank knows') + '. Put the real clip on the model as it is')
     ok = low > -.04; fine &= ok
     lines.append(f'  {"ok  " if ok else "LOOK"} lowest point {low * 100:+.1f} cm from the ground')
+    down = lying(a, skin, clip)
+    if down is not None: ok = down < .03; fine &= ok; lines.append(f'  {"ok  " if ok else "LOOK"} lying at the end, the lowest tenth of its trunk is {down * 100:.1f} % of its height over the ground' + ('' if ok else ': it floats. Lower the hips until the trunk rests, then turn what lies under it (an elbow, what it holds) as little as it takes'))
     for g, (hi, lo, t) in bad.items():
         ok = hi < 1.8 and lo > .2; fine &= ok
         lines.append(f'  {"ok  " if ok else "LOOK"} {g}: the skin stretches to {hi:.2f} and folds to {lo:.2f} of its length (worst at {t:.2f} s)')

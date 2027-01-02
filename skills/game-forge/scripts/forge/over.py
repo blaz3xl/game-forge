@@ -51,6 +51,7 @@ def clay(at, what, regions=None, only=(), colour=False, bones=None, shade=.35):
     Draws the pictures that are painted over, in the folder clay/ of a thing, and writes clay/views.json, which says where each view lies. what: its .glb, or pieces. regions: as in thing.json, where they are read if unsaid.
     colour: with the paint it has already, where it is good, and not as clay. bones: a rig, when what is given has none and `upright` names some.
     """
+    from . import sheet
     at = Path(at); told = regions or json.loads((at / 'thing.json').read_text(encoding='utf-8')).get('over') or {}; nets = view.nets(what); (at / 'clay').mkdir(parents=True, exist_ok=True); file = at / 'clay' / 'views.json'; known = json.loads(file.read_text(encoding='utf-8')) if file.exists() else {}; made = []
     if not told: raise SystemExit(f'{at / "thing.json"}: nothing is said in "over": which regions are to be painted, and what each one shows')
     for name, how in told.items():
@@ -69,7 +70,7 @@ def clay(at, what, regions=None, only=(), colour=False, bones=None, shade=.35):
         for yaw, pitch, f in rows:
             w, h = int(round((f[2] - f[0]) * k)), int(round((f[3] - f[1]) * k)); y = (H - h) // 2; x0 = int(round(x)); m = 3; pic = view.draw(flat, yaw, pitch, h + 2 * m, [f[0] - m / k, f[1] - m / k, f[0] + (w + m) / k, f[1] + (h + m) / k], not colour, (GROUND,) * 3, 2, shade); im[max(0, y - m):y - m + pic.shape[0], x0 - m:x0 - m + pic.shape[1]] = pic[max(0, m - y):][:H - max(0, y - m), :W - x0 + m]
             out.append({'yaw': yaw, 'pitch': pitch, 'frame': f, 'k': k, 'at': [x0, y], 'turn': R.tolist(), 'mid': mid.tolist()}); x += (f[2] - f[0] + gap) * k
-        view.image(im).save(at / 'clay' / f'{name}.png'); known[name] = {'size': [W, H], 'views': out, **{x: how[x] for x in ('pieces', 'box', 'mirror') if how.get(x)}}; made.append(name); print(f'  clay {name}: {len(out)} views, {1 / k * 1000:.2f} mm a dot')
+        sheet.drawn(view.image(im), at / 'clay' / f'{name}.png', at / 'sheets' / f'{name}.png'); known[name] = {'size': [W, H], 'views': out, **{x: how[x] for x in ('pieces', 'box', 'mirror') if how.get(x)}}; made.append(name); print(f'  clay {name}: {len(out)} views, {1 / k * 1000:.2f} mm a dot')
     file.write_text(json.dumps(known, indent=1) + '\n', encoding='utf-8'); return made
 
 
@@ -96,6 +97,33 @@ def filled(im, m):
     a, k = steps[-1]; out = a / np.maximum(k, 1e-6)[..., None] if k.min() > 1e-6 else np.broadcast_to(a.sum((0, 1)) / max(k.sum(), 1e-6), a.shape)
     for a, k in reversed(steps[:-1]): big = _wide(out, *k.shape); s = np.clip(k * 4, 0, 1)[..., None]; out = a / np.maximum(k, 1e-6)[..., None] * s + big * (1 - s)
     return out
+
+
+def bled(a, on, dots=8):
+    """
+    What lies beyond a border of the picture takes the value of the border, and the whole rest of the sheet that of what lies nearest: seen from afar a picture is shrunk, and the wide faces of a model for afar cut across the
+    corners of its pieces, so what lies between them is read too.
+    """
+    a, have = np.array(a, np.float32), on.copy()
+    for _ in range(dots):
+        s, n = np.zeros_like(a), np.zeros(on.shape, np.float32); ex = (...,) + (None,) * (a.ndim - 2)
+        for x, y in ((0, 1), (0, -1), (1, 0), (-1, 0)): k = np.roll(have, (x, y), (0, 1)); n += k; s += np.roll(a, (x, y), (0, 1)) * k[ex]
+        new = ~have & (n > 0); a[new] = s[new] / n[new][(...,) + (None,) * (a.ndim - 2)]; have |= new
+    if have.all() or not have.any(): return a
+    far = filled(a.reshape(*on.shape, -1), have).reshape(a.shape); a[~have] = far[~have]; return a
+
+
+def shaped(im, wide, high, like=None):
+    """
+    A painter may give back a canvas of another proportion than it was sent. It is cut to that of the order, wide : high, and never stretched: where the outline lies as in `like`, the picture that was sent, or round its middle.
+    """
+    w, h = im.size; a, b = (h * wide / high, h) if w * high > h * wide else (w, w * high / wide); a, b = min(w, round(a)), min(h, round(b)); x, y = (w - a) / 2, (h - b) / 2
+    if like is not None and Path(like).exists() and max(w - a, h - b) > 4:
+        from PIL import Image
+        got, want = (body(np.asarray(z.convert('RGB'), np.float32) / 255) for z in (im, Image.open(like)))
+        if got.any() and want.any():
+            (x, y), k = ([np.interp(.5, np.cumsum(s) / s.sum(), np.arange(len(s)) + .5) for s in (m.sum(0), m.sum(1))] for m in (got, want)); x, y = x - k[0] * a / want.shape[1], y - k[1] * b / want.shape[0]
+    x, y = round(min(max(x, 0), w - a)), round(min(max(y, 0), h - b)); return im if (a, b) == (w, h) else im.crop((x, y, x + a, y + b))
 
 
 def body(im):
@@ -136,8 +164,7 @@ def _views(at, nets, regions, pictures, say):
         if regions and name not in regions: continue
         f = Path((pictures or {}).get(name) or at / 'sheets' / f'{name}.png')
         if not f.exists(): say(f'  over {name}: not painted yet'); continue
-        im = np.asarray(Image.open(f).convert('RGB'), np.float32) / 255; W, H = r['size']
-        if abs(im.shape[1] / im.shape[0] / (W / H) - 1) > .03: raise SystemExit(f'{f}: it is {im.shape[1]} x {im.shape[0]}, and what it was painted over {W} x {H}: another canvas cannot be laid back')
+        W, H = r['size']; im = np.asarray(shaped(Image.open(f).convert('RGB'), W, H, at / 'clay' / f'{name}.png'), np.float32) / 255
         some = _cut(nets, r); V = np.concatenate([n.v for n in some]); N = np.cumsum([0] + [len(n.v) for n in some]); T = np.concatenate([n.f + N[i] for i, n in enumerate(some)]); sx, sy = im.shape[1] / W, im.shape[0] / H; m = body(im)
         for o in r['views']:
             pad = .03 * (o['frame'][3] - o['frame'][1]) * o['k']; x0, x1 = (int(round(v)) for v in ((o['at'][0] - pad) * sx, (o['at'][0] + (o['frame'][2] - o['frame'][0]) * o['k'] + pad) * sx)); x0, x1 = max(0, x0), min(im.shape[1], x1); part, mask = im[:, x0:x1], m[:, x0:x1]; yield name, r, o, part, mask, V, T, (sx, sy, x0)
