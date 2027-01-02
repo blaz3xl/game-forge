@@ -115,6 +115,15 @@ In the engine the locks are cut out (`alphaMode MASK`), not blended, so that not
 - Fur and feathers: flat locks in rows, never round strands.
 - Layers: each one 4 to 8 mm further out than the one below, or they will fight for the same place in motion.
 
+**A wardrobe that exists, on a new body.** It need not be made again:
+
+- Cloth and leather follow the flesh beneath them: each place of the garment keeps its distance to the body and takes the shares of the skin under it.
+- Iron keeps its shape: each plate is beaten to the new measures as a whole and hangs from one bone. Hoops round the hips are the exception: stiff, they gape behind when one runs or crouches, so they give way together.
+- The order of the layers is written down (collar of mail over the breastplate, belt over the iron): a new body turns it round without a word.
+- The skin that a garment hides is not drawn. It costs less, and nothing shows through.
+- Fitted once by the tools and kept as files, never while somebody comes into sight.
+- Judge it beside the same outfit on the old body, same place and light: from where one plays, standing, running, striking, from behind, crouching, sitting. What has not been fitted yet is not published half done.
+
 ## 6. Paint
 
 **Flat styles: one tone for each piece, and the game shades it** ([cel.md](cel.md)). **Everything else** ([dense.md](dense.md#6-paint)): bare skin takes light and colour from ONE field of heights (`dense.muscles`, `Finish.skin`), hollows wide and soft; face, eyes, hair, marks and patterns are painted by the painter over its own clay; the rest by formulas on the relief. What follows is for what goes without that.

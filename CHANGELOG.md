@@ -13,6 +13,7 @@ New:
 - **ChatGPT, one chat of its own**: with your yes to a normal chat it uses always the same one, and deletes that one and no other when it is full. Deleting has not been tried on the real page yet.
 - The guide says how to order what has to come back pixel over pixel.
 - Light: fires that light what is round them, people who keep their colour at night, crowns that open before the hero, and noise whose squares meet, also in the effects that come with it ([light.md](skills/game-forge/references/light.md#rules)).
+- Neighbours who do not have the hero's face nor clothes of today ([sheets.md](skills/game-forge/references/sheets.md#what-comes-back)), and a wardrobe that exists put on a new body ([modelling.md](skills/game-forge/references/modelling.md#5-cloth-and-what-hangs)).
 - Houses: what makes one look old and not new, and how one becomes a street ([maps.md](skills/game-forge/references/maps.md)).
 - **Games in 2D and 2.5D** ([flat2d.md](skills/game-forge/references/flat2d.md)): the same road and the same three showings; only the last step is another. `sprites` takes the frames from the model in movement, `draw` has them drawn over it in the drawn styles, `layers` makes a background of several planes from an accepted picture.
 

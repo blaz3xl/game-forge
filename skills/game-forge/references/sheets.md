@@ -129,6 +129,11 @@ Then order it again. The sheet that was there stays beside the new one as `.befo
 
 After two bad tries, the order is at fault: shorten it, remove contradictions, say the most important thing first.
 
+Two things that come back wrong when a whole village is painted after its hero:
+
+- **Everybody has the hero's face**, because the hero's sheet goes with the order for the finish. Say it: another person; then age, build, nose, jaw, hair, what life did to them. The sheet is there for its paint and light only.
+- **Clothes come from today's shop**: a fly on the trousers, lapels, tails, soles with a heel. Describe the cut of the time, garment by garment: how it closes (cord, toggle, belt), where it ends, how the sole is sewn. And what it does not have.
+
 ## Expressions
 
 Same head, same size, same view; only eyes, brows, mouth and the folds they pull. In the model: either separate pieces (`brow_l`, `mouth_shout`) shown one at a time, right for cel and toon; or moved vertices with the same faces
