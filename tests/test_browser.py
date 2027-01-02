@@ -269,6 +269,13 @@ class Batch(Quick):
     def test_one_connection_for_the_whole_batch(self):
         d, made, left, why = self.work(data=picture() if Image else b''); self.assertEqual((len(made), left, why, d.joined), (3, [], '', 1)); self.assertEqual(list(d.tabs), ['users-own'])
 
+    def test_an_order_that_lacks_a_picture_does_not_end_the_turn_of_the_rest(self):
+        if Image is None: self.skipTest('no Pillow')
+        a = self.agreed(); d, b = self.open(data=picture()); told = []
+        def make(i, s): return f'paint {i}', [str(Path(self.f.at / 'nowhere.png').resolve(strict=True))] if i == 'thing0' else []
+        made, left, why = browser.work(self.f, a, [(f'thing{i}', 'object') for i in range(3)], make, lambda i, s, data: i, told.append, b)
+        self.assertEqual((len(made), left, why, d.joined), (2, [], '', 1)); self.assertIn('thing0', ' '.join(told))
+
     def test_a_limit_ends_it_and_the_other_service_is_no_way_round(self):
         d, made, left, why = self.work(limit='You have reached your image limit. It resets at 18:40.')
         self.assertEqual((made, len(left), len(d.sent())), ([], 3, 1)); self.assertIn('18:40', why)

@@ -603,7 +603,7 @@ def work(forge, agreed, jobs, make, keep, say=print, browser=None):
         while left:
             id_, sheet = left[0]
             try: text, refs = make(id_, sheet)
-            except SystemExit as e: say(f'  LOOK {id_} {sheet}: {e}'); left.pop(0); continue
+            except (SystemExit, OSError) as e: say(f'  LOOK {id_} {sheet}: {e}'); left.pop(0); continue     # a missing reference must not end the turn of the rest: the permission would go with it
             try: data = Hand(browser, service, say, normal, chat).paint(ASK + text, refs); say(f'painted: {keep(id_, sheet, data)}'); done.append(left.pop(0)); bad = 0
             except (Lost, Moved) as e:
                 note(forge, service, where, e.step); left.pop(0); bad += 1
