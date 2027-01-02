@@ -1,5 +1,7 @@
 # Game Forge, una skill 2D y 3D para Claude Code
 
+<p align="center"><a href="docs/ejemplos.md"><img src="https://raw.githubusercontent.com/blaz3xl/game-forge/media/portada.webp" width="720" alt="Una chica de anime corriendo, una casa vieja girando y un hombre andando: pasan de pintados a gris y vuelven a pintados"></a></p>
+
 **Cuenta tu juego. Mira cada paso y di que sí. Ten su arte: láminas de diseño, modelos 3D o sprites 2D, huesos, movimientos, efectos y sonidos, todo en un mismo estilo.**
 
 Lo que hace que un juego parezca de aficionado casi nunca es un modelo malo. Son veinte buenos que no pegan entre sí. Game Forge escribe primero el estilo, saca de él cada encargo, juzga con él cada pieza y se acuerda de lo que rechazaste.
@@ -9,6 +11,25 @@ Lo que hace que un juego parezca de aficionado casi nunca es un modelo malo. Son
 > **El plugin de arte oficial de [Bellum Online](https://www.bellumonline.com)**, un MMORPG de fantasía oscura que se juega en el navegador. Se hizo para crear ese juego, y cualquiera puede usarlo para el suyo. Dentro no va nada del arte del juego.
 
 **Hechos con él y gratis para tu juego:** [Modelos de Bellum](https://github.com/blaz3xl/bellum-models), las bestias de Bellum Online, pintadas, con huesos y movimientos (CC BY 4.0).
+
+## Lo que sale
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/ejemplos.md#un-juego-entero-bellum-online"><img src="https://raw.githubusercontent.com/blaz3xl/game-forge/media/bellum-goblins.webp" alt="Un goblin en gris que se va pintando y después corre y da golpes"></a><br><b>Un juego entero</b>: Bellum Online, con sus bestias, su gente y sus lugares</td>
+<td width="50%" valign="top"><a href="docs/ejemplos.md#una-persona-de-anime"><img src="https://raw.githubusercontent.com/blaz3xl/game-forge/media/chica-pintada.webp" alt="Una chica de anime quieta, andando, corriendo y dando un golpe"></a><br><b>Anime en 3D</b>, al estilo de los años 90</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/ejemplos.md#el-mismo-juego-en-2d"><img src="https://raw.githubusercontent.com/blaz3xl/game-forge/media/2d-juego.webp" alt="Hana corre y salta en un juego visto de lado"></a><br><b>Anime en 2D</b>: fotogramas dibujados sobre un movimiento ya hecho</td>
+<td width="50%" valign="top"><a href="docs/ejemplos.md#una-casa-vieja"><img src="https://raw.githubusercontent.com/blaz3xl/game-forge/media/casa-pintada.webp" alt="Una casa vieja de madera con musgo en el tejado, girando"></a><br><b>Una casa vieja</b>, teja a teja</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/ejemplos.md#mejorar-un-juego-que-ya-tienes"><img src="https://raw.githubusercontent.com/blaz3xl/game-forge/media/mejora-antes.webp" alt="Una isla vacía con árboles en forma de cono y casas que son cajas"></a><br><b>Un juego que ya existía</b>, antes…</td>
+<td width="50%" valign="top"><a href="docs/ejemplos.md#mejorar-un-juego-que-ya-tienes"><img src="https://raw.githubusercontent.com/blaz3xl/game-forge/media/mejora-despues.webp" alt="La misma isla con caminos, flores y casas con tejas"></a><br>…y después, pedido con una sola frase</td>
+</tr>
+</table>
+
+**[Todos los ejemplos, paso a paso, al lado de lo que sale sin el plugin](docs/ejemplos.md)**: láminas, modelos en gris, vídeos, lo que pesa cada cosa y lo que salió mal.
 
 ## Instalar
 

@@ -1,7 +1,8 @@
 # Changelog
 
-## Next
+## 1.4.2 - 2027-01-02
 
+- **The examples stand on the first page**, in pictures that move, in both languages.
 - **Coming into the world without a stop** (`economy.md`): what makes a browser game halt for a moment while it loads, measured in a real one, and what took it from 18 long frames to 1.
 
 ## 1.4.1 - 2027-01-02
