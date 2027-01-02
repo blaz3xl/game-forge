@@ -72,7 +72,7 @@ def run(forge, hours, say=print):
         while time.time() < end and not (box / 'STOP').exists():
             alive = [h for h in rows if painters.label(h) not in gone]
             if not alive: say('no painter is left that can go on'); break
-            job = next((j for j in _waiting(forge) if failed.get(j[0]) != j[3]), None)
+            job = next((j for j in _waiting(forge) if failed.get(j[0]) != j[0].stat().st_mtime_ns), None)
             how = painters.free(forge, alive) if job else None
             if job and not how and said != (line := painters.nothing(forge, alive)): said = line; say(line)      # once, not at every look
             if not how: time.sleep(browser.WAIT['beat']); continue
@@ -98,7 +98,7 @@ def run(forge, hours, say=print):
                 painters.rest(forge, name, str(e)); say(f'{painters.NAMES[name]} has no more pictures for now: «{e}»')
             except browser.Stop as e: gone.add(name); say(f'LOOK {painters.NAMES[name]} stops here: {e}')
             except (browser.Lost, browser.Moved, SystemExit, OSError, subprocess.TimeoutExpired) as e:
-                failed[p] = words; bad[name] = bad.get(name, 0) + 1
+                failed[p] = p.stat().st_mtime_ns; bad[name] = bad.get(name, 0) + 1
                 if how['way'] == 'browser': browser.note(forge, name, where, getattr(e, 'step', type(e).__name__))
                 say(f'  LOOK {id_} {sheet_}: {e}. It is tried again if its order is written again')
                 if bad[name] == 2: gone.add(name); say(f'LOOK two in a row failed with {painters.NAMES[name]}: it is left aside')

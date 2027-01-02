@@ -140,7 +140,7 @@ Read only the ones you need.
   service needs a login (Mixamo), the user signs in and downloads. If something costs, look for the free way first.
 - **Say what is not checked.** "I have not seen it on a phone" is worth more than a promise.
 - **The user's accounts are theirs.** They sign in themselves. Never type a password or a code, never answer a captcha, never get round a limit. Their browser is used only
-  after their own yes, only through `paint`, and they are reminded to switch remote debugging off at the end.
+  after their own yes, only through `paint` and `tray`, and they are reminded to switch remote debugging off at the end.
 - If the project has a rule about AI credits, follow it in everything made here, file metadata included.
 
 ## Which way to build: be honest about it

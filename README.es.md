@@ -63,7 +63,7 @@ Quien tengas, en este orden:
 |---|---|
 | **Codex CLI** | con la sesión de tu plan de ChatGPT |
 | **Una herramienta de imágenes conectada a Claude Code** | Higgsfield o cualquier otra; si gasta créditos, pregunta antes |
-| **ChatGPT o Gemini en tu propio Chrome o Brave** | solo si dices que sí. Abre un chat temporal en una pestaña propia, envía el encargo, guarda la imagen y cierra la pestaña. ChatGPT no pinta en los chats temporales: con él, solo si además dices que sí a los normales, que se quedan en tu historial. O juntos: escribe el encargo y *tú* pulsas enviar y guardas |
+| **ChatGPT o Gemini en tu propio Chrome o Brave** | solo si dices que sí. Abre un chat temporal en una pestaña propia, envía el encargo, guarda la imagen y cierra la pestaña. ChatGPT no pinta en los chats temporales: con él, solo si además dices que sí a un chat normal, siempre el mismo, que se borra cuando se llena. Codex y el navegador se pueden relevar cuando a uno se le acaba el cupo. O juntos: escribe el encargo y *tú* pulsas enviar y guardas |
 | **Tú** | una página con cada encargo y un botón para copiarlo; dejas las imágenes en una carpeta |
 
 Nunca escribe una contraseña, no toca un captcha, no compra nada y no se salta un límite.

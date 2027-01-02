@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 - not out yet
+
+- **Painters that relieve one another.** Codex, then Gemini or ChatGPT in your browser, each only with your yes: when one has no quota, what is left goes to the next at once, and each one's own limit is waited for.
+- **One Allow for a whole night**: `tray` joins the browser once and paints what is left for it, for up to 14 hours.
+- **ChatGPT, one chat of its own**: with your yes to a normal chat it uses always the same one, and deletes that one and no other when it is full. Deleting has not been tried on the real page yet.
+- The guide says how to order what has to come back pixel over pixel.
+
 ## 1.1.3 - not out yet
 
 **Your game exists already? "Improve my game with its own style, the people and the world."** The skill looks at it, says in one message what stays and what spoils the whole, cheapest first (light, line, colours and ground before any new model), makes one sample, a person and a corner of the world, before and after in the game itself, and only after your yes replaces in place, with a way back. `/game-forge:improve`, or just say it. [improve.md](skills/game-forge/references/improve.md)
