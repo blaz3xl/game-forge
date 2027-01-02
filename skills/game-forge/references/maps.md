@@ -55,6 +55,7 @@ The kit in its place, in one grey, with the light of the game and nothing painte
 Judged beside what the game already has, by day, by night and at the door, this is what a well-built house still lacks:
 
 - **Wood too pale, all of one tone.** Three to five tones from board to board, darks and lights far apart, worn edges paler, joints nearly black. Measure it beside the wood that looks good in the game (mean lightness and how much it varies): "darker" is not an order, a number is.
+- **A box with a picture on it.** The frame on the gables, a base of separate stones that is high enough to be seen, rafters under a deep eave: those are SHAPE, and they go into the grey model. A house made in three minutes by code alone, with each beam and each stone a piece, had a better outline than one that took a night and had them painted. Shape first, picture over it.
 - **Blurred from near.** One picture over a whole house has too few dots at the door. Lay over it a small repeated surface per matter (grain, lime, stone), as light, dark and relief only, that fades out at about 10 m. It costs next to nothing.
 - **A roof in straight rows.** Each tile its own length, some tilted, one or two gone; each row casts a shade on the next; moss thickest at the eaves and on the side without sun, its border broken by noise. Both slopes from one picture look alike: tell the moss apart from the picture.
 - **Walls that turn yellow by a fire.** Lime gives back more than wood: cap it, or wood and wall become one colour.
