@@ -30,7 +30,15 @@ A clip that is almost right can be cut (`rig.piece(clip, a, b, name)`), reversed
 
 **For every movement that is seen much, bring two or three recordings and let the user choose**: standing, walking, running, the gesture that makes the character who it is, each blow of a combo. All on the character itself and not on a dummy, side by side, begun at the same time, in the same light, with a slow speed and a view from the side; say which one you would take and why. Words like "walks tired" mean something else to each person; three films do not.
 
+**Before a gesture is given up, read the list of clips once more**: being hit and the jump were there. A clip called hit is often hardly seen: the beginning of a fall, the push backwards, is. Too large for the game: half of the clip, never another one invented. No run for that body: its walk with longer and quicker steps, each foot still on the ground while it carries, measured at the toe and not at the ankle; worked out for the two bones of the leg, and with three times the moments, or quick hooves sink between two.
+
+**When may a clip be called recorded?** When you have measured it. Left and right equal to the tenth of a millimetre half a step later, or feet that go back at one exact speed, were made by hand or by a program. It serves just as well, and is called a ready clip.
+
+**A clip of another body**: its rest is the moment whose pose is most like that of your sheet. With another moment the wings crossed over the head.
+
 ### The way this one stands
+
+**People who look like dolls nearly always have the feet of a doll**: measure feet and knees of every way of standing before anything else. A game whose people all stood with their feet 37 cm apart over hips of 19 was cured by that alone: recorded legs of one clip (one straight, one loose) under the recorded arms of another.
 
 The `Idle` of a bank is nearly always a fighter's: legs apart, one foot ahead, an open hand out to the side. On an old man, a clerk or a child it is wrong, and it is the clip that is seen most. `rig.calm()` in build.py is the quick cure. First say in one line how THIS one waits (weight, shoulders, what the free hand does); then look for a clip that is nearer; if there is none, bend the one you have:
 
@@ -137,6 +145,7 @@ Refused at first sight, always: hands that cross each other, arms like tubes, a 
 `$F aim mine.glb hold.json CLIP --face z --write` finds how the weapon must lie so that its working face goes first at the strike, and says the second of the strike. If a blow must reach the ground and stays above it, add `--ground WEAPON.glb`: it leans the weapon in the hand (up to 14 degrees, nobody sees it) instead of touching the clip.
 
 - **Second hand off the haft**: choose another two-handed clip first; then slide the grip; then correct that arm in the engine (inverse kinematics of two bones). Never let it float.
+- **Something carried**: the legs of the rest, and the arms of a carrying clip held still against the chest, or they dance with the basket. A tool in both hands: only the WRISTS turn, until both fists lie on the line that joins the hands, and the tool is put on that line. A thin stick asks for a tighter fist than a sword.
 - **A guard without a shield**: the trunk of a recorded parry, held where it stops the blow; the legs of a guard that can walk (a parry is a lunge, and nobody walks in one); and the hands where they cover, by how LONG the thing is: a dagger before the chest with the free hand under it, a sword upright, a haft across, bare forearms. Look at it with the weapon a beginner holds and from the game's own camera: what reads well with a sword is, with a dagger, one arm hanging and the other in the air.
 - **Draw and put away** are one clip: putting away is drawing backwards (`rig.reverse`). The weapon changes place at the moment when hand and rest are nearest: `carry` gives the second and the jump. Under about 12 cm nobody sees it.
 - **If the jump is larger, or it looks odd**: do not fight it. Summon the weapon: it goes out on the back (0.12 s) and forms in the hand (0.2 s) with the skill's own matter: embers, ink, feathers, sparks. It is quicker for the player too. Decide it once for the whole game, not per weapon.

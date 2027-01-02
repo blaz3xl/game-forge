@@ -70,9 +70,9 @@ One mesh of each part, drawn once for all the houses; from each house's name com
 ## 6. Dress it
 
 1. **Kit**: each piece modelled once with `shape.py` at the size of the cell, its origin at the middle of its foot, borders that fit on all four sides; two or three variants of what repeats most. `plan.blocks(level, kit={'wall': my_wall, ...})` puts yours in the place of the grey ones.
-2. **Break the grid**: turn, tilt, sink and leave out one of every five; heaps against walls; what falls gathers in corners.
-3. **Three scales**: one large thing that is seen from afar and says where one is; middle ones that make the ways; small ones only where one stops.
-4. **Traces of somebody**: a table with a dinner half eaten says more than ten columns.
+2. **Scenes first, and composed**: one large thing, small ones round it, one that leans, one that has fallen, and a reason (somebody mended a wheel here, and went to eat). Written as rows of data, set by hand where people pass. Scattering by rule only fills what is between them: alone, nobody sees it. Three scales: what calls from afar, what makes the ways, and small things only where one stops.
+3. **Break the grid** of what is left: turn, tilt, sink and leave out one of every five; heaps against walls; what falls gathers in corners.
+4. **Look at it from the height of the eyes too**, walking through, and not only from the camera of the game; and then from that camera, 480 dots wide, before and after: the change is seen at once or it has not been made. Scenes set by hand choose their level of detail as the game does, or one judges the far model from near.
 5. **Take out what nobody sees**: `stone.unseen(blocks, floor)` drops the faces that lie inside a neighbour or under the water. In a heap of stones that is more than half.
 6. **Light** ([light.md](light.md)): leads the way. The brightest is the goal or the danger. One warm source against cold surroundings is enough for a dark place.
 7. **Paint** `shade` over the whole, which takes its reach from the size of the place: corners and feet of walls darker, tops lighter. This is what joins separate pieces into one place.

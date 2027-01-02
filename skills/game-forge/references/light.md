@@ -44,6 +44,7 @@ A lantern, a torch, a staff. It is the cheapest drama there is, and it goes wron
 - A fair game: fog, halo and grading may not hide a blow that is coming. Look at a fight with each of them.
 - **Every place where people stop has its own fire**, and a fire that is seen lights what is round it: a flame that gives no light is the first thing that looks cheap. Use what already hangs there (lanterns, candles, braziers) before adding anything.
 - **Far from every fire people keep half of their colour**, under a cold light with a thin edge. All grey, they are statues. Measure it: how much colour skin has beside a fire and away from it.
-- **Nothing hides the hero**: a crown or a roof between the camera and the hero opens by a screen of dots round them. No more draws, nothing see-through.
+- **Nothing hides the hero**: a crown or a roof between the camera and the hero opens by a screen of dots round them. No more draws, nothing see-through. In three.js: `opens` in `assets/three/put.js`.
 - **Noise without a sine** in clouds, mist and smoke. `fract(sin(dot(p, ...)) * 43758.5)` is rounded by the card otherwise in each square, their borders do not meet, and the clouds are torn paper with straight edges. `vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z);` costs the same.
+- **The sun of a game asks for darker paint than a studio**, about a quarter for a beast. Look at it from its side in the sun of the morning, in a real fight: from the front at noon a beige one looked right.
 - **Say what was not tried**: another card, a phone, a crowd.

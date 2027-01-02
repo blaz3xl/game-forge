@@ -14,7 +14,8 @@ Contents: [Which road](#which-road) · [Measures](#1-measures-from-the-sheet) ·
 | a bare realistic face | the head of this page with its sheet baked on it ([below](#a-realistic-face)), on a body made by the first road |
 | dozens of different bare faces, or a face that does not hold | a free body, dressed here (next paragraph) |
 
-**A free body, dressed here.** One base body per sex with a clean licence (CC0 or CC BY; ask before downloading, look at the uploader's page: many "free" models are ripped from games), already on the bones of the bank or fitted to them. Keep its face; make here hair, garments, armour, wounds and paint, from the sheet. One body for all people: then everything fits everybody.
+**A free body, dressed here.** One base body per sex with a clean licence (CC0 or CC BY; ask before downloading, look at the uploader's page: many "free" models are ripped from games), already on the bones of the bank or fitted to them: its hands, lids and lips are whole, and nobody builds them as well from nothing. Keep its face; make here hair, garments, armour, wounds and paint, from the sheet. One body for all people: then everything fits everybody.
+For somebody bent, clawed or of another people too: carry that net bone by bone to the joints of the sheet, but the **trunk along ONE curved line** (bone by bone the chest breaks into a step), then draw it to the outline from front, side and back, each push shared out around. Ears of a beast are drawn out of the ears it has, root, hollow and both faces with them, and not stuck on.
 
 **Which one for a realistic bare face?** First from code, with the paint baked from a large head sheet ([below](#a-realistic-face)): it was tried in dark fantasy and held at 600 pixels of head. Judge it after the paint, never by the clay, at the size it is played. If you still have to defend it, or there are dozens of faces to make, take a free body. Say which and why before beginning.
 
@@ -112,17 +113,24 @@ In the engine the locks are cut out (`alphaMode MASK`), not blended, so that not
 - What falls (cape, skirt, coat tails): `cloth` with folds as sines that grow towards the hem; the folds start where it is gathered.
 - What swings (strips, braids, feathers, tails): each its own piece, on its own small chain: `rig.hang('strip_03', 'spine', points)` and later `rig.sway(clip)`. This never touches the bones of the file.
 - Cloth is what comes out poorest. It hangs FROM something (shoulder, belt), folds are born where it is pulled and open downwards, and it is thinnest at the hem. Thin torn cloth: one sheet with `part.double = True` instead of two that fight.
-- Fur and feathers: flat locks in rows, never round strands.
-- Layers: each one 4 to 8 mm further out than the one below, or they will fight for the same place in motion.
+- Fur and feathers: flat locks in rows, never round strands; what is seen loose, hair by hair ([creatures.md](creatures.md#a-beast-on-four-legs)).
 
 **A wardrobe that exists, on a new body.** It need not be made again:
 
-- Cloth and leather follow the flesh beneath them: each place of the garment keeps its distance to the body and takes the shares of the skin under it.
-- Iron keeps its shape: each plate is beaten to the new measures as a whole and hangs from one bone. Hoops round the hips are the exception: stiff, they gape behind when one runs or crouches, so they give way together.
-- The order of the layers is written down (collar of mail over the breastplate, belt over the iron): a new body turns it round without a word.
-- The skin that a garment hides is not drawn. It costs less, and nothing shows through.
+- **The flesh is measured first**: the joints of two skeletons do not lie at the same place of it, and a neck 9 cm lower creases the whole nape. Put the joints where the flesh says (where the neck leaves the shoulders, the middle of trunk and legs from front to back), and look at the old skin, carried across, over the new one. A body with no skin under its linen: the linen itself, a little inwards, says how much room it takes.
+- Cloth and leather keep their distance to the flesh beneath. **Each layer takes its shares from the layer under it**, and not each one from the skin: so they do not cross when they move.
+- Iron keeps its shape: each plate is beaten to the new measures as a whole and hangs from one bone, the back plate from the spine and never from one shoulder blade. Hoops round the hips are the exception: stiff, they gape behind when one runs or crouches, so they give way together.
+- The order of the layers is written down (collar of mail over the breastplate, belt over the iron): a new body turns it round without a word. A hood or a collar over iron is another cut than over cloth, where the same one would float.
+- What a garment hides is not drawn, skin or inner layer. **Made again when the clothes change**: a net cut for other shoes lets the toes out of these.
 - Fitted once by the tools and kept as files, never while somebody comes into sight.
 - Judge it beside the same outfit on the old body, same place and light: from where one plays, standing, running, striking, from behind, crouching, sitting. What has not been fitted yet is not published half done.
+
+### Many people out of few pieces
+
+- **Faces out of one head**: each painted portrait, front and profile, is laid against your own head seen in the same way, and what differs is told as shares of shapes that the head knows (nose, jaw, brow, age); the eyes stay where they are. A few numbers and one picture of 512 for each face, no net of its own, and all the pictures in one pile on the card. Whoever comes into sight takes, out of five, the one least seen nearby.
+- **Another people is another head, not another body**: the sheet of its shaven head, front and side, gives shape and paint. From the brows upwards take the skull of the body: guessed from a portrait, it comes out in a point.
+- **Whole suits cut from what fits already**: by code out of fitted garments, painted over their own grey from four sides, all on one picture, dyed by zones (shirt, coat, legs, apron). One sheet dresses a village.
+- A skirt splits between the legs when each half follows one: smooth the shares from leg to leg along the cloth itself, and the apron copies those of the skirt.
 
 ## 6. Paint
 
@@ -222,5 +230,6 @@ Read the docstrings in `scripts/forge/shape.py` and `rig.py` for the exact param
 - Spend faces on the outline, the face and the hands; a flat back needs few. **Count them by part before you paint**, and look at who pays: for a person seen near, hair and beard at most a fifth of the whole, the head another fifth, each hand 4 %, each boot 3 %, each trouser leg 3 %, and a cloak or coat enough for real folds (a tenth). A keeper of ours spent a third on his beard and less than 1 % on each trouser leg: everybody saw the knees, nobody counted the locks.
 - A seam of the net down the front of a boot or along a sleeve is seen as a scar. Put it at the inner side, and weld the directions of the light across it.
 - Do not raise the number of faces to hide a wrong shape. Fix the shape.
+- Two folders of your own tools that use one another may not have two files of the same name: one covers the other without a word.
 
 **The light of a finer net.** When the same thing exists with many points and with few, `part.facing_as` takes one direction for each point of the light one, read on the dense one (average it over the size of a face first: one point that falls in a furrow makes a stain). `part.crease` is then not used.

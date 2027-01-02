@@ -93,9 +93,11 @@ $F paint keeper paint && $F carve keeper --paint      # the third showing: colou
 
 - **Outline first.** The sculpt adds up to some millimetres; it mends no wrong shoulder. Breadths and lengths come from the sheet, before.
 - **Say what is thick and how much**, piece by piece, in `"sculpt": {"relief": {...}}` of thing.json ([sheets.md](sheets.md#sculpt)). Long exact orders gave better clay than short ones.
-- **A piece that ends in a cut** (an arm without its hand, a neck without its head) is closed with a flat face first, and the order says that it is a cut: an open tube comes back sculpted as something hollow.
+- **A piece that ends in a cut** (an arm without its hand, a neck without its head) is closed with a flat face first, and the order says that it is a cut: an open tube comes back sculpted as something hollow. The neck of somebody who stoops is cut nearly level and not square to its bone, or the cut takes the chest with it.
+- **Small things** (rope, bone, teeth, an eye, a stone) go together on one sheet, a flat plate for each with its own place in the picture, and are sculpted and painted like the rest.
 - **The usual views do not see the top of the shoulders, the nape nor the crown from behind**, and those stay smooth as rubber: two views more, from above and from behind.
 - **What is sculpted in a second go takes what is sculpted already for its reference**, and not the sheet: so the folds go on from one to the other.
+- **A piece that is sculpted apart leaves its copy in its place**, a little stouter, or what it covered in the picture is painted on the body behind it.
 - **Look at the sculpt before it is carved**: the same outline, the same vein in the same place seen from each side, nothing of the front on the back. If not, have that one alone made again: `paint ID sculpt-PANEL`.
 - `sculpt/read-PANEL.jpg` has the sculpt, what the heights give back, and the heights. If the second is duller than the first, the light of the sculpt was uneven: order it again.
 - The broad part moves the net where its points are near enough; the fine part goes into the picture. Boxes, blades and walls are never bent by it. A body of 20,000 triangles carries its muscles in the net; one of 3,000, in the picture.
@@ -151,6 +153,7 @@ f = finish.Finish('out/bake'); f.skin('skin', '#b98a6c', blood=[(knee, .06, .8),
 3. `over.lay(f, 'out/thing.glb', 'forge/things/ID')` lays it back: outlines brought onto each other first, each place from the view that sees it straightest, seams where there is least detail, hidden places from what lies beside them, and the fine relief out of its light and dark. It says how alike the outlines were: under 93 % once laid, have it painted again.
    **Straight on the net, by the camera that each was rendered with.** A paint that was baked before, and had its light taken away in bands afterwards, turns into camouflage, and whoever carries it across carries the spots: paint again instead. Take away only very broad light.
    Judge first the side that the game shows: seen from behind, the back.
+   Its places are read on the finest net, the one the painter saw, never on the thinned one; skin that shows through an opening, where the surface of the garment was. What no view shows goes on mirrored from its border with its grain alone, or a navel or a wound comes out twice.
 4. Painted once, it serves again: `onto.carry(f, pieces, rig, 'out/first.glb')` puts paint and relief on another net, another body with the same bones, the far level.
 
 **Formulas for the rest**, what has no picture or is seen from afar, and for time passing over everything:

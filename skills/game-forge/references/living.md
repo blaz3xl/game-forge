@@ -53,6 +53,8 @@ Little of each. Too much grain is dirt, too much light inside is wax, too much s
 - Paint what is under it close to its own colour. Black gaps turn short hair into thatch; pale ones, into a wig.
 - Judge it from behind in full sun, against the light, in the shade before a bright sky, and turning. From the front everything passes.
 - Work the growth out beforehand or in a worker: a second or two on the main thread is a jerk. Compile the shaders of every level while loading, or people are bald for a moment.
+- **Hair that shines white** has one of three causes: its roughness is read from the picture that cuts it out, and is nothing at the rim (give it one of its own); its strips look upwards and mirror the sky (mark what is hair and feathers, and turn its normal to who looks); the cold edge of the night follows each hair and not the shape of the body. Torn cloth glitters for the first reason: make it rough where the shine changes at once (`fwidth`).
+- Dark hair beside a fire turns blond if it takes the whole light of it. Half is its own colour, and still warm.
 - See-through layers one over another are what stops a phone. Cut with a hard edge, and smooth it with what the engine has.
 - Whoever wears a hood needs to be told which hair to hide, and a beard needs to be kept off the chest.
 

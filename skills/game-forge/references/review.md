@@ -70,7 +70,9 @@ To a helper, to the painter or to yourself, the same way: what is GOOD and stays
 - **Hard poses, in clay**: a strike, a crouch or a run, a fall. Armpits, groin, elbows and hems fail there and not at rest.
 - **Nothing goes through the body**: `$F through FILE.glb`, every clip, with what it holds (`--held hammer.glb:hold.json`). Forearms in the trunk, a foot in the other leg, a boot through the hem; and the flesh that each joint loses. `gate` does not pass bones or clips of a body, nor does page 2 open, before it was asked. What is meant is said with its reason: `--meant "hand l:hip:he leans on his belt"`. It does not see cloth against cloth, nor what hangs on chains; look at those.
 - **Four lights**: `$F lights FILE.glb`, and again with `--head`. Noon, against the sun, in the shade, by a fire. In the shade: is there light painted into the colour? By the fire: is the face lost? Against the sun: do hair and cloth still have an outline? It has no cast shadows and no shine: the last word is the game's.
-- **Judge the saved file**, not what is in memory: read the `.glb` back, photograph that one.
+- **Judge the saved file**, not what is in memory: read the `.glb` back, photograph that one. Delete the picture of before first, and chain the steps so that the first failure ends them (`set -eo pipefail`, no `| head` behind): four photographs of an old model were judged as the new one.
+- **A film of the game without jerks**: a clock that stands still and goes on 1/25 s for each picture, however long the computer takes.
+- **Ask the game which material and which tint it uses** before painting again a colour that does not change: what it draws from near may not be your model at all.
 - **Build it all once more from its source** and compare: what only exists in one file will be lost.
 - By program: open edges where there should be none, pieces inside out, faces and weight against the budget. By eye: everything else.
 - Where two skins painted apart meet (neck, wrist), their tone has to meet too. Look at that join alone.
