@@ -94,6 +94,56 @@ def open_(v, f, ease=12):
     return u, 'stretched' if high > 3.2 * low else 'over itself' if over(u, f) else ''
 
 
+def _rims(f):
+    """The borders of a chart as rings of corners, the longest first."""
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]).tolist(); have = set(map(tuple, e)); go, out = {}, []
+    for a, b in e:
+        if (b, a) not in have: go.setdefault(a, []).append(b)
+    while go:
+        first = at = next(iter(go)); ring = []
+        while at in go:
+            ring.append(at); to = go[at].pop()
+            if not go[at]: del go[at]
+            at = to
+            if at == first: break
+        out.append(ring)
+    return sorted(out, key=len, reverse=True)
+
+
+def eased(v, f, turns=60):
+    """
+    One chart laid flat in metres where angles alone fold: it begins as a disc with its rim on a circle, where nothing can fold, and is eased by what it costs to stretch a face and to squeeze it
+    (symmetric Dirichlet), a step never longer than the first face that would turn over. Gives (u, how much was lost: 1 is nothing), or (None, 0) when it is not one sheet.
+    """
+    n, m = len(v), len(f); rims = _rims(f); rim = np.array(rims[0]) if rims else np.zeros(0, int)
+    if len(rim) < 3 or len(set(rims[0])) < len(rim): return None, 0
+    g = np.array(f.tolist() + [(a, b, n + k) for k, q in enumerate(rims[1:]) for a, b in zip(q[1:] + q[:1], q)]); N = n + len(rims) - 1; l = np.linalg.norm(v[rim] - v[np.roll(rim, 1)], axis=1); l = np.maximum(l, l.mean() * .05); t = np.cumsum(l) / l.sum() * 2 * math.pi        # the other holes are closed for now
+    e = np.unique(np.sort(np.r_[g[:, :2], g[:, 1:], g[:, [2, 0]]], 1), axis=0); a, b = e.T; u = np.zeros((N, 2)); u[rim] = np.stack([np.cos(t), np.sin(t)], 1); give, free = _solver(a, b, np.ones(len(a)), N, rim); right = np.stack([np.bincount(a, np.where(free[b], 0, u[b, j]), N) + np.bincount(b, np.where(free[a], 0, u[a, j]), N) for j in (0, 1)], 1)
+    if free.any(): u[free] = give(right, u)
+    u = u[:n]; P = v[f]; e1, e2 = P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]; l = np.linalg.norm(e1, axis=1); l = np.maximum(l, np.median(l) * 1e-3); d = _rows(e2, e1) / l; h = np.maximum(np.linalg.norm(np.cross(e1, e2), axis=1) / l, l * .02); w = l * h / 2; whole = w.sum(); w = np.maximum(w, w.mean() * 1e-3)
+    G = np.zeros((m, 3, 2)); G[:, 1, 0] = 1 / l; G[:, 1, 1] = -d / (l * h); G[:, 2, 1] = 1 / h; G[:, 0] = -G[:, 1] - G[:, 2]; GG = np.einsum('mai,mbi->mab', G, G) * w[:, None, None]; J = lambda u: np.einsum('mci,mcj->mij', u[f], G); turned = lambda u: _cross(u[f[:, 1]] - u[f[:, 0]], u[f[:, 2]] - u[f[:, 0]])
+    if turned(u).sum() < 0: u = u * [1, -1]
+    if (turned(u) <= 0).any(): return None, 0
+    def cost(u): j = J(u); t = np.linalg.det(j); return np.inf if (t <= 0).any() else (w * (j ** 2).sum((1, 2)) * (1 + 1 / t ** 2)).sum()
+    def back(x): return np.stack([np.bincount(f.ravel(), x[..., j].ravel(), n) for j in (0, 1)], 1)
+    u = u * math.sqrt(whole / (turned(u).sum() / 2)); now = cost(u)
+    for _ in range(turns):
+        U, s, V = np.linalg.svd(J(u)); s = np.clip(s, 1e-6, 1e6); near = np.abs(s - 1) < 1e-4; q = np.where(near, 4., (s - s ** -3) / np.where(near, 1., s - 1)); W = np.einsum('mij,mj,mkj->mik', U, q, U); start = u - u.mean(0)
+        rest = back(np.einsum('maa->ma', GG)[..., None] * np.einsum('mii->mi', W)[:, None]); soft = 1e-8 * rest.mean(); times = lambda x: back(np.einsum('mab,mbi,mij->maj', GG, x[f], W)) + soft * x
+        way = _steps(times, back(np.einsum('mai,mji,mjk->mak', G * w[:, None, None], U @ V, W)) + soft * start, start, rest + soft, 300, 1e-2) - start; a, b = u[f[:, 1]] - u[f[:, 0]], u[f[:, 2]] - u[f[:, 0]]; c, e = way[f[:, 1]] - way[f[:, 0]], way[f[:, 2]] - way[f[:, 0]]
+        C, B, D = _cross(a, b), _cross(a, e) + _cross(c, b), _cross(c, e); z = B * B - 4 * D * C; first = np.inf                                      # where along the way does the first face turn over?
+        for sign in (-1, 1): k = B + sign * np.sqrt(np.maximum(z, 0)); k = np.where(np.abs(k) > 1e-300, k, 1e-300); x = -2 * C / k; x = x[(z >= 0) & (x > 0)]; first = min(first, x.min() if len(x) else np.inf)
+        step = min(1., .8 * first); new = np.inf
+        for _ in range(40):
+            new = cost(u + step * way)
+            if new < now: break
+            step /= 2
+        else: break
+        u = u + step * way; done = now - new < 1e-4 * now; now = new
+        if done: break
+    return u, now / (4 * w.sum())
+
+
 def flat_of(flat, f, n): u = np.zeros((n, 2)); u[f.ravel()] = flat.reshape(-1, 2); return u
 
 
@@ -154,6 +204,9 @@ def charts(v, f, cut, hidden=None, deep=14):
     n = len(v); a, b, i, j = beside(f, n); closed = np.isin(i * n + j, np.sort(cut, 1) @ [n, 1]) if len(cut) else np.zeros(len(a), bool); name = groups(len(f), a[~closed], b[~closed]); todo = [(np.flatnonzero(name == k), 0) for k in range(name.max() + 1)]; out = []
     while todo:
         mine, down = todo.pop(); g = f[mine]; c = np.asarray(cut, np.int64).reshape(-1, 2); w, at = wedges(g, n, c); u, wrong = open_(v[at], w)
+        if wrong in ('folds', 'stretched', 'over itself') and 3 < len(w) <= 8000:     # asked to be one piece: a harder way, before it is cut where nobody asked
+            other, lost = eased(v[at], w)
+            if other is not None and lost < (1.45 if len(c) else 1.15) and not over(other, w): u, wrong = other, ''
         if not wrong: out.append((mine, u[w])); continue
         if down >= deep or len(mine) < 3:                                       # the last way out always works: each face by itself
             for k in mine: out.append((np.array([k]), open_(v[f[k]], np.array([[0, 1, 2]]))[0][None]))

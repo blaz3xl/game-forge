@@ -723,6 +723,18 @@ class Dense(unittest.TestCase):
         d, np = self.d, self.np; a = np.linspace(0, 4 * np.pi, 160); x, h = np.meshgrid(a, np.linspace(0, .09, 20)); g = np.stack([(.06 + .0006 * x) * np.cos(x), .1 + h, (.06 + .0006 * x) * np.sin(x)], -1); out = g * [1, 0, 1]; out /= np.linalg.norm(out, axis=-1, keepdims=True); scarf = d.slab(g, out, .002).called('scarf'); self.closed(scarf)
         self.assertEqual(len(d.light(scarf, 900).edges(once=True)), 0); few, _ = self.quiet(d.light, scarf, 900, unseen=True); self.assertIn('nowhere in a lump', self.quiet(d.swaps, few, scarf)[1]); seen = d.seen(scarf); self.assertLess(seen.mean(), 1); self.assertGreater(seen.mean(), .4)
 
+    def test_a_skin_cut_where_it_was_asked_is_cut_nowhere_else(self):
+        """A closed mitten with five fingers, cut once round its edge: palm and back. Laid by its angles alone it folds between the fingers, and came back in four."""
+        import math; np = self.np; from forge import flat; n, r = 16, 40; at = lambda i, j: (i - 1) * r + j % r; v, f = [], []
+        for i in range(1, n):
+            for j in range(r): a, b = math.pi * i / n, 2 * math.pi * j / r; far = 1 + 2.5 * max(0, math.cos(5 * b)) ** 2 * math.sin(a) ** 6; v.append((math.sin(a) * math.cos(b) * far, math.cos(a) * .6, math.sin(a) * math.sin(b) * far))
+        v += [(0, .6, 0), (0, -.6, 0)]
+        for j in range(r):
+            f += [(len(v) - 2, at(1, j + 1), at(1, j)), (len(v) - 1, at(n - 1, j), at(n - 1, j + 1))]
+            for i in range(1, n - 1): f += [(at(i, j), at(i, j + 1), at(i + 1, j + 1)), (at(i, j), at(i + 1, j + 1), at(i + 1, j))]
+        got = flat.charts(np.array(v), np.array(f), np.array([(at(n // 2, j), at(n // 2, j + 1)) for j in range(r)])); self.assertEqual(sorted(len(m) for m, _ in got), [600, 600])
+        for _, u in got: self.assertTrue((flat._cross(u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]) > 0).all())
+
     def test_a_helper_finds_the_seam_between_two_places(self):
         d, np = self.d, self.np; from forge import flat; t = d.tube(np.stack([0 * np.arange(20), np.arange(20) * .01, 0 * np.arange(20)], 1), .02, 16); e = flat.route(t.v, t.tris(), [(0, .01, -.02), (0, .18, -.02)]); self.assertGreater(len(e), 10); self.assertLess(t.v[np.unique(e)][:, 2].max(), .005)
 

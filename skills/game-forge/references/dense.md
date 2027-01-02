@@ -67,6 +67,7 @@ dense.unfold(few, 1024)                                                        #
 dense.bake(few, [bag, flap], 'out/bake', 1024, heights={'bag': creases}, bare=near_the_neck)
 ```
 
+- **Where you cut, it is cut, and nowhere else**, as long as it can be laid in one sheet: a whole head in six pieces, a hand in two (palm and back). Each needless cut is a pale line in the paint. Look at the pieces before painting.
 - Where a seam goes: `flat.route(v, triangles, [place, place, ...])` finds the line between two or three places that you name, and `piece.seam` takes it: inside of sleeve and leg, back of a boot. Without it the net is cut by itself, rather well on things and badly on people.
 - `bare`: 1 where there must be NO relief, such as a neck that has to meet a head painted apart.
 - `reach`: how far the dense skin may lie from the light one. Two layers that touch need it short.
