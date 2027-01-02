@@ -274,10 +274,10 @@ class Body:
             out.append(leaf(f'{name}_tail{i}', rows, looks, thick, tone).set(bones=[n], crease=180))
         return out
 
-    def swing(self, clips=('Idle', 'Walk', 'Run'), name='skirt', legs=.10):
-        """Lets the skirt hang and swing in these clips, its strips together, outside both legs."""
+    def swing(self, clips=('Idle', 'Walk', 'Run'), name='skirt', legs=.11):
+        """Lets the skirt hang and swing in these clips, its strips together, outside both legs: thigh, shin, and the heel that comes up behind in a crouch."""
         r = self.rig; bone = lambda x, s: r.names[r.role(x, s)]
-        for c in clips: r.sway(c, stiff=.25, closed=name, only=name, keep_out=[(bone('thigh', s), bone('shin', s), legs * self.k) for s in 'lr'])
+        for c in clips: r.sway(c, stiff=.25, closed=name, only=name, keep_out=[(bone(a, s), bone(b, s), legs * g * self.k) for s in 'lr' for a, b, g in (('thigh', 'shin', 1.), ('shin', 'foot', .75), ('foot', 'toe', .6))])
 
     def collar(self, low=.0, high=.065, girth=1., ahead=.006, faces=260):
         """A close collar round the neck, in the way the neck goes, its edge nearly level. low, high: metres from its root; ahead: how far it stands before the neck."""

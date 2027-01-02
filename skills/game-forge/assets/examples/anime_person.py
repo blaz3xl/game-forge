@@ -44,12 +44,14 @@ LOCKS = [
     (94, 36, .036, .092, 4, .020), (-94, 36, .040, .092, -4, .020), (122, 44, .022, .096, 2, .024), (-122, 44, .026, .096, -2, .024), (152, 42, .036, .096, 2, .018), (-152, 42, .034, .096, -2, .018), (180, 30, .018, .102, 0, .010),
     (118, 42, .120, .074, 14, .034), (-118, 42, .124, .074, -14, .034),
 ]
+SMOOTH = None                                                   # smooth hair that ends in one line, instead of LOCKS: dict(long_=.02) ends 2 cm over the chin, below 0 under it; the rest in cel.smooth
 MASS = dict(top=.262, side=.118, front=.114, back=.142)         # the round of the hair: its top over the chin, its half width, how far before and behind the middle of the head
 STANDING = dict(at=(.004, .255, .004), tall=.040, wide=.016, to=-.022)      # the lock that stands up by itself; None for none
 SKIN, IRIS, IRIS_DARK, BROW_TONE = '#ffd2aa', '#3f8f78', '#17443f', '#274a52'                       # colours: read on the sheet where no shade falls
 HAIR, HAIR_DARK, GLEAM = '#3f8fa0', '#28586e', '#9fdbe0'
 DRESS, DRESS_DARK, SCARF, LEATHER, FLAP, BOOT, SOLE_TONE, WHITE, SHORTS, METAL, LINE = '#e2913f', '#a85c35', '#f4ead2', '#7b4a35', '#8d573e', '#5b4a63', '#3c3145', '#fbf6ee', '#4b3550', '#ffd34a', '#231a33'
 CLIPS = ['Idle', 'Walk', 'Jog', 'Jump_Start', 'Jump_Air', 'Jump_Land']       # names of the bank: change them to those the game asks for with rig.join(NEW NAME, OLD NAME)
+SEEN = 0                                                        # how many dots high she stands on the screen of the game; under 320 her eyes and brows are drawn larger. Set it LAST, when the face is that of its sheet: 0 is the sheet
 FACES = int(os.environ.get('FACES', 0))                           # 0: everything, she is seen near. `build ID --faces 9000`: the same one for afar, in ID.9000.glb
 # ---------------------------------------------------------------- FROM HERE ON, THE SAME FOR EVERYBODY WHO WEARS THESE THINGS
 
@@ -68,17 +70,17 @@ rig.stance(arms=57)
 # --- the head, made with its chin at 0
 lm = cel.face(FACE, chin=POINTED, scale=(CHIN_T - TOP) * m / .263, wide=ROUNDER)
 face = cel.quiet(cel.calm(body.head(lm, tone=SKIN, soft=.10, across=28, down=24), .97, .9))
-big = cel.size_of(face)
+big, near = cel.size_of(face), cel.larger(SEEN)
 head = [face, cel.button(face), *[p.move(0, -.014, -.006) for p in body.ears(lm, tall=.054, tone=SKIN, around=8)]]
-head += cel.eyes(face, iris=IRIS, dark=IRIS_DARK, at=(hx(EYE[0]) / big, hy(EYE[1]) / big), wide=EYE_WIDE * k / big, tall=EYE_TALL * k / big, tilt=2., round_=.95, iris_=.285, upper=1.1, corner=.9, line=LINE)
-head += cel.brows(face, BROW_TONE, at=(hx(BROW[0]) / big, hy(BROW[1]) / big), wide=.036, thick=.0026, tilt=-3, bow=.005)
+head += cel.eyes(face, iris=IRIS, dark=IRIS_DARK, at=(hx(EYE[0]) / big * (1 + near) / 2, hy(EYE[1]) / big), wide=EYE_WIDE * k / big * near, tall=EYE_TALL * k / big * near, tilt=2., round_=.95, iris_=.285, upper=1.1, corner=.9, line=LINE)
+head += cel.brows(face, BROW_TONE, at=(hx(BROW[0]) / big, (hy(BROW[1]) + (near - 1) * EYE_TALL * k / 2) / big), wide=.036 * near, thick=.0026 * near ** 3, tilt=-3, bow=.005)
 head += [cel.mouth(face, wide=MOUTH_WIDE * k / big, open_=LAUGH, smile=SMILE, at=hy(MOUTH) / big, line=LINE), *cel.blush(face, at=(hx(CHEEK[0]) / big, hy(CHEEK[1]) / big))]
 head += [cel.drawn(face, 'nose_mark', lambda u: (.0011 * math.sin(math.pi * u), hy(NOSE) - .005 * u), lambda u: (-.0011 * math.sin(math.pi * u), hy(NOSE) - .005 * u), cel.shade(SKIN, .5), .001, 6, 1)]
-hair = cel.tousled(face, HAIR, LOCKS, round_=MASS, dark=HAIR_DARK)
+hair = cel.smooth(face, HAIR, dark=HAIR_DARK, **SMOOTH) if SMOOTH else cel.tousled(face, HAIR, LOCKS, round_=MASS, dark=HAIR_DARK)
 head += hair + ([cel.flick(face, HAIR, **STANDING)] if STANDING else [])
 for i, (side, wide, way) in enumerate(((-.012, .16, (0, 0, 1)), (0, .17, (0, 0, -1)), (.035, .13, (1, 0, 0)), (-.035, .13, (-1, 0, 0)))):
     head.append(cel.gleam(hair, GLEAM, at=(side, MASS['top'] * .80), wide=wide, high=.026, teeth=3, zigzag=.3, face=way, name=f'gleam{i}'))
-if SHEET.exists(): print('the face beside its sheet:', *cel.against(head, SHEET, CROWN, CHIN, AXIS, SKIN, SHEET.parents[1] / 'face.png'), sep='\n')      # a help: face.png shows both
+if SHEET.exists() and near == 1: print('the face beside its sheet:', *cel.against(head, SHEET, CROWN, CHIN, AXIS, SKIN, SHEET.parents[1] / 'face.png'), sep='\n')      # a help: face.png shows both
 body.place(rig, head, lm)
 
 # --- the dress: one skin round trunk and arms, cut where it ends

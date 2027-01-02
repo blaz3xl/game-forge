@@ -1,4 +1,5 @@
 """2D: frames out of a model (cells, feet on one line, a hole round them, the json), and painted layers (cut, level, repeat)."""
+import few  # noqa: F401, before numpy
 import importlib.util
 import json
 import subprocess

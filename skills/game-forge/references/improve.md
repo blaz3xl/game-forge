@@ -42,11 +42,11 @@ import { NEW, put, scatter, path, clouds, living } from './put.js';
 const me = NEW ? put('ID') : oldOne();                                   // a group at once: the game moves it as it moved the old one
 me.userData.move?.(dt, state);                                           // each frame: 'Idle', 'Walk', 'Jog'...
 if (NEW) { scatter(scene, 'tree', TREES); scatter(scene, 'flowers', FLOWERS, { shadow: false }); path(scene, [[0, 0], [1.6, -3], [5, -10]]); clouds(scene); }
-const world = NEW && living(scene); if (world) { world.lawn({ half: 30, paths: PATHS, off: [[x, z, 3]] }); world.smoke([x, y, z]); }      // and each frame: world?.step(dt, me.position)
+const world = NEW && living(scene); if (world) { world.lawn({ half: 30, ground: 0x7ac74f, person: 1.6, paths: PATHS, off: [[x, z, 3]] }); world.smoke([x, y, z]); }      // and each frame: world?.step(dt, me.position)
 // TREES: [[x, z], { x, z, turn, size, tint }, ...]
 ```
 
-**Does their code move the old one's limbs by name** (`arm.rotation.x = ...`, `getObjectByName('legL')`)? Look before putting the new one in: it has bones and clips instead, and that line stops the game. Leave it for the old one only (`if (!NEW)`). Anything new that stands in the way (a fence, a tree) needs its collision too, or one walks through it: say which have none. And play one minute with the game's own camera: a crown, a roof or a hill larger than the old one comes between it and the hero. Smaller, further from the paths, or let it fade while it is in the way.
+**Does their code move the old one's limbs by name** (`arm.rotation.x = ...`, `getObjectByName('legL')`)? Look before putting the new one in: it has bones and clips instead, and that line stops the game. Leave it for the old one only (`if (!NEW)`). Anything new that stands in the way (a fence, a tree) needs its collision too, or one walks through it: say which have none. And play one minute with the game's own camera: what `scatter` puts and is taller than a person opens round the hero by itself; a wall or a hill of the game's own, `opens(material)`, with `follow(me.position)` each frame where there is no `living`.
 
 **What repeats is never `clone()`d: `scatter`** draws all of a kind at once, line included, each with its turn, size and tint. A thing with bones that repeats: `SkeletonUtils.clone`. Never `skeleton.pose()` on a file whose points are kept in whole numbers: it takes the bones out of their place. Keep the rest of each bone when it is loaded, and go back to that.
 
@@ -56,21 +56,20 @@ If the game has no `GLTFLoader`: copy `vendor/three/examples/jsm/loaders/GLTFLoa
 
 ### A corner of the open air
 
-`$F example corner ID`, then `$F build ID`: house, tree, bush, stones, flowers, fence and letter box in code that works. Change what is at its top to what **the sheet of the place** shows. What gives a corner its life, in the order in which it is noticed:
+`$F example corner ID`, then `$F build ID`: three houses, tree, bush, stones, flowers, fence and letter box in code that works. Change what is at its top to what **the sheet of the place** shows. What gives a corner its life, in the order in which it is noticed:
 
 | | On the sheet, look at | With | Faces, once joined 1 or 2 draws for all of a kind |
 |---|---|---|---|
 | ground of two or three greens, and a **path** that leads somewhere | its colours, how it bends | `path()`; soft patches of the second tone | hardly any |
-| **round trees of two tones**, light above and dark below | how many heaps, where the trunk shows | `CROWN` | 2,200 |
-| **a house of its own**: tiles one by one, eaves, shutters, flowers at the window | roof, door, what hangs on its walls | `ROOF`, `TILE`, `WINDOWS`; **footprint and door of the old one** | 9,500 |
-| what stands at its foot: bushes, stones, a fence | against walls and along the path, never alone in the middle | `scatter` | 650, 130, 600 |
-| **flowers and blades** in clumps, more beside the path | two or three colours | `scatter`, no shadow, no line | 750 |
+| **round trees of two tones**, light above and dark below | how many heaps, where the trunk shows | `CROWN` | 1,600 |
+| **a house of its own**: tiles one by one, eaves, shutters, flowers at the window | roof, door, what hangs on its walls | one row of `HOUSES` for each, **no two alike**: roof, colours, chimney, dormer; **footprint and door of the old one** | 7,700 |
+| what stands at its foot: bushes, stones, a fence | against walls and along the path, never alone in the middle | `scatter` | 480, 130, 600 |
+| **flowers and blades** in clumps, more beside the path | two or three colours | `scatter`, no shadow, no line | 550 |
 | **large soft clouds**, low over the horizon | white and the tone of their shade | `clouds()` | 2 draws |
 | one thing that says who lives there | a letter box, a signpost, a washing line, smoke | `world.smoke()` | 350 |
-| **grass that parts** where one goes, dust at the heels | tone and height of the grass | `living(scene)`: `lawn()`, and `step(dt, me.position)` each frame | 5 draws, 7,000 |
-| **no two houses alike** | another roof and wall for each | `tint` of `scatter`, or a second roof | |
+| **grass that parts** where one goes, dust at the heels | tone of the ground, height of the person: the grass takes its greens and its height from them | `living(scene)`: `lawn({ ground, person, shape })`, and `step(dt, me.position)` each frame | 5 draws, 7,000 |
 
-All of it together should stay under 150,000 triangles and 25 draws: **count them** (`renderer.info.render`), for a first go has come to twice that; then fewer faces for whoever stands far (`build ID --faces 9000`) and a smaller lawn. Blades that look like knives are too tall and too light for the camera: `lawn({ tall: .15, colors: [...] })`, with three greens close to the ground's. Two or three houses, each with its own roof, wall and chimney, and not one repeated. Sizes beside the person: a door of 1.9 m, a tree of 4, a fence at the hip. **A world that answers is noticed before a better face.** The same game, given once to somebody without this skill, came back with grass that parts, dust, smoke and a letter that flies into its box, and it was liked more than ours, which had a better heroine on an empty lawn. So the corner is not finished until something in it moves by itself and something in it answers the hero. And **look at the heroine at the size the game shows her**: where she is a hand's breadth high, her face has to be read from there (larger eyes, a larger head if the style allows it, a little nearer the camera), not only on her sheet.
+All of it together, three houses, twelve trees, what stands at their feet, a lawn, clouds and the heroine seen near, has been counted: 150,000 triangles and 40 draws, a quarter of both for the shadows. **Count yours** (`renderer.info.render`); over it, first whoever stands far (`build ID --faces 9000`), then the lawn. Sizes beside the person: a door of 1.9 m, a tree of 4, a fence at the hip. **A world that answers is noticed before a better face.** The same game, given once to somebody without this skill, came back with grass that parts, dust, smoke and a letter that flies into its box, and it was liked more than ours, which had a better heroine on an empty lawn. So the corner is not finished until something in it moves by itself and something in it answers the hero. And **look at the heroine at the size the game shows her**: where she is a hand's breadth high, her face has to be read from there (`SEEN` at the top of her recipe: eyes and brows grow by it; or a little nearer the camera), not only on her sheet.
 
 Nothing in rows: leave the turn and the size of each to `scatter`. Then the same by evening, if the game has one.
 

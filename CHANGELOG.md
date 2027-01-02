@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.1 - 2027-01-02
+
+**The same game, given to somebody who had only the plugin**, showed what was missing in anime:
+
+- **`read ID`**: the numbers that a person's recipe asks for, taken off her sheets: top, chin, soles, middle line, eyes, mouth, skin and hair. What no program knows is read by eye on the same pictures, ruled in dots of the sheet. Until they are those of the sheet, building gives no advice about her face.
+- **Elbows and knees keep their flesh in whoever is grown round the bones** (`garb`, both example people). The bones in the middle of the joints were there and nothing hung from them: an elbow bent to run lost 60 % and now loses 25.
+- **The skirt is pushed by the shins and heels too**, and not only by the thighs: in a run nothing goes through it, and in a deep crouch a third of what did.
+- **Smooth hair that ends in one line** (`cel.smooth`, `SMOOTH` in the example).
+- **A face that is read from afar**: `SEEN`, how tall she is on the screen, and eyes and brows grow by it.
+- **Three houses, no two alike**: one row, one house, with its roof, colours, chimney and dormer. Each weighs a fifth less, and the lining of their roofs no longer flickers.
+- **Crowns and roofs open round whoever is played**, line included, in `put.js`, with no more draws.
+- **Grass that comes to the ankle**, in greens taken from the ground, in a meadow of any shape.
+- After a yes to the grey of an anime person the next step says flat colours and line, and not paint.
+- Who paints by hand no longer reads the part about the browser: it is a guide of its own.
+- The tests, and helpers who work side by side, take two cores each, and not all that there are.
+
 ## 1.4.0 - 2027-01-02
 
 **What went wrong while a whole game was made with it**, mended in the code, so that nobody has to know of it:

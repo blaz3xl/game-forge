@@ -531,7 +531,7 @@ class Rig:
             way = unit(add(before, after)) if after else before; wide = 1.5 * next((g for k, g in GIRTH if k in plain(self.names[low])), .06)
             for p, row in zip(part.v, rows):
                 both = row.get(u, 0.) + row.get(l, 0.)
-                if both < .02: continue
+                if both < .02 or h in row: continue
                 # By the place beside the joint, and never more than the two bones had: a spine's share of a shoulder stays the spine's.
                 d = dot(sub(p, at), way); k = clamp(1 - abs(d) / wide); k = k * k * (3 - 2 * k); a = row.get(l, 0.) / both; k = max(k if size(sub(p, at)) < 2.2 * wide else 0., 1 - abs(2 * a - 1))
                 row.pop(u, None); row.pop(l, None); row[h] = both * k
@@ -733,9 +733,10 @@ class Rig:
 
     def weights(self, part, soft=4):
         """Four bones and their shares for every vertex. part.bones narrows them down: one name moves the piece as one."""
-        if part.shares: return part.shares
+        if part.shares and not self.half: return part.shares
         key = id(part)
         if key in self.told and self.told[key][0] is part: return self.told[key][1]          # the piece is kept beside them: a new one may be given the number of one that is gone
+        if part.shares: self.told[key] = (part, _four(self._by_halves(part, [{n: x for n, x in r if x} for r in part.shares]))); return self.told[key][1]          # what was grown round the bones brings its own shares
         can = self.bones()
         if part.bones:
             wanted = [plain(b) for b in part.bones]
@@ -758,14 +759,7 @@ class Rig:
         for _ in range(soft if len({n for n, *_ in can}) > 1 else 0):
             rows = [_blend(row, [rows[j] for j in beside[i]]) for i, row in enumerate(rows)]
         if self.half and len({n for n, *_ in can}) > 1: rows = self._by_halves(part, [dict(r) for r in rows])
-        out = []
-        for row in rows:
-            top = sorted(row.items(), key=lambda x: -x[1])[:4]
-            total = sum(x for _, x in top)
-            top = [(n, x / total) for n, x in top]
-            out.append(top + [(0, 0.)] * (4 - len(top)))
-        self.told[key] = (part, out)
-        return out
+        self.told[key] = (part, _four(rows)); return self.told[key][1]
 
     # --- writing -------------------------------------------------------------------------------------------------------
     def write(self, w, clips=None):
@@ -800,6 +794,13 @@ def _row(rows, t):
     for (a, x), (b, y) in zip(rows, rows[1:]):
         if t <= b: f = (t - a) / max(1e-9, b - a); return x + (y - x) * f * f * (3 - 2 * f)
     return rows[-1][1]
+
+
+def _four(rows):
+    """The four largest shares of each corner, one in all: no more go into a file."""
+    out = []
+    for row in rows: top = sorted(row.items(), key=lambda x: -x[1])[:4]; total = sum(x for _, x in top); out.append([(n, x / total) for n, x in top] + [(0, 0.)] * (4 - len(top)))
+    return out
 
 
 def _blend(own, others):

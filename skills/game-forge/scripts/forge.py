@@ -38,6 +38,7 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   carve ID [FILE.glb] [--out FILE.glb] [--size N] [--deep MM] [--paint]   the height read out of the sculpts and laid on the model; --paint: the colours on the carved one
   carve --surface SCULPT.png [COLOUR.png] --out NAME [--tall M] [--deep MM] [--size N]   the same for matter that is repeated, with borders that join
   paint --all [ID...] [--many 6]        the next batch of what is still to be painted, one after another
+  read ID                               the numbers that the top of a person's build.py asks for, taken off its turnaround and head sheets, and both ruled, to read the rest by eye
   sheet FILE [--want N]                 measure a sheet: figures, heights, ground
 
   bones BANK.glb [--all]                bones and clips of a motion file
@@ -130,7 +131,7 @@ def main():
         if not (to / '.gitignore').exists(): (to / '.gitignore').write_text('inbox/\norders/\nbrowser-notes.jsonl\nbrowser-pause.json\nchatgpt-chat.json\ntray/\nproposals/\n.stopped\n__pycache__/\n', encoding='utf-8')
         if (to.resolve().parent / '.git').exists(): print('its sheets weigh megabytes: only if they want them out of git, forge.py ignore (all of forge/) or forge.py ignore --sheets')
         return
-    if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'browser', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'tray', 'views', 'carve', 'clay', 'beside', 'skills'):
+    if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'browser', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'tray', 'views', 'carve', 'clay', 'beside', 'read', 'skills'):
         from forge import plan
         add('--forge', default='forge')
         if cmd == 'status': show(plan.Forge(done().forge).status())
@@ -143,6 +144,9 @@ def main():
         elif cmd == 'gate':
             add('id'); add('step'); add('verdict', choices=('pass', 'redo', 'skip')); add('note', nargs='*'); add('--user', action='store_true'); a = done()
             plan.Forge(a.forge).gate(a.id, a.step, a.verdict, 'user' if a.user else 'me', ' '.join(a.note))
+        elif cmd == 'read':
+            from forge import read
+            a = add('id') and done(); show(read.person(plan.Forge(a.forge).at / 'things' / a.id))
         elif cmd == 'beside':
             from forge import attitude
             add('id'); add('file'); add('sheet', nargs='?'); add('views', nargs='*'); add('--hand', default='r', choices=('l', 'r')); a = done(); f = plan.Forge(a.forge); here = f.at / 'things' / a.id

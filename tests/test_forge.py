@@ -1,4 +1,5 @@
 """python3 -m unittest discover tests   (Pillow is needed only where a picture is opened)"""
+import few  # noqa: F401, before numpy
 import contextlib
 import http.client
 import importlib.util
@@ -1189,8 +1190,8 @@ class Examples(unittest.TestCase):
     def test_the_corner(self):
         from forge import join
         run('example', 'corner', 'place', cwd=self.at); run('build', 'place', cwd=self.at); out = self.at / 'forge' / 'things' / 'place' / 'out'
-        self.assertEqual({p.stem for p in out.glob('*.glb')}, {'house', 'tree', 'bush', 'flowers', 'stones', 'fence', 'letterbox'})
-        for p in sorted(out.glob('*.glb')): self.assertLessEqual(join.join(p)[2], 2, p.name); self.assertLess(join.triangles(p), 12000)
+        self.assertEqual({p.stem for p in out.glob('*.glb')}, {'house', 'house_b', 'house_c', 'tree', 'bush', 'flowers', 'stones', 'fence', 'letterbox'})
+        for p in sorted(out.glob('*.glb')): self.assertLessEqual(join.join(p)[2], 2, p.name); self.assertLess(join.triangles(p), 8000, 'three houses, a dozen trees and a person have to fit under 150,000')
         self.assertNotEqual(run('example', 'corner', 'place', cwd=self.at, fine=False).returncode, 0)          # what somebody has changed is not written over
 
     def test_a_person_for_afar(self):
@@ -1202,6 +1203,7 @@ class Examples(unittest.TestCase):
         self.assertLess(join.triangles(out / 'ann.9000.glb'), 12000); self.assertIn('Jump_Air', Rig(out / 'ann.9000.glb').clips)
         from forge import through
         f = out / 'ann.9000.glb'; b = through.Body(f); through.keep(f, [through.clip(b, c) for c in ('Idle', 'Walk')]); self.assertEqual(through.lacking(f, clips=('Idle', 'Walk')), [], 'a page would hold back the person of the guide')
+        ran = through.clip(b, 'Jog'); self.assertGreater(min(x['left'] for x in ran['flesh']), .60, 'what is grown round the bones has the bones in the middle of its joints too'); self.assertEqual([x for x in ran['faults'] if x['in'] == 'cloth' and 'leg' in x['what']], [])
         said = run('join', str(out / 'ann.9000.glb'), '--fixed', cwd=self.at).stdout; self.assertIn('hardly any skin', said); self.assertRegex(said, r'draws \d+ -> 5')
 
     def test_the_one_of_the_nineties(self):
@@ -1209,6 +1211,34 @@ class Examples(unittest.TestCase):
         except ImportError: self.skipTest('numpy is not here')
         from forge import join
         run('example', 'person-90s', 'rin', cwd=self.at); run('build', 'rin', cwd=self.at); self.assertLess(join.triangles(self.at / 'forge' / 'things' / 'rin' / 'out' / 'rin.glb'), 25000)
+
+    def test_smooth_hair_ends_in_one_line_and_eyes_grow_from_afar(self):
+        from forge import body, cel
+        f = cel.calm(body.head(cel.face(), soft=.10)); hair = cel.smooth(f, '#803050', long_=.03, uneven=0.); falls = [p for p in hair if p.name.startswith('lock_') and 'under' not in p.name][:17]
+        self.assertEqual(len(falls), 17); ends = [min(q[1] for q in p.v) for p in falls]; self.assertLess(max(ends) - min(ends), .004); self.assertAlmostEqual(min(ends), .03, delta=.006)
+        half = lambda p: (lambda y: max(q[0] for q in y) - min(q[0] for q in y))([q for q in p.v if abs(q[1] - .07) < .03]); self.assertGreater(half(max(falls, key=lambda p: -abs(sum(q[0] for q in p.v)))), .03, 'a strand is as wide near its end as above')
+        self.assertEqual([cel.larger(x) for x in (0, 320, 900)], [1., 1., 1.]); self.assertAlmostEqual(cel.larger(250), 1.131, 2); self.assertEqual(cel.larger(60), 1.3)
+
+    def test_the_numbers_are_read_off_the_sheets(self):
+        try: import numpy
+        except ImportError: self.skipTest('numpy is not here')
+        from PIL import Image, ImageDraw
+        from forge import cel, read
+        ink, skin, hair = (30, 20, 40), (250, 214, 180), (70, 130, 160); here = self.at / 'ann'; (here / 'sheets').mkdir(parents=True)
+        def head(d, x, y, k):
+            e = lambda a, b, c, f, fill, w=6: d.ellipse([x + a * k, y + b * k, x + c * k, y + f * k], fill, ink, max(1, int(w * k)))
+            d.line([x, y + 8 * k, x - 14 * k, y - 60 * k], hair, int(14 * k)); e(-190, 0, 190, 380, hair); d.rectangle([x - 45 * k, y + 380 * k, x + 45 * k, y + 520 * k], skin); e(-130, 120, 130, 420, skin)
+            for s in (-1, 1): e(s * 65 - 32, 230, s * 65 + 32, 290, (255, 255, 255), 2); d.ellipse([x + (s * 65 - 14) * k, y + 240 * k, x + (s * 65 + 14) * k, y + 284 * k], (40, 60, 120))
+            d.line([x - 30 * k, y + 360 * k, x + 30 * k, y + 360 * k], ink, max(1, int(5 * k)))
+        im = Image.new('RGB', (1400, 700), (200, 200, 200)); d = ImageDraw.Draw(im); head(d, 300, 100, 1.); head(d, 1000, 100, 1.); im.save(here / 'sheets' / 'head.png')
+        im = Image.new('RGB', (1200, 900), (200, 200, 200)); d = ImageDraw.Draw(im)
+        for x in (300, 800): d.rectangle([x - 60, 200, x + 60, 840], (200, 90, 40)); head(d, x, 60, .4)
+        im.save(here / 'sheets' / 'turnaround.png')
+        h = read.head(here / 'sheets' / 'head.png'); near = lambda a, b, by: self.assertLessEqual(abs(a - b), by, h)
+        near(h['top'], 100, 4); near(h['chin'], 517, 5); near(h['mid'], 300, 3); near(h['eye'][0], 365, 4); near(h['eye'][1], 360, 5); near(h['mouth'], 460, 6); self.assertEqual(h['skin'], '#fad6b4')
+        f = read.figure(here / 'sheets' / 'turnaround.png', (here / 'sheets' / 'head.png', h)); near(f['top'], 60, 3); near(f['mid'], 300, 3); near(f['sole'], 840, 2); near(f['chin'], 227, 5)
+        said = '\n'.join(read.person(here)); self.assertIn('TOP, SOLE, MID, CHIN_T = ', said); self.assertTrue((here / 'turnaround.ruled.png').exists())
+        said = cel.against([], here / 'sheets' / 'head.png', 118, 636, 338); self.assertEqual(len(said), 1); self.assertIn('read ID', said[0], 'no advice about the face from the numbers of another sheet')
 
     def test_a_thinner_piece_keeps_its_bones_and_its_line(self):
         from forge import cel, shape
@@ -1343,11 +1373,12 @@ class ThirdStranger(Folder):
         for x in (60, 360, 660): d.rectangle((x, 40, x + 120, 560), fill=(40, 40, 90))
         d.rectangle((180, 200, 380, 215), fill=(220, 190, 40)); im.save(self.at / 'three.png'); self.assertEqual(len(sheet.measure(self.at / 'three.png', 3)[2]), 3)
 
-    def test_the_house_has_two_roofs(self):
-        code = (SKILL / 'assets' / 'examples' / 'anime_corner.py').read_text('utf-8'); self.assertEqual(code.count('GABLE = False'), 1)
-        for g in ('False', 'True'):
-            (self.at / f'{g}.py').write_text(code.replace('GABLE = False', f'GABLE = {g}'), 'utf-8'); r = subprocess.run([sys.executable, f'{g}.py', f'out{g}'], cwd=self.at, capture_output=True, text=True, env={**os.environ, 'PYTHONPATH': str(SKILL / 'scripts')}); self.assertEqual(r.returncode, 0, r.stderr[-300:])
-            self.assertTrue((self.at / f'out{g}' / 'house.glb').stat().st_size > 50000)
+    def test_a_row_is_a_house(self):
+        code = (SKILL / 'assets' / 'examples' / 'anime_corner.py').read_text('utf-8'); a = code.index('HOUSES = {'); b = code.index('}\n', a) + 2
+        rows = "HOUSES = {'low': dict(high=2.2, gable=False), 'tall': dict(high=3.4, gable=True, chimney=(0, .4), dormer=True, wall='#123456')}\n"
+        (self.at / 'two.py').write_text(code[:a] + rows + code[b:], 'utf-8'); r = subprocess.run([sys.executable, 'two.py', 'out'], cwd=self.at, capture_output=True, text=True, env={**os.environ, 'PYTHONPATH': str(SKILL / 'scripts')}); self.assertEqual(r.returncode, 0, r.stderr[-300:])
+        from forge import look
+        top = {n: max(p[1] for s in look.load(self.at / 'out' / f'{n}.glb') for p in s.p) for n in ('low', 'tall')}; self.assertGreater(top['tall'], top['low'] + 1.); self.assertIn('tall: its smoke comes out at', r.stdout); self.assertNotIn('low: its smoke', r.stdout)
 
 
 if __name__ == '__main__': unittest.main()

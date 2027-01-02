@@ -53,6 +53,11 @@ def drawn(skin, name, top, low, tone, off=.0006, across=18, down=6, lit=False):
 
 
 def _big(skin): return skin.skin((0, 1, 0))[1] / .241                            # how much larger than a real one its head was made
+def larger(dots):
+    """How much larger eyes and brows are drawn on somebody who stands so many dots high on the screen of the game, for the face to be read from there: 1 from 320 dots up, 1.3 at most."""
+    return max(1., min(1.3, (320 / dots) ** .5)) if dots else 1.
+
+
 def size_of(skin):
     """How much larger than a real one this head was made. eyes, brows and mouth take their measures as on a real one: divide by this what was read on the sheet."""
     return _big(skin)
@@ -188,7 +193,7 @@ UNDER = [(84, 84, .030, .046, 4, .012), (-84, 84, .030, .046, -4, .012), (106, 8
 def tousled(skin, tone, locks=None, under=None, round_=None, dark=None, thick=.014, cap=None):
     """
     Short or chin-long hair of a drawing: ONE clean round mass, and broad locks that lie on it and leave it in points. It is what most modern heads have; a helmet or threads is what comes out without it. locks, under: rows as TOUSLED
-    and UNDER have them (one row is one lock: "that one longer" is one number); under: the ones in the shade behind, in `dark`. round_: the mass, as ROUND; cap: degrees from the crown that it is closed, (in front, behind).
+    and UNDER have them (one row is one lock: "that one longer" is one number; a seventh number, where along it the lock begins to narrow: .4 a spike, .9 a smooth strand with a small point); under: the ones in the shade behind, in `dark`. round_: the mass, as ROUND; cap: degrees from the crown that it is closed, (in front, behind).
     """
     R = {**ROUND, **(round_ or {})}; ys = [p[1] for p in skin.v]; top, low = max(ys), min(ys); mid = (0, low + (top - low) * .56, -.006 * _big(skin)); dark = dark or shade(tone, .66); locks, under = TOUSLED if locks is None else locks, UNDER if under is None else under; c = (0, R['middle'], R['at']); front, behind = cap or (52, 104)
 
@@ -211,9 +216,9 @@ def tousled(skin, tone, locks=None, under=None, round_=None, dark=None, thick=.0
     parts = [shell('cap', lambda lon: 0., lambda lon: min(edge(lon), math.radians(88)), tone, 0.), shell('cap_under', lambda lon: min(edge(lon), math.radians(70)), lambda lon: edge(lon), dark, -.010, rows=3).set(unlit=True)]
 
     def lock(name, row, tone, off, thick):
-        lon, start, tip, wide, lean, flick = row; lon, lean = math.radians(lon), math.radians(lean); a, b = math.radians(max(start, 3)), lat_of(tip); m, q = 6, 4; rows, looks = [], []
+        lon, start, tip, wide, lean, flick, *more = row; lon, lean = math.radians(lon), math.radians(lean); a, b = math.radians(max(start, 3)), lat_of(tip); m, q = 6, 4; rows, looks = [], []; till = more[0] if more else .40; down_ = [j / m for j in range(m + 1)] if not more else [till * j / 6 for j in range(6)] + [till, (1 + till) / 2, 1.]; m = len(down_) - 1
         for j in range(m + 1):
-            s = j / m; lat = a + (b - a) * s; w = wide / 2 * (min(1., .30 + s / .40 * .70) if s < .40 else (1 - ((s - .40) / .60) ** 1.7)); p, _ = on_(lat, lon + lean * s ** 1.6, 0); r = max(.02, math.hypot(p[0] - c[0], p[2] - c[2])); line, look = [], []
+            s = down_[j]; lat = a + (b - a) * s; w = wide / 2 * (min(1., .30 + s / .40 * .70) if s < till else (1 - ((s - till) / (1 - till)) ** 1.7)); p, _ = on_(lat, lon + lean * s ** 1.6, 0); r = max(.02, math.hypot(p[0] - c[0], p[2] - c[2])); line, look = [], []
             for i in range(q):
                 t = 2 * i / (q - 1) - 1; p, n = on_(lat, lon + lean * s ** 1.6 + min(1.2, w / r) * t, off * min(1., s * 4 - .3) + thick * .55 * (1 - t * t) * min(1., s * 3) * (1 - s * .5)); out = unit((n[0], n[1] * .2, n[2])); e = max(0., (s - .45) / .55); line.append(add(p, mul(out, flick * e * e))); look.append(n)
             rows.append(line); looks.append(look)
@@ -222,6 +227,19 @@ def tousled(skin, tone, locks=None, under=None, round_=None, dark=None, thick=.0
     for i, row in enumerate(under): parts.append(lock(f'lock_under{i:02d}', row, dark, -.007 + .0025 * (i % 2), thick * .7).set(unlit=True))
     for i, row in enumerate(locks): parts.append(lock(f'lock_{i:02d}', row, tone, .004 + .0035 * (i % 3), thick))
     return parts
+
+
+FRINGE = [(0, 16, .128, .060, -3, .002, .62), (-22, 16, .134, .056, -4, .002, .62), (23, 16, .136, .056, 4, .002, .62), (-42, 18, .104, .046, -5, .002, .60), (43, 18, .100, .046, 5, .002, .60)]
+
+
+def smooth(skin, tone, long_=.020, fringe=None, round_=None, dark=None, strands=17, uneven=.008, face_=62, curl=-.012, thick=.012, locks=()):
+    """
+    Smooth hair that falls and ends in one line: a bob, a page's cut. long_: the height of its ends over the chin (below 0, under it); fringe: rows as FRINGE has them, [] for none; strands: into how many it parts round the head, and uneven: how
+    unlike their lengths are, metres; face_: degrees from the middle of the face where it begins; curl: how far the ends go in (below 0) or out; locks: rows of TOUSLED besides, one that stands out. Hair past the shoulders: `hair(long_=)`.
+    """
+    R = dict(top=.258, middle=.135, low=min(-.10, long_ - .12), side=.116, front=.112, back=.136, at=-.004); R.update(round_ or {}); dark = dark or shade(tone, .70); turn = (360 - 2 * face_) / (strands - 1); wide = math.radians(turn) * (R['side'] + R['back']) / 2 * 1.9
+    fall = lambda off, more, k: [(a if a <= 180 else a - 360, 50 if off else 10, long_ + more + uneven * math.sin(i * 2.4 + k), wide, 0, curl, .90) for i, a in ((i, face_ + turn * (i + off)) for i in range(strands - (off > 0)))]
+    return tousled(skin, tone, [*fall(0, 0., 0), *(FRINGE if fringe is None else fringe), *locks], fall(.5, .004, 1), R, dark, thick)
 
 
 def flick(skin, tone, at=(-.004, .255, .004), tall=.062, wide=.018, to=.030):
@@ -298,7 +316,9 @@ def against(parts, sheet, top, chin, mid, skin='#f0c3a2', out=None):
     import numpy as np
     from PIL import Image
 
-    from . import view
+    from . import read, view
+    its = read.head(sheet); H = its.get('chin', chin) - its['top']
+    if 'chin' in its and max(abs(top - its['top']), abs(chin - its['chin']), abs(mid - its['mid'])) > .08 * H: return [f"  top, chin and middle line given as {top}, {chin}, {mid}: on this sheet they seem to be {its['top']}, {its['chin']}, {its['mid']}. First the numbers of the sheet (forge.py read ID), then the face is compared"]
     face_ = next(p for p in parts if p.name == 'face'); big = _big(face_); crown = max(p[1] for q in parts if q.name.startswith(('face', 'cap', 'lock', 'spike')) for p in q.v); px = 700; f = (-.75 * crown, -.10 * crown, .75 * crown, 1.35 * crown); k = px / (f[3] - f[1])
     im = Image.open(sheet).convert('RGB'); mine = view.image(view.draw([p for p in parts if not p.name.startswith('blush')] + lines(parts, wide=.003), 0, 0, px, f, ground=(.77, .77, .77), cel=True, shadow=False)); a = _read(np.asarray(im), top, chin, mid, skin); b = _read(np.asarray(mine), (f[3] - crown) * k, f[3] * k, mine.width // 2, skin); m = crown / big
     if out: s = crown * k / (chin - top); cut = im.crop((mid - int(.75 * (chin - top)), top - int(.35 * (chin - top)), mid + int(.75 * (chin - top)), chin + int(.1 * (chin - top)))).resize(mine.size); both = Image.new('RGB', (mine.width * 2, px)); both.paste(cut, (0, 0)); both.paste(mine, (mine.width, 0)); both.save(out)

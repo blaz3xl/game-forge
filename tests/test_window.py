@@ -1,4 +1,5 @@
 """One window for everything shown, what it writes down, the pieces joined, and the proposals about the plugin."""
+import few  # noqa: F401, before numpy
 import http.client
 import importlib.util
 import json
@@ -76,7 +77,8 @@ class Window(Moving):
         self.model('clay')
         said, page = self.show('clay', {'answer': 'yes'}); self.assertIn('note (it holds nothing up)', said); self.assertIn('"grey": true', page); self.assertIn('"Walk"', page); self.assertIn('look/trial.js', page)
         done = self.f.last_steps(); self.assertEqual(done[('keeper', 'clay')]['verdict'], 'pass'); self.assertNotIn(('keeper', 'paint'), done)
-        self.assertIn('the yes was to the grey, not to the paint', said)
+        self.assertIn('the yes was to the grey, not to the colours', said); self.assertIn('its flat colours and its line', said, 'nothing is painted over an anime person')
+        self.f.style['family'] = 'realistic'; self.assertIn('the yes was to the grey, not to the paint', self.f.next()[1])
 
     def test_the_viewer_and_its_files_are_served_and_nothing_else(self):
         self.model(); got = {}

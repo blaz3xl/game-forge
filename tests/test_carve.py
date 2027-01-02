@@ -1,4 +1,5 @@
 """The sculpted relief: pictures whose relief is known are read, and what comes out has to be that relief."""
+import few  # noqa: F401, before numpy
 import io
 import json
 import sys

@@ -3,6 +3,7 @@ The way through the user's own browser, tried without any: a small DevTools serv
 headless Chromium (GAME_FORGE_CHROME=/path/to/it), the real protocol against two local pages that imitate the two services.
 Only from here can the allowed addresses be changed: the command has no option for it.
 """
+import few  # noqa: F401, before numpy
 import base64
 import contextlib
 import hashlib

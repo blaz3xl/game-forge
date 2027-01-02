@@ -56,7 +56,7 @@ Not the taste of their game but the plugin itself (a command that fails, a guide
 
 1. **Start.** `scan`, then ask in ONE message only what it could not find, each with its proposal; `init --lang .. --family ..`; fill `forge/style.json`. [start.md](references/start.md)
 2. **Plan.** Everything that will be made goes into `forge/plan.json`, with one sample of each kind. [plan.md](references/plan.md)
-3. **Who paints, which bones.** `painters`, `painter WAY`, `bone-ways`. ChatGPT or Gemini in the user's browser only after showing them `browser --ask`. [painters.md](references/painters.md), [bones.md](references/bones.md)
+3. **Who paints, which bones.** `painters`, `painter WAY`, `bone-ways`. ChatGPT or Gemini in the user's browser only after showing them `browser --ask`. [painters.md](references/painters.md), [painters-browser.md](references/painters-browser.md), [bones.md](references/bones.md)
 4. **One sheet of each kind**, measured and looked at by you. [sheets.md](references/sheets.md)
 5. **Page 1, the general idea**: `$F show idea --open`, run in the background; it ends when they answer. One yes covers the whole list. [pages.md](references/pages.md)
 6. **One or two pieces finished for real**, the cheapest that prove the most: clay, real bones, three or four movements still in clay, and then the paint.
@@ -90,7 +90,7 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 
 - **Say it before launching it**: `$F cost` gives pieces, pictures and batches. What a service charges for them is not known from here, and you say so.
 - **Nothing that costs money or credits** without a yes to that amount. Free ways first.
-- **Helper agents** only if the user asked for that scale or said yes to it on page 1 (`rules.helpers` in the style: how many at once). Each gets `$F brief ID STEP` and nothing else. With 0 you work alone.
+- **Helper agents** only if the user asked for that scale or said yes to it on page 1 (`rules.helpers` in the style: how many at once). Each gets `$F brief ID STEP` and nothing else. Several on one computer: `OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2` before each command, or numpy takes every core for each of them and all wait. With 0 you work alone.
 - **The dear model decides, a cheaper one makes.** You keep the style, the sheets, the first piece of each kind, every verdict and the talk with the user. A step whose sheet is approved and whose way is clear
   goes to the plugin's agent `maker`, which runs on Sonnet; lists, conversions and films of what is finished, to Haiku. What it brings is looked at by you, beside the sheet, before it counts.
   Refused twice for the same fault: make that step yourself, and write into `forge/memory.md` what the brief had not said. Two ways of one thing: two makers from the same model, and one film against the other.
@@ -107,7 +107,7 @@ read them first: `$F memory person keeper`. The user may edit the file by hand.
 | A list of what is missing, a whole game | [plan.md](references/plan.md) | inventory, order, clips per thing |
 | A character, an NPC, clothes, a cape, a bag | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | turnaround, faces, pieces, clay, bones, clips, hair, paint |
 | "The chin is wrong", any correction | [review.md](references/review.md) | before, only that, after |
-| Somebody in anime, cel shading, outlines | [cel.md](references/cel.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | sheets, `example person ID`, its numbers changed by the sheets, `build ID`, clips |
+| Somebody in anime, cel shading, outlines | [cel.md](references/cel.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) | sheets, `example person ID`, `read ID`, its numbers changed by the sheets, `build ID`, clips |
 | A 2D or 2.5D game: sprites, backgrounds, parallax, pixel art | [flat2d.md](references/flat2d.md) | accepted picture, sheets, model in grey moving, `sprites`, `draw` (drawn styles), `layers` |
 | A monster, a boss | the same + [creatures.md](references/creatures.md) | creature sheet, clay, bones, attacks that warn, paint |
 | A weapon, an item | [sheets.md](references/sheets.md), [dense.md](references/dense.md), [modelling.md](references/modelling.md), [animation.md](references/animation.md) (hands) | object sheet, model, hold, draw and put away |

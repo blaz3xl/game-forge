@@ -171,6 +171,7 @@ class Forge:
         row = self.row(i); lack = [s for s in sheets_for(row) if not any((self.at / 'things' / i / 'sheets' / f'{s}{x}').exists() for x in ('.png', '.jpg', '.webp')) and self.last_steps().get((i, s), {}).get('verdict') != 'skip'] if row and row['kind'] in ('person', 'creature') else []
         first = f'its other pictures come first, painted from the accepted one: {", ".join(lack)} (forge.py orders {i}, or paint; what this one does not need is left out). Then ' if lack else ''
         if what == 'sheets': return 'model', f'{i}: {first}build it in grey, moving, and show it: forge.py show clay {i}'
+        if what == 'clay' and self.style.get('family') in ('cel', 'toon', 'lowpoly'): return 'paint', f'{i}: give it its flat colours and its line, in build.py, one tone for each piece; no relief, and a painter only for marks and patterns. Then show it: forge.py show done {i} (the yes was to the grey, not to the colours)'
         if what == 'clay': return 'paint', f'{i}: give it its colour and show it: forge.py show done {i} (the yes was to the grey, not to the paint)'
         latest = {x['thing']: x for x in shows}; left = next((t['id'] for t in self.plan['things'] if (latest.get(t['id'], {}).get('show'), latest.get(t['id'], {}).get('verdict')) != ('done', 'yes')), None)
         if left in latest: return self._one_thing([latest[left]])

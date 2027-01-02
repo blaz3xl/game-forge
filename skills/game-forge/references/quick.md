@@ -33,7 +33,7 @@ With code, in named parts, straight from those pictures. What moves is made **ro
 | The painter paints on the model | only eyes, marks of the face, patterns and emblems | face, eyes, hair, marks, patterns; cloth and leather full of detail |
 | Never | pores, grain, photographs of skin, baked relief | hollows with an edge (they are read as drawn lines); skin greyed or darkened afterwards to match the sheet; hair nearly black |
 
-**An anime person: copy one that works**, `$F example person ID`, and change its numbers by your sheets: [cel.md](cel.md).
+**An anime person: copy one that works**, `$F example person ID`, and change its numbers by your sheets (`$F read ID` takes them off): [cel.md](cel.md). After the yes to the grey nobody paints over it: its flat tones and its line are numbers of the same file.
 
 **One look at the end of the clay**: `$F beside ID FILE.glb` puts it under each of its sheets, in the same views and attitudes. Mend what is worst, and on.
 
