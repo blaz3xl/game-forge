@@ -145,10 +145,12 @@ def order(kind, style, thing, learned='', end=True):
     fill.setdefault('count', len(thing.get('faces' if kind == 'faces' else 'pieces', [])) or 3)
     if thing.get('height'): fill['scale'] = fill['scale'] or f"Its real height is {thing['height']} m" + (f" (a person of this game is {style['person']} m)." if style.get('person') else '.')
     if thing.get('left_right'): fill['asym'] = 'It is NOT symmetrical: ' + thing['left_right'] + '. Keep each thing on its own side in every view.'
-    if thing.get('today') and not how.get('source'): fill['brief'] = fill.get('brief', '') + '. The attached image is this same one as the game shows it TODAY: keep who it is - face, hair, colours, clothes, what it carries, its proportions - and draw it anew, better, in the style below; its crude shapes are not to be copied'
+    keep = 'what it is - its parts, how many they are and where each stands, its colours, its proportions - without any person who is in the picture' if kind in ('place', 'kit', 'object', 'hud') else 'who it is - face, hair, colours, clothes, what it carries, its proportions -'
+    if thing.get('today') and not how.get('source'): fill['brief'] = fill.get('brief', '').rstrip('. ') + f'. The attached image is this same one as the game shows it TODAY: keep {keep} and draw it anew, better, in the style below; its crude shapes are not to be copied'
     missing = [k for k in re.findall(r'{(\w+)}', how['text']) if k not in fill]
     if missing: raise SystemExit(f"the file of {thing.get('name', 'this thing')} lacks: " + ', '.join(sorted(set(missing))))
-    text = how['text'].format(**fill)
+    told = re.sub(r'\b([Aa]) {genre}', r'\1n {genre}', how['text']) if fill['genre'][:1].lower() in tuple('aeio') else how['text']
+    text = re.sub(r'(?<!\.)\.\.(?!\.)', '.', told.format(**fill))
     if how.get('plain', True): text += '\n\nOn ' + GROUND.format(ground='pure black' if how.get('black') else style.get('ground', 'light grey (#c8c8c8)')) + '.'
     if learned: text += '\n\n' + learned
     if how is OVER: return text + ('\n\n' + END if end else '')
@@ -255,17 +257,35 @@ def figures(path, least=.12, want=None):
     for a, b in joined:
         rows = [y for y in range(h) if any(full[x, y] for x in range(a, b, 3))]
         if rows and (rows[-1] - rows[0]) > h * least: out.append((a, rows[0], b, rows[-1] + 1))
+    while want and 1 < want and len(out) == want - 1:                                       # two views that share some columns (a tail of a scarf, a hand): cut where there is least of them
+        a, t, b, u = wide = max(out, key=lambda o: o[2] - o[0]); mid = range(a + (b - a) * 3 // 10, a + (b - a) * 7 // 10); x = min(mid, key=lambda x: fill[x])
+        if fill[x] > .35 * max(fill[a:b]): break
+        out[out.index(wide):out.index(wide) + 1] = [(a, t, x, u), (x, t, b, u)]
     return out, ground, im
+
+
+def in_rows(path, boxes):
+    """The same figures when a sheet has them in several rows: each column cut where nothing is drawn from side to side."""
+    im = Image.open(path).convert('RGB'); m, _ = mask(im); out = []
+    for a, t, b, u in boxes:
+        col = m.crop((a, t, b, u)).resize((1, u - t), Image.BOX).getdata(); start = None
+        for y, n in enumerate([*col, 0]):
+            if n > 0 and start is None: start = y
+            elif n == 0 and start is not None:
+                if y - start > im.height * .12: out.append((a, t + start, b, t + y))
+                start = None
+    return out
 
 
 def measure(path, want=None):
     """What a sheet must have before anybody models from it. Returns lines and whether it passes."""
-    boxes, ground, im = figures(path)
+    boxes, ground, im = figures(path, want=want)
+    cells = in_rows(path, boxes) if want and len(boxes) < want else []; rows = len(cells) == want and bool(want); boxes = cells if rows else boxes
     lines, fine = [f'{Path(path).name}: {im.width} x {im.height}, {len(boxes)} figures, ground #' + ''.join(f'{c:02x}' for c in ground)], True
     if want and len(boxes) != want:
         fine = False; lines.append(f'  LOOK {want} figures were asked for: they touch each other, or one is missing')
     tall = [b[3] - b[1] for b in boxes]
-    if len(tall) > 1:
+    if len(tall) > 1 and not rows:                                                           # in rows they are attitudes and hands: each has a height of its own
         off = (max(tall) - min(tall)) / max(tall); ok = off < .035; fine &= ok
         lines.append(f'  {"ok  " if ok else "LOOK"} heights {tall} (differ by {off:.1%}): ' + ('same scale' if ok else 'scale each view by its own height when copying measures, or paint it again'))
     px = im.load()

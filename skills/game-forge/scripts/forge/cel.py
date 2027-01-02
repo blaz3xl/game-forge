@@ -279,6 +279,8 @@ def _read(a, top, chin, mid, skin):
         many = np.bincount(y); rows = np.flatnonzero(many > .15 * many.max()); near = (y >= rows[0]) & (y <= rows[-1]); y, x = y[near], np.abs(x[near] - mid); lo, hi = np.percentile(x, (1, 99)); low, high = np.percentile(y, (99, 1))
         out.update(wide=(hi - lo) / H, tall=(low - high) / H, apart=(hi + lo) / 2 / H, high=(chin - (low + high) / 2) / H)
     under = out.get('high', .36) - out.get('tall', .18) / 2; A, B = row(under * .74), row(under * .30); half = int(.125 * H); dark = lum[A:B, mid - half:mid + half] < own * .72; ys, xs = np.nonzero(dark)
+    if len(ys) > 5:                                                                                 # the nose may be in there too: the mouth is the widest of what is drawn
+        rows = np.unique(ys); groups = np.split(rows, np.flatnonzero(np.diff(rows) > .02 * H) + 1); best = max(groups, key=lambda g: np.ptp(xs[(ys >= g[0]) & (ys <= g[-1])])); own_ = (ys >= best[0]) & (ys <= best[-1]); ys, xs = ys[own_], xs[own_]
     if len(ys) > 5: out.update(mouth=(np.percentile(xs, 99) - np.percentile(xs, 1)) / H, mouth_at=(chin - A - np.percentile(ys, 3)) / H)
     for name, k in (('cheek', under * .62), ('jaw', under * .25)):
         side = []; line = lum[max(0, row(k) - 1):row(k) + 2].mean(0); start = int(out.get('mouth', .1) * H / 2 + .02 * H)
@@ -302,7 +304,7 @@ def against(parts, sheet, top, chin, mid, skin='#f0c3a2', out=None):
     say = (('wide', 'width of the eye', 'eyes(wide=)', 1), ('tall', 'height of the eye', 'eyes(tall=)', 1), ('apart', 'from the nose to the eye', 'eyes(at=(THIS, ))', 1), ('high', 'from the chin to the eye', 'eyes(at=( , THIS))', 1), ('mouth', 'width of the mouth', 'mouth(wide=)', 1), ('mouth_at', 'from the chin to the mouth', 'mouth(at=)', 1), ('cheek', 'width of the face at the mouth', "face({'jaw corner': (THIS, 0, 0)})", .5), ('jaw', 'width of the chin', "face({'jaw': (THIS, 0, 0)}), or chin=", .5)); told = []
     for key, name, knob, share in say:
         if key not in a or key not in b: told.append(f'  {name}: not read, look at it'); continue
-        d = (a[key] - b[key]) * m * share; told.append(f"  {name}: sheet {a[key]:.2f}, yours {b[key]:.2f}" + (f'   {knob} {d:+.4f}' if abs(a[key] - b[key]) > .012 else '   good'))
+        d = (a[key] - b[key]) * m * share; told.append(f"  {name}: sheet {a[key]:.2f}, yours {b[key]:.2f}" + (f'   {knob} {d:+.4f}, or {(a[key] - b[key]) * (chin - top) * share:+.0f} dots of this sheet' if abs(a[key] - b[key]) > .012 else '   good'))
     return told
 
 

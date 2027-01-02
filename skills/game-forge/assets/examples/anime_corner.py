@@ -21,6 +21,7 @@ TILE, TILE_DARK = '#e0604a', '#b8432f'                           # the tiles, an
 LEAF, LEAF_DARK, BARK, STONE = '#93d455', '#3f9b52', '#8a5a3b', '#b9afb0'      # two greens, far enough apart to be read from afar
 BOX, PETALS, EYE, DARK = '#e23c46', ('#ffffff', '#ffe25a'), '#ffb52e', '#2b3a67'
 WIDE, DEEP, HIGH, ROOF, EAVES = 4.0, 3.4, 2.6, 2.0, .62          # the house: THE SAME footprint and door as the one it replaces; height of the roof, how far it stands out
+GABLE = False                                                    # False: four slopes that meet in a point; True: two, the ridge along the front, and a wall at each end
 ROWS, TILE_WIDE = 5, .46                                         # rows of tiles on each side, and how wide one is: large ones read better from afar
 DOOR_WIDE, DOOR_HIGH, WINDOWS = 1.0, 1.88, (-1.28, 1.28)         # the door in the middle; where the windows are, from it
 CROWN = [(0, 3.05, 0, .92, 1), (-.85, 2.55, .1, .68, 0), (.86, 2.62, -.1, .70, 0), (-.45, 3.25, .35, .62, 1), (.52, 3.28, .25, .64, 1), (.05, 2.55, .55, .66, 0), (.1, 2.6, -.6, .68, 0), (.05, 3.7, -.05, .55, 1)]      # the crown of the tree: (x, y, z, radius, 1 the light green, 0 the dark one): light above, dark below
@@ -57,21 +58,26 @@ for i, x in enumerate(WINDOWS):
     house += [box(f'window{i}', .72, .82, .08, (x, 1.48, d + .02), .01, WOOD), box(f'glass{i}', .56, .66, .06, (x, 1.48, d + .05), 0, GLASS), box(f'bar_v{i}', .05, .68, .04, (x, 1.48, d + .09), 0, WOOD), box(f'bar_h{i}', .58, .05, .04, (x, 1.48, d + .09), 0, WOOD), box(f'pot{i}', .86, .18, .24, (x, .94, d + .12), .03, POT)]
     house += [box(f'shutter{i}{s}', .27, .82, .07, (x + s * .50, 1.48, d + .04), .015, DOOR) for s in (-1, 1)]
     house += [ball(f'bloom{i}{j}', (x - .32 + j * .16, 1.10 + .02 * (j % 2), d + .15), .085, (BOX, PETALS[1])[j % 2], .9, 6, 4) for j in range(5)] + [ball(f'green{i}{j}', (x - .24 + j * .16, 1.04, d + .15), .09, LEAF_DARK, .7, 6, 3) for j in range(4)]
-# --- its roof: four slopes, and on them rows of round tiles, each row over the one below
-ew, ed, low, top = w + EAVES, d + EAVES, HIGH - .08, (0, HIGH - .08 + ROOF, 0)
-corner = [(ew, low, ed), (-ew, low, ed), (-ew, low, -ed), (ew, low, -ed)]
-house.append(Part('roof', corner + [top], [(0, 4, 1), (1, 4, 2), (2, 4, 3), (3, 4, 0), (0, 1, 2), (0, 2, 3)], TILE_DARK).set(crease=20))
-for k in range(4):
-    a, b = corner[k], corner[(k + 1) % 4]
-    u, v = [tuple(p - o for p, o in zip(c, a)) for c in (b, top)]
+# --- its roof: four slopes, or two with a wall at each end (GABLE); on them rows of round tiles, each row over the one below
+ew, ed, low, high = w + EAVES, d + EAVES, HIGH - .08, HIGH - .08 + ROOF
+corner = [(ew, low, ed), (-ew, low, ed), (-ew, low, -ed), (ew, low, -ed)]; top = lambda c: (c[0] if GABLE else 0, high, 0)
+for k in (0, 2) if GABLE else range(4):
+    a, b = corner[k], corner[(k + 1) % 4]; ta, tb = top(a), top(b)
+    u, v = [tuple(p - o for p, o in zip(c, a)) for c in (b, ta)]
     n = (v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]); m = math.copysign(math.hypot(*n), n[1]); n = tuple(c / m for c in n)
     lift = lambda p, h: tuple(c + e * h for c, e in zip(p, n))
+    under, f = ([a, b, tb, ta], [(0, 1, 2), (0, 2, 3)]) if GABLE else ([a, b, ta], [(0, 1, 2)])
+    house.append(Part(f'roof{k}', under, f + [t[::-1] for t in f], TILE_DARK).set(crease=20))            # seen from both sides: with one alone the sun comes through and draws stripes on the wall
     for j in range(ROWS):
-        here, next_ = [(lerp(a, top, t), lerp(b, top, t)) for t in (j / ROWS, min(.99, (j + 1.18) / ROWS))]
+        here, next_ = [(lerp(a, ta, t), lerp(b, tb, t)) for t in (j / ROWS, min(.99, (j + 1.18) / ROWS))]
         long = math.dist(*here); many = max(1, round(long / TILE_WIDE))
         for i in range(many): house.append(tube(f'tile{k}_{j}_{i}', [lift(lerp(*next_, (i + .5) / many), .02), lift(lerp(*here, (i + .5) / many), .09)], long / many / 2 * .88, sides=6, steps=1, flat=.42, out=n, tone=TILE))
-    house.append(tube(f'ridge{k}', [(a[0], a[1] + .08, a[2]), (0, top[1] + .06, 0)], .11, sides=6, steps=1, tone=TILE))
-house.append(ball('finial', (0, top[1] + .17, 0), .17, TILE_DARK, 1.1, 8))
+    if not GABLE: house.append(tube(f'ridge{k}', [(a[0], a[1] + .08, a[2]), (0, high + .06, 0)], .11, sides=6, steps=1, tone=TILE))
+if GABLE:
+    house.append(tube('ridge', [(-ew - .05, high + .05, 0), (ew + .05, high + .05, 0)], .13, sides=8, steps=1, tone=TILE))
+    at = low + ROOF * (1 - d / ed) - .03; five = [(low, d), (at, d), (high - .04, 0), (at, -d), (low, -d)]            # the wall goes up to the tiles on all four sides
+    house.append(Part('gable', [(x, y, z) for x in (w, -w) for y, z in five], [(0, 2, 1), (0, 3, 2), (0, 4, 3), (5, 6, 7), (5, 7, 8), (5, 8, 9), (0, 1, 6), (0, 6, 5), (4, 8, 3), (4, 9, 8)], WALL).set(crease=20))
+else: house.append(ball('finial', (0, high + .17, 0), .17, TILE_DARK, 1.1, 8))
 save('house', house, LINE * .9, bare=('green', 'bloom', 'plank', 'bar_'))
 
 # --- what grows: round heaps of two tones, light above and dark below

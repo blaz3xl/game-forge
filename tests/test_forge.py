@@ -1241,4 +1241,51 @@ class Seen(unittest.TestCase):
             self.assertGreater(red[:, 46:50].max(), .1); self.assertLess(abs(red[:, :40]).max(), .01); self.assertLess((f.colour[:, 46:50, 0].max(1) > .55).mean(), .95)
 
 
+class ThirdStranger(Folder):
+    """What stopped or misled the third person who tried it knowing nothing."""
+    HERO = {'id': 'mia', 'kind': 'person', 'level': 'hero', 'sample': True}
+
+    def mia(self, things=None, **more):
+        f = self.forge(things or [self.HERO], {'genre': 'adventure', 'look': 'flat'}).at; d = f / 'things' / 'mia'; d.mkdir(parents=True, exist_ok=True)
+        (d / 'thing.json').write_text(json.dumps({'name': 'Mia', 'brief': 'a courier.', **more}), 'utf-8'); return f, d
+
+    def test_a_hero_without_expressions_is_ordered(self):
+        self.mia(); told = run('orders', 'mia', cwd=self.at).stdout; self.assertIn('5 orders', told)
+
+    def test_the_sheets_of_its_own_file_count(self):
+        f, _ = self.mia(sheets=['turnaround', 'head']); self.assertEqual(plan.cost(plan.Forge(f))['todo'], [('mia', 'turnaround'), ('mia', 'head')])
+        f, _ = self.mia(faces=['glad', 'hurt']); self.assertIn(('mia', 'faces'), plan.cost(plan.Forge(f))['todo'])
+
+    def test_the_other_sheets_come_before_the_model(self):
+        f, d = self.mia(sheets=['turnaround', 'head']); (d / 'sheets').mkdir(); (d / 'sheets' / 'turnaround.png').write_bytes(b'x')
+        run('answer', 'sheets', 'mia', 'yes', cwd=self.at); what, words = plan.Forge(f).next(); self.assertEqual(what, 'model'); self.assertIn('accepted one: head', words)
+        (d / 'sheets' / 'head.png').write_bytes(b'x'); self.assertNotIn('pictures', plan.Forge(f).next()[1])
+
+    def test_the_words_of_an_order(self):
+        from forge import sheet
+        style = {'look': 'flat', 'genre': 'adventure'}; town = sheet.order('place', style, {'name': 'Town', 'brief': 'a square.', 'today': 'x.png'}); self.assertNotIn('face, hair', town); self.assertIn('without any person', town)
+        for text in (town, sheet.order('turnaround', style, {'name': 'Mia', 'brief': 'a courier.', 'today': 'x.png'})): self.assertNotRegex(text, r'[^.]\.\.[^.]'); self.assertNotIn('a adventure', text); self.assertIn('an adventure', text)
+
+    def test_only_codex_is_told_how_to_use_its_tool(self):
+        f, _ = self.mia(); self.assertIn('image tool', run('order', 'mia', 'turnaround', cwd=self.at).stdout); (f / 'painter.json').write_text(json.dumps({'way': 'hand'}), 'utf-8')
+        self.assertNotIn('image tool', run('order', 'mia', 'turnaround', cwd=self.at).stdout)
+
+    @PILLOW
+    def test_figures_in_two_rows_and_two_that_touch(self):
+        from PIL import Image, ImageDraw
+        from forge import sheet
+        im = Image.new('RGB', (900, 600), (200, 200, 200)); d = ImageDraw.Draw(im)
+        for i in range(6): x, y = 60 + i % 3 * 300, 30 + i // 3 * 300; d.rectangle((x, y, x + 120, y + 220 - 30 * (i % 2)), fill=(40, 40, 90))
+        im.save(self.at / 'six.png'); lines, fine, boxes = sheet.measure(self.at / 'six.png', 6); self.assertEqual(len(boxes), 6); self.assertTrue(fine, lines)
+        im = Image.new('RGB', (900, 600), (200, 200, 200)); d = ImageDraw.Draw(im)
+        for x in (60, 360, 660): d.rectangle((x, 40, x + 120, 560), fill=(40, 40, 90))
+        d.rectangle((180, 200, 380, 215), fill=(220, 190, 40)); im.save(self.at / 'three.png'); self.assertEqual(len(sheet.measure(self.at / 'three.png', 3)[2]), 3)
+
+    def test_the_house_has_two_roofs(self):
+        code = (SKILL / 'assets' / 'examples' / 'anime_corner.py').read_text('utf-8'); self.assertEqual(code.count('GABLE = False'), 1)
+        for g in ('False', 'True'):
+            (self.at / f'{g}.py').write_text(code.replace('GABLE = False', f'GABLE = {g}'), 'utf-8'); r = subprocess.run([sys.executable, f'{g}.py', f'out{g}'], cwd=self.at, capture_output=True, text=True, env={**os.environ, 'PYTHONPATH': str(SKILL / 'scripts')}); self.assertEqual(r.returncode, 0, r.stderr[-300:])
+            self.assertTrue((self.at / f'out{g}' / 'house.glb').stat().st_size > 50000)
+
+
 if __name__ == '__main__': unittest.main()

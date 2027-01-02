@@ -38,6 +38,10 @@ class Forge:
         if not (self.at / 'style.json').exists(): raise SystemExit(f'{self.at}/style.json is not there: begin with "forge.py scan", then "forge.py init"')
         self.style = _json(self.at / 'style.json')
         self.plan = {'bank': {}, 'things': [], 'clips': {}, 'skills': [], **(_json(self.at / 'plan.json') if (self.at / 'plan.json').exists() else {})}
+        for t in self.plan['things']:                                                               # which sheets it needs may also be written in its own file, beside what it is
+            own = self.at / 'things' / str(t.get('id')) / 'thing.json'; own = _json(own) if own.exists() else {}
+            for k in ('sheets', 'faces'):
+                if own.get(k): t.setdefault(k, own[k])
         self.memory = Memory(self.at)
 
     @property
@@ -135,7 +139,9 @@ class Forge:
         """What comes next by the quick way: it goes by what was shown, not by the two pages of a whole game."""
         e = shows[-1]; i, what = e['thing'], e['show']
         if e['verdict'] == 'again': return 'remake', f'{i}: make its {what} again with the rule, and show it: forge.py show {what} {i}'
-        if what == 'sheets': return 'model', f'{i}: build it in grey, moving, and show it: forge.py show clay {i}'
+        row = self.row(i); lack = [s for s in sheets_for(row) if not any((self.at / 'things' / i / 'sheets' / f'{s}{x}').exists() for x in ('.png', '.jpg', '.webp')) and self.last_steps().get((i, s), {}).get('verdict') != 'skip'] if row and row['kind'] in ('person', 'creature') else []
+        first = f'its other pictures come first, painted from the accepted one: {", ".join(lack)} (forge.py orders {i}, or paint; what this one does not need is left out). Then ' if lack else ''
+        if what == 'sheets': return 'model', f'{i}: {first}build it in grey, moving, and show it: forge.py show clay {i}'
         if what == 'clay': return 'paint', f'{i}: give it its colour and show it: forge.py show done {i} (the yes was to the grey, not to the paint)'
         latest = {x['thing']: x for x in shows}; left = next((t['id'] for t in self.plan['things'] if (latest.get(t['id'], {}).get('show'), latest.get(t['id'], {}).get('verdict')) != ('done', 'yes')), None)
         if left in latest: return self._one_thing([latest[left]])
@@ -288,7 +294,7 @@ def sheets_for(t):
     if 'sheets' in t: return list(t['sheets'])
     level = t.get('level', 'cast')
     return {
-        'person': {'hero': ['turnaround', 'head', 'attitudes', 'legs', 'hands', 'faces'], 'cast': ['turnaround', 'head', 'attitudes', 'legs', 'hands'], 'crowd': ['crowd']},
+        'person': {'hero': ['turnaround', 'head', 'attitudes', 'legs', 'hands'] + (['faces'] if t.get('faces') else []), 'cast': ['turnaround', 'head', 'attitudes', 'legs', 'hands'], 'crowd': ['crowd']},
         'outfit': {'hero': ['turnaround', 'pieces'], 'cast': ['turnaround', 'pieces'], 'crowd': ['pieces']},
         'creature': {'hero': ['creature', 'attitudes', 'head', 'pieces'], 'cast': ['creature', 'attitudes'], 'crowd': ['creature']},
         'object': {'hero': ['object', 'pieces'], 'cast': ['object'], 'crowd': ['object']},

@@ -42,6 +42,10 @@ New:
 
 Mended:
 - `instead OLD NEW --game .` stopped with an error.
+- `orders` stopped when a hero had no list of expressions, and the `"sheets"` written in `thing.json` were not read. After the first sheet was accepted, `status` skipped the others that a body needs.
+- The order of a place asked to keep somebody's face and hair; that of one sheet told a painter by hand how to use Codex.
+- Sheets with two rows of figures, or with two that touch, were counted wrong. `cel.against` took the nose for the mouth; it also tells its answer in dots of the sheet.
+- The example house has its roof with two slopes too (`GABLE`), and the sun no longer comes through its tiles.
 - After a thing was finished, `status` asked again for sheets that were accepted already.
 - `calm` left the hands inside a wide skirt or a bag: it looks at what is worn.
 - A skirt opened like an umbrella when somebody landed from a jump, and a belt sank into the cloth of a runner (`garb` `tied`).
