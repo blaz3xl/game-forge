@@ -55,10 +55,11 @@ Photograph it in the place of the old one, **beside it, from the same spot**, at
 
 1. **At noon it looks like its painted picture.** Darker or greyer? Find the cause before lightening anything: the picture read in the wrong colour space, the shade of the relief laid on a colour that has it already, or the game's own shade in the corners on top of both.
 2. **The fire warms it as it warms its neighbours**, and does not burn it: skin beside a flame is still skin, a wall is still a wall, the frame of a lamp is read against its own light.
-3. **From afar nobody looks undressed**: plain linen needs another tone than the skin, by day and by the fire.
-4. **Age is uneven**: moss, rust, damp and dust in patches, where the water runs and the sun does not reach. The same everywhere is a stain.
-5. Small things (candles, barrels, stones) in uneven groups, where somebody would have left them; never in a row.
-6. **Has the old one still more character?** Say what gives it (a dormer, moss, a crooked ridge) and go round once more before anybody sees it.
+3. **Hands are judged on the hafts of the game**, not on a thin trial stick: one closing of the fingers for the thickness most of them have, both hands for what takes two, a fist behind a shield, loose when empty.
+4. **From afar nobody looks undressed**: plain linen needs another tone than the skin, by day and by the fire.
+5. **Age is uneven**: moss, rust, damp and dust in patches, where the water runs and the sun does not reach. The same everywhere is a stain.
+6. Small things (candles, barrels, stones) in uneven groups, where somebody would have left them; never in a row.
+7. **Has the old one still more character?** Say what gives it (a dormer, moss, a crooked ridge) and go round once more before anybody sees it.
 
 ## How a correction is written
 
