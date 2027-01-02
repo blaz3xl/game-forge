@@ -59,6 +59,8 @@ dense.swaps(few, [bag, flap])                                                  #
 3. `unseen=True` takes away what nobody can see from anywhere. Only for what always lies as it lies now: a scarf, a coat or a sleeve moves and shows its inner side.
 4. How many faces: by the picture. **The near level by the closest picture in which it is seen alone** (`$F facets near.glb --px N`), **the second by a whole person** (`$F facets far.glb --px 900 --tall 1.78`). Each keeps every outline under a tenth of straight pieces.
 5. `swaps` says `LOOK ... in lumps`: a fault to mend. Hundredths of a percent in no lump are only edges.
+6. **Triangles go where the eye goes**: face, hands, hooves, what breaks the outline. Rings that close on a rump, a skull or a sole get fewer points ring by ring, or hundreds end in a place that nobody looks at. Count them by part before it is called finished.
+7. **A dense model that the user brings** comes through the same `light`. Where its trunk and limbs have to bend cleanly in squares, there are free programs for that alone, such as openclare (GPL-3.0, its engine runs by itself from the command line): named to the user, downloaded only with their yes, never packed with their game. Tried on a boar: back and legs beautiful, also running; snout, open mouth and ears destroyed, with more triangles than ours had. So never for a head that opens its mouth, and its net is laid beside the one you have before it is taken.
 
 ## 5. The relief
 
