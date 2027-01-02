@@ -20,6 +20,8 @@ Built in the engine's own interface (HTML/CSS, Canvas, UI Toolkit, Control nodes
 
 `icons` sheet in a grid: one thing per icon, told by its outline at 40 pixels. All the skills of a family share the ground and light; the outline is what changes. Try them in grey and at their real size before accepting them.
 
+One icon more for a game that has them already: say what it is and what it is for, at how many dots it will be seen, what it must NOT be taken for, a flat ground of a colour the thing has not, and attach three icons of the same game "for the finish only, never the objects". Cut out the ground inside the holes too (under a handle).
+
 ## 5. The wait before the game
 
 A loading screen is the first picture of the game, and the one seen on the worst line.
