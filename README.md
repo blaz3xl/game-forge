@@ -49,9 +49,9 @@ Each of the three comes in one window with three buttons: **Accept**, **Again** 
 | Write | What it does |
 |---|---|
 | `/game-forge:auto` | **Automatic on.** Nothing is asked at each step. Everything is made without stopping and shown to you once, at the end, in one window. |
-| `/game-forge:auto off` | **Automatic off.** Each thing is shown to you again: sheets, grey and finished. This is how it comes. |
+| `/game-forge:steps` | **Each step.** Each thing is shown to you: sheets, grey and finished, and you say yes or no. This is how it comes. |
 
-It is the same as ticking or clearing the box **Automatic** in any of its windows, and it is remembered another day. Even in automatic it stops if something costs money, has to be downloaded or needs you to sign in. A whole game from nothing also shows you its general idea once, at the beginning.
+Every window has the same two at the bottom, **Show me each step** and **Automatic**: press one and it is kept at once, and remembered another day. Even in automatic it stops if something costs money, has to be downloaded or needs you to sign in. A whole game from nothing also shows you its general idea once, at the beginning.
 
 **A whole game from nothing** begins with two pages more: the general idea (palette, one sheet of each kind, the list of everything that will be made, the bones, the weight and the work) and a trial with one or two pieces finished for real. With your yes to both it goes on alone, in batches, criticising its own work. It stops only if something would cost money or a piece does not reach its sheet.
 

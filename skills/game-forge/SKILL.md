@@ -44,7 +44,7 @@ Look at it, and SEE it → tell in one message what stays, and what spoils the w
 
 **Everything that is shown goes in one window**: `$F show sheets|clay|done ID`. Three answers: Accept, Again (with what to change), Talk in the chat. [quick.md](references/quick.md#5-show-it-one-window-each-time)
 
-**Automatic**: "don't ask me each time", "do it all by yourself", `/game-forge:auto`, or the box in any window → `$F auto on`; "ask me again" → `$F auto off`. The commands are the same, but no window opens until everything is made, and then ONE has it all (`$F show all`, which comes by itself with the last `show done`). You are the only one who looks meanwhile: lay each step beside its sheet and mend the worst before going on. Never say that they accepted it. Money, downloads, signing in and the general idea of a whole game are asked all the same. Tell them once that it exists, when you show them the first window.
+**Automatic**: "don't ask me each time", "do it all by yourself", `/game-forge:auto`, or **Automatic** in any window → `$F auto on`; "ask me again", "show me each step", `/game-forge:steps`, or **Show me each step** in a window → `$F auto off`. A window keeps it at once, and says so in what it prints. The commands are the same, but no window opens until everything is made, and then ONE has it all (`$F show all`, which comes by itself with the last `show done`). You are the only one who looks meanwhile: lay each step beside its sheet and mend the worst before going on. Never say that they accepted it. Money, downloads, signing in and the general idea of a whole game are asked all the same. Tell them once that it exists, when you show them the first window.
 
 ## When they correct the plugin
 

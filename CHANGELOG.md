@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 - 2027-01-02
+
+**Automatic or each step, said plainly in every window.** Where there was one box to tick there are now two choices side by side, **Show me each step** and **Automatic**, each with what it does and with what you would write in the chat for the same: `/game-forge:steps` and `/game-forge:auto`. What you press is kept at once, also if you close the window without an answer; and closing it after choosing Automatic means: go on alone. `/game-forge:auto off` still works.
+
 ## 1.4.0 - 2027-01-02
 
 **What went wrong while a whole game was made with it**, mended in the code, so that nobody has to know of it:

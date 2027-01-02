@@ -20,6 +20,7 @@ from urllib.parse import quote, unquote, urlsplit
 from .painters import agreed
 from .plan import FIRST_SHEET, PAGES, cost, set_auto
 from .start import _glb
+from .window import how
 
 SKILL = Path(__file__).resolve().parents[2]
 LOOKS, VENDOR = SKILL / 'assets' / 'pages', SKILL / 'vendor'
@@ -198,7 +199,7 @@ def _page(forge, page, say, look, body, key, three=False):
     scripts = '<script type="importmap" nonce="{nonce}">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script><script type="module" src="look/trial.js"></script>' if three else ''
     title = forge.style['game'] if page == 'idea' else say['page_trial']
     return f'''<!doctype html><html lang="{esc(forge.language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{esc(forge.style["game"])}: {esc(say[f"page_{page}"])}</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="look/page.css"><link rel="stylesheet" href="look/colours.css"></head><body class="{page}">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="look/page.css"><link rel="stylesheet" href="look/how.css"><link rel="stylesheet" href="look/colours.css"></head><body class="{page}">
 <div class="top"><span><b>{esc(forge.style["game"])}</b></span><span>{esc(say["of"].format(n=PAGES.index(page) + 1))}, {esc(say["round"].format(n=forge.round(page)))}</span></div>
 <header><h1>{esc(title)}</h1><p class="look">{esc(look)}</p>{lead}</header>
 <main>{body}</main><div class="room"></div>
@@ -206,8 +207,8 @@ def _page(forge, page, say, look, body, key, three=False):
 <div class="row ask"><div><strong>{esc(say[f"ask_{page}"])}</strong><small>{esc(say["chat"])}</small></div><div class="set"><button type="button" data-say="again">{esc(say["again"])}</button><button type="button" class="main" data-say="yes">{esc(say["yes"])}</button></div></div>
 <form class="tell" hidden><label for="words"></label><textarea id="words" maxlength="4000"></textarea><p class="wrong" role="alert" hidden></p><div class="set"><button type="button" class="back">{esc(say["back"])}</button><button type="submit" class="main"></button></div></form>
 <strong class="done" role="status" tabindex="-1" hidden></strong>
-<label class="auto"><input type="checkbox" id="auto"{' checked' if forge.auto else ''}>{esc(say['win_auto'])}</label></aside>
-<script type="application/json" id="say">{_safe(said)}</script><script type="module" src="look/answer.js"></script>{scripts}</body></html>'''
+{how(say, forge.auto)}</aside>
+<script type="application/json" id="say">{_safe(said)}</script><script type="module" src="look/answer.js"></script><script type="module" src="look/how.js"></script>{scripts}</body></html>'''
 
 
 # --- the server ---------------------------------------------------------------------------------------------------------------------
@@ -277,8 +278,13 @@ class Handler(BaseHTTPRequestHandler):
         size, origin = self.headers.get('content-length', ''), self.headers.get('origin')
         if not size.isdigit() or int(size) > 20_000: self.close_connection = True; return self._give(413)
         raw = self.rfile.read(int(size))
-        if not self._home() or self._path() != 'answer' or origin and origin not in {f'http://{h}' for h in self.server.hosts}: return self._give(403)
+        if not self._home() or self._path() not in ('answer', 'how') or origin and origin not in {f'http://{h}' for h in self.server.hosts}: return self._give(403)
         if self.headers.get('content-type', '').split(';')[0] != 'application/json' or not hmac.compare_digest(self.headers.get('x-forge-key', '').encode(), self.server.second.encode()): return self._give(403)
+        if self._path() == 'how':                                                   # it holds from the moment it is pressed
+            try: on = json.loads(raw)['auto']
+            except (ValueError, KeyError, TypeError): return self._give(400)
+            if not isinstance(on, bool): return self._give(400)
+            set_auto(self.server.forge.at, on); return self._give(200, b'{"ok":true}', 'application/json')
         try: said = json.loads(raw); page, verdict, text = said['page'], said['verdict'], str(said.get('words', ''))[:4000]
         except (ValueError, KeyError, TypeError): return self._give(400)
         if page != self.server.page or verdict not in ('yes', 'again') or verdict == 'again' and not text.strip(): return self._give(400)

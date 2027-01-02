@@ -74,7 +74,7 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .piece img { width: 100%; height: auto; }
 
 /* the answer */
-.room { height: 190px; }
+.room { height: 270px; }
 .answer { position: fixed; z-index: 5; inset: auto 0 0 0; padding: 16px var(--side) calc(16px + env(safe-area-inset-bottom)); background: var(--ink); color: #f4f4f2; }
 .answer .row { display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; }
 .answer strong { display: block; font-size: 21px; font-weight: 700; font-stretch: 108%; line-height: 1.2; }
@@ -84,11 +84,9 @@ h3 { font-size: 20px; line-height: 1.25; font-weight: 700; }
 .answer .set button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .answer .set button.main:hover { filter: brightness(1.08); }
 .answer button:disabled { opacity: .55; cursor: default; }
-.answer label { display: block; font-size: 19px; font-weight: 650; }
+.answer .tell label { display: block; font-size: 19px; font-weight: 650; }
 .answer textarea { display: block; width: 100%; max-width: 62em; min-height: 104px; margin: 10px 0 12px; padding: 12px 14px; border: 0; background: #f4f4f2; color: #17181a; resize: vertical; }
 .answer :focus-visible { outline-color: #f4f4f2; }
-.answer .auto { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 44px; margin-top: 8px; font-size: 16px; font-weight: 500; cursor: pointer; }
-.answer .auto input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
 .answer .wrong { margin: 0 0 12px; font-weight: 600; }
 [hidden] { display: none !important; }
 

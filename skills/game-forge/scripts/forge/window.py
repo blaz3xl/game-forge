@@ -22,18 +22,19 @@ SKILL = Path(__file__).resolve().parents[2]
 LOOKS, VENDOR = SKILL / 'assets' / 'pages', SKILL / 'vendor'
 FILMS, MODELS = ('.mp4', '.webm'), ('.glb',)
 TYPES = {'.js': 'text/javascript', '.glb': 'model/gltf-binary'}
+AUTO, STEPS, AT = '/game-forge:auto', '/game-forge:steps', ' id="auto"'
 CSS = """
 *{box-sizing:border-box}html{color-scheme:dark}body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;background:#17181b;color:#ecebe7;font:16px/1.5 system-ui,"Segoe UI",sans-serif}
 header{padding:16px 24px 12px}h1{margin:0;font-size:21px;font-weight:650;text-wrap:balance}header p{margin:4px 0 0;color:#b9b8b2;max-width:80ch}
 main{overflow:auto;min-height:0;padding:0 24px 16px;display:grid;gap:16px;align-content:start;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
-figure{margin:0;background:#222327;border-radius:10px;overflow:hidden;border:2px solid transparent}figure.on{border-color:#e7c46a}figure img,figure video{display:block;width:100%;height:auto;max-height:calc(100dvh - 250px);object-fit:contain;background:#101114}figure img{cursor:zoom-in}
+figure{margin:0;background:#222327;border-radius:10px;overflow:hidden;border:2px solid transparent}figure.on{border-color:#e7c46a}figure img,figure video{display:block;width:100%;height:auto;max-height:calc(100dvh - 400px);object-fit:contain;background:#101114}figure img{cursor:zoom-in}
 figcaption{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;font-weight:600}
-.model{grid-column:1/-1;display:grid;gap:10px}.stage{position:relative;height:calc(100dvh - 330px);min-height:260px;border-radius:10px;overflow:hidden;background:#101114}.stage canvas{display:block;width:100%;height:100%}.stage .say{position:absolute;left:12px;bottom:6px;margin:0;font-size:13px;text-shadow:0 1px 2px #000}
+.model{grid-column:1/-1;display:grid;gap:10px}.stage{position:relative;height:calc(100dvh - 430px);min-height:260px;border-radius:10px;overflow:hidden;background:#101114}.stage canvas{display:block;width:100%;height:100%}.stage .say{position:absolute;left:12px;bottom:6px;margin:0;font-size:13px;text-shadow:0 1px 2px #000}
 .desk{display:flex;gap:16px;flex-wrap:wrap}fieldset{border:0;padding:0;margin:0}legend{font-size:13px;color:#b9b8b2;padding:0}.set{display:flex;gap:6px;flex-wrap:wrap}.desk button{min-height:36px;padding:0 12px;font-weight:500}.desk button[aria-pressed=true]{border-color:#e7c46a;color:#f2d27d}
 footer{padding:14px 24px 18px;border-top:1px solid #303137;background:#1c1d21}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 button{font:inherit;font-weight:600;min-height:44px;padding:0 20px;border-radius:8px;border:1px solid #4a4b52;background:#2a2b31;color:inherit;cursor:pointer}button:hover{background:#35363d}button:active{transform:translateY(1px)}button:focus-visible,textarea:focus-visible{outline:3px solid #8fb7ff;outline-offset:2px}
 .main{background:#e7c46a;border-color:#e7c46a;color:#1b1608}.main:hover{background:#f2d27d}button:disabled{opacity:.45;cursor:default}.end{margin-left:auto}
-textarea{width:100%;min-height:84px;margin:6px 0 10px;padding:10px 12px;border-radius:8px;border:1px solid #4a4b52;background:#121316;color:inherit;font:inherit;resize:vertical}label{font-weight:600}.auto{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:8px;font-weight:500;cursor:pointer;width:fit-content}.auto input{width:20px;height:20px;accent-color:#e7c46a;flex:none}[hidden]{display:none!important}
+textarea{width:100%;min-height:84px;margin:6px 0 10px;padding:10px 12px;border-radius:8px;border:1px solid #4a4b52;background:#121316;color:inherit;font:inherit;resize:vertical}label{font-weight:600}[hidden]{display:none!important}
 dialog{border:0;padding:0;background:#000d;max-width:none;max-height:none;width:100vw;height:100vh;overflow:auto;cursor:zoom-out}dialog img{display:block;margin:auto;max-width:none}
 @media(max-width:760px){main{grid-template-columns:1fr}.end{margin-left:0}.stage{height:46dvh}}
 """
@@ -53,6 +54,12 @@ def esc(x): return html.escape(str(x), quote=True)
 
 
 def _data(x): return json.dumps(x, ensure_ascii=False).replace('<', '\\u003c')
+
+
+def how(say, auto):
+    """To be shown each step or everything at the end: both said side by side, each with what is written in the chat for the same."""
+    one = lambda k, more, on, order: f'<label><input type="radio" name="how" value="{k}"{more}{" checked" if on else ""}><b>{esc(say["how_" + k])}</b><span>{esc(say[f"how_{k}_say"])}</span><code>{order}</code></label>'
+    return f'<fieldset class="how" data-steps="{esc(say["how_kept_steps"])}" data-auto="{esc(say["how_kept_auto"])}"><legend>{esc(say["how_on"])}</legend>{one("steps", "", not auto, STEPS)}{one("auto", AT, auto, AUTO)}<p role="status"></p></fieldset>'
 
 
 def page(title, files, say, lang='en', note='', choose=False, viewer=None, auto=None, which=False):
@@ -80,10 +87,10 @@ def page(title, files, say, lang='en', note='', choose=False, viewer=None, auto=
     yes = '' if pictured else f'<button class="main" id="yes">{esc(say["win_pick" if choose else "win_yes"])}</button>'
     n = max(1, min(len(shots), 3 if len(shots) == 3 else 2))
     told = {'done': say['win_done'], 'lost': say['win_lost'], 'chosen': (models[0][1] if models else '') if which or choose and not pictured else ''}
-    switch = '' if auto is None else f'<label class="auto"><input type="checkbox" id="auto"{" checked" if auto else ""}>{esc(say["win_auto"])}</label>'
-    return f'''<!doctype html><html lang="{esc(lang)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title><link rel="icon" href="data:,"><style>{CSS}</style><body style="--n:{n}"><header><h1>{esc(title)}</h1>{f"<p>{esc(note)}</p>" if note else ""}</header><main>{"".join(out)}</main>
+    switch, more, run = ('', '', '') if auto is None else (how(say, auto), (LOOKS / 'how.css').read_text(encoding='utf-8'), (LOOKS / 'how.js').read_text(encoding='utf-8'))
+    return f'''<!doctype html><html lang="{esc(lang)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title><link rel="icon" href="data:,"><style>{CSS}{more}</style><body style="--n:{n}"><header><h1>{esc(title)}</h1>{f"<p>{esc(note)}</p>" if note else ""}</header><main>{"".join(out)}</main>
 <footer><div class="row" id="ask">{yes}<button id="no">{esc(say["again"])}</button><button id="chat" class="end">{esc(say["win_chat"])}</button></div><div id="again" hidden><label for="words">{esc(say["what"])}</label><textarea id="words" maxlength="4000" placeholder="{esc(say["win_hint"])}"></textarea><div class="row"><button class="main" id="send">{esc(say["win_send"])}</button><button id="back">{esc(say["back"])}</button></div></div><div id="said" role="status" hidden></div>{switch}</footer><dialog><img alt=""></dialog>
-<script type="application/json" id="window">{_data(told)}</script><script>{JS}</script>{three}</body></html>'''.encode()
+<script type="application/json" id="window">{_data(told)}</script><script>{JS}{run}</script>{three}</body></html>'''.encode()
 
 
 def desktop():
@@ -105,9 +112,9 @@ def open_(url):
     return bool(webbrowser.open(url))
 
 
-def serve(files, body, opener=open_, hours=12.):
-    """Shows the page and waits: {'answer': 'yes'|'again'|'chat'|'closed'|'none', 'words', 'chosen', and 'auto' if the box said it}. 'none': no window could be opened."""
-    key, got, over, alive = secrets.token_urlsafe(18), {}, threading.Event(), {'n': 0, 'last': 0.}
+def serve(files, body, opener=open_, hours=12., switch=lambda on: None):
+    """Shows the page and waits: {'answer': 'yes'|'again'|'chat'|'closed'|'none', 'words', 'chosen', and 'auto' if it was said}. 'none': no window could be opened. switch: what to do as soon as automatic is pressed or left."""
+    key, got, over, alive, now = secrets.token_urlsafe(18), {}, threading.Event(), {'n': 0, 'last': 0.}, {}
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *x): pass
@@ -144,10 +151,13 @@ def serve(files, body, opener=open_, hours=12.):
 
         def do_POST(self):
             origin = self.headers.get('origin')
-            if not self.mine() or not self.path.endswith('/answer') or 'json' not in (self.headers.get('content-type') or '') or origin and origin not in (f'http://127.0.0.1:{s.server_port}', f'http://localhost:{s.server_port}'): return self.give(404)
+            if not self.mine() or not self.path.endswith(('/answer', '/how')) or 'json' not in (self.headers.get('content-type') or '') or origin and origin not in (f'http://127.0.0.1:{s.server_port}', f'http://localhost:{s.server_port}'): return self.give(404)
             try:
                 d = json.loads(self.rfile.read(min(int(self.headers.get('content-length') or 0), 20000))); said, words = d.get('answer'), str(d.get('words', '')).strip()[:4000]
             except (ValueError, AttributeError): return self.give(400)
+            if self.path.endswith('/how'):
+                if not isinstance(d.get('auto'), bool) or over.is_set(): return self.give(400)
+                now['auto'] = d['auto']; switch(d['auto']); return self.give(200, b'ok')
             if said not in ('yes', 'again', 'chat') or said == 'again' and not words: return self.give(400)
             if not over.is_set(): got.update(answer=said, words=words, chosen=str(d.get('chosen', ''))[:200], **({'auto': d['auto']} if isinstance(d.get('auto'), bool) else {}))
             self.give(200, b'ok'); over.set()
@@ -160,7 +170,7 @@ def serve(files, body, opener=open_, hours=12.):
             if time.time() > end or (alive['last'] and not alive['n'] and time.time() - alive['last'] > 8): break      # the window was closed with no answer
         time.sleep(.4)
     finally: s.shutdown(); s.server_close()
-    return got or {'answer': 'closed', 'words': '', 'chosen': ''}
+    return {**now, **(got or {'answer': 'closed', 'words': '', 'chosen': ''})}
 
 
 # --- one thing of the game -------------------------------------------------------------------------------------------------------------
@@ -204,10 +214,12 @@ def _viewer(forge, clips):
     return {'clips': clips, 'cel': s.get('family') == 'cel', 'game': {'pitch': s.get('camera_pitch', 40), 'pixels': s.get('person_pixels', 150), 'person': s.get('person', 1.8)}}
 
 
-def _switched(forge, got):
-    """The box of the window: to be asked at each step, or only at the end."""
-    from .plan import set_auto
-    return [set_auto(forge.at, got['auto'])] if got.get('auto', forge.auto) != forge.auto else []
+def _ask(forge, files, body, opener, hours):
+    """Shows it, and keeps at once what is pressed of automatic. Gives (what was answered, the lines that say so if it is not as it was)."""
+    from .plan import set_auto, told_auto
+    was = forge.auto; got = serve(files, body, opener or open_, hours, lambda on: set_auto(forge.at, on)) if opener or desktop() else {'answer': 'none', 'words': '', 'chosen': ''}
+    if got.get('auto', forge.auto) != forge.auto: set_auto(forge.at, got['auto'])
+    return got, [told_auto(forge.at)] if forge.auto != was else []
 
 
 def _by_itself(forge, id_, what, files, choose, note, hours, opener):
@@ -227,8 +239,7 @@ def show_all(forge, hours=12., opener=None):
         name = forge.row(i).get('name') or i; mine = [(Path(p), n) for p, n in e.get('files', ()) if Path(p).is_file()] or files_of(forge, i, 'done')
         for p, n in mine: label = f'{name} · {n}' if n and len(mine) > 1 else name; files.append((p, label)); of[label] = i
     if not files: return ['nothing waits to be seen']
-    got = serve(files, page(say['win_title_all'], files, say, forge.language, say['win_say_all'], False, _viewer(forge, _clips(files)), forge.auto, True), opener or open_, hours) if opener or desktop() else {'answer': 'none', 'words': '', 'chosen': ''}
-    told = _switched(forge, got)
+    got, told = _ask(forge, files, page(say['win_title_all'], files, say, forge.language, say['win_say_all'], False, _viewer(forge, _clips(files)), forge.auto, True), opener, hours)
     if got['answer'] == 'yes':
         for i in kept: forge.shown(i, 'done', 'yes', got['words'], 'window')
         return told + ['ANSWER yes, to all of it', 'NEXT [{}] {}'.format(*forge.next())]
@@ -256,8 +267,9 @@ def show(forge, id_, what, asked=(), choose=False, note='', hours=12., opener=No
     if forge.auto: return [f'note (it holds nothing up): {n}' for n in notes] + _by_itself(forge, id_, what, files, choose, note, hours, opener)
     name = row.get('name') or id_
     text = ' '.join(x for x in (note or say['win_say_' + what], say['win_through'] if any('forge.py through' not in n for n in notes) else '') if x)
-    got = serve(files, page(say['win_title_' + what].format(name=name), files, say, forge.language, text, choose, {**_viewer(forge, clips), 'grey': what == 'clay'}, False), opener or open_, hours) if opener or desktop() else {'answer': 'none', 'words': '', 'chosen': ''}
-    told = [f'note (it holds nothing up): {n}' for n in notes] + _switched(forge, got)
+    got, now = _ask(forge, files, page(say['win_title_' + what].format(name=name), files, say, forge.language, text, choose, {**_viewer(forge, clips), 'grey': what == 'clay'}, False), opener, hours)
+    told = [f'note (it holds nothing up): {n}' for n in notes] + now
+    if got['answer'] == 'closed' and forge.auto: return told + ['CLOSED after choosing automatic: go on alone, this one too.'] + _by_itself(forge, id_, what, files, choose, note, hours, opener)
     if got['answer'] in ('yes', 'again'):
         words_ = ' / '.join(x for x in (got['chosen'] if choose else '', got['words']) if x)
         forge.shown(id_, what, got['answer'], words_, 'window')

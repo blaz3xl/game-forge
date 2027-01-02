@@ -35,13 +35,13 @@ def is_auto(folder):
 
 def set_auto(folder, on):
     at = Path(folder) / 'AUTOMATIC'
-    if on: at.parent.mkdir(parents=True, exist_ok=True); at.write_text('game-forge asks nothing until everything is made. Without this file it asks at each showing: /game-forge:auto off\n', encoding='utf-8')
+    if on: at.parent.mkdir(parents=True, exist_ok=True); at.write_text('game-forge asks nothing until everything is made. Without this file it asks at each showing: /game-forge:steps\n', encoding='utf-8')
     else: at.unlink(missing_ok=True)
     return told_auto(folder)
 
 
 def told_auto(folder):
-    if is_auto(folder): return 'AUTOMATIC is ON: nothing is asked at each step, everything is shown once at the end. To be asked again: /game-forge:auto off'
+    if is_auto(folder): return 'AUTOMATIC is ON: nothing is asked at each step, everything is shown once at the end. To be asked again: /game-forge:steps'
     return 'AUTOMATIC is off: each thing is shown three times (its pictures, in grey, finished). To be shown everything only at the end: /game-forge:auto'
 
 
