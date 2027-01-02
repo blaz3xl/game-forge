@@ -4,7 +4,7 @@
 
 Most of what makes a game look amateur is not one bad model. It is twenty good ones that do not belong together. Game Forge writes the style down first, makes every order from it, judges every piece against it, and remembers what you refused.
 
-[En español](README.es.md)
+[En español](README.es.md) · **[Examples, with pictures and films](docs/examples.md)**
 
 > **The official art plugin of [Bellum Online](https://www.bellumonline.com)**, a dark fantasy MMORPG that is played in the browser. It was made to make that game, and everybody may use it for theirs. Nothing of the game's own art is inside.
 

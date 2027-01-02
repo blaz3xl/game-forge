@@ -4,7 +4,7 @@
 
 Lo que hace que un juego parezca de aficionado casi nunca es un modelo malo. Son veinte buenos que no pegan entre sí. Game Forge escribe primero el estilo, saca de él cada encargo, juzga con él cada pieza y se acuerda de lo que rechazaste.
 
-[In English](README.md)
+[In English](README.md) · **[Ejemplos, con fotos y vídeos](docs/ejemplos.md)**
 
 > **El plugin de arte oficial de [Bellum Online](https://www.bellumonline.com)**, un MMORPG de fantasía oscura que se juega en el navegador. Se hizo para crear ese juego, y cualquiera puede usarlo para el suyo. Dentro no va nada del arte del juego.
 
