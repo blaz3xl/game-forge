@@ -35,6 +35,7 @@ New:
 - **A person that is in the game already stays that person**: the first sheet is painted from what the game shows today (`"today"` in thing.json, or found by its name).
 - A skirt that the knees push and do not come through (`garb` `skirt`, `swing`), and a calm way of waiting (`rig.calm`), in the recipe itself.
 - Saving says it in one line when a person is heavier than the game's budget, and how much of that is its dark line.
+- **The eyes of a reviewer, written down** ([review.md](skills/game-forge/references/review.md)): what makes an animal or a house look wrong, what to mend before the painter sees it, what to look at once it stands in the game beside the old one, and how a correction is written.
 - Guides: the wait before the game; effects in two rounds; the movements that are seen most chosen from two or three recordings side by side.
 
 - `scan` reads whether a game is **2D, 2.5D or 3D**, and asks it first if nothing says it. In 2D it says what can be made today; frames of movement are not there yet.

@@ -38,7 +38,7 @@ A lantern, a torch, a staff. It is the cheapest drama there is, and it goes wron
 
 ## Rules
 
-- **The light tells where to go** ([maps.md](maps.md#5-dress-it)): the brightest is the goal or the danger.
+- **The light tells where to go** ([maps.md](maps.md#6-dress-it)): the brightest is the goal or the danger.
 - **One ceiling for all of it**, in milliseconds, in the style's `budget`, beside that of living things ([living.md](living.md#what-it-costs)). Each has a switch, and a weak machine loses them from the bottom of the table upwards: the sun and the grading stay.
 - **Skin, cloth, metal and hair are judged in four lights** before they are given for good: noon, against the sun, shade, and night by a fire. What looks right in one only was made for that one.
 - A fair game: fog, halo and grading may not hide a blow that is coming. Look at a fight with each of them.

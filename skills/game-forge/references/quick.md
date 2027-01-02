@@ -76,10 +76,12 @@ Each of the three showings is one command, run in the background; it ends when t
 
 Three answers: **Accept**, **Again** (and what they would change), **Talk in the chat**. Accept and Again are written down by themselves. Talk, or a closed window, writes nothing and is not a yes: go on in the chat. **A yes to the grey is not a yes to the paint.** Nothing of the two pages of a whole game is asked for, and nothing holds the window back: what `through` finds is only a note under it.
 
-Several things to show at once: `$F show sheets ID a.png="Short hair" b.png="Long hair" --choose`. A place has several files: `$F show done ID house.glb=House tree.glb=Tree`. `--say "one line under the title"`, in their language.
+Several things to show at once: `$F show sheets ID a.png="Short hair" b.png="Long hair" --choose`. A place has several files: `$F show done ID house.glb=House tree.glb=Tree`. `--say "..."`, in their language: what to look at, **what you yourself find weakest**, and what happens with a yes. What is half done is shown as half done.
 
 **No browser or desktop** (a server, a session from far away): the command says `NO WINDOW`. Show them the files and ask the same three with your question card; then `$F answer clay ID yes`, or `... again "their words"`. Talk: write nothing.
 
+- **Before the second showing, and before the painter gets your grey**: lay it over its sheet and mend what is built wrong; it comes back as you sent it. [review.md](review.md#mend-before-the-painter-not-after)
+- **Before the third**: look at it in the game, beside the old one, at noon and at night. [review.md](review.md#once-it-stands-in-the-game)
 - **Second showing: say that the colour comes next.** Folds, hands and shoulders are seen here, and mended for little. Arms and feet go where those of the bank's own figure go.
 - What you see wrong and can mend at once, mend. The rest is **said**, not hidden nor polished for an hour.
 

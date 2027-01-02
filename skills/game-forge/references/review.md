@@ -6,6 +6,7 @@ The user should never be the first to see that the chin is wrong. After every st
 
 1. Take the picture: `$F look out/clay.glb --clay --head --views front,side,back,three`. Look at it at full size and shrunk to the size it is played.
 2. Put it beside the sheet. Outline first: would the black shape be recognised? Then proportions, then planes, then details. In that order: a perfect buckle on a wrong torso is a wrong torso.
+   Then lay one OVER the other, half clear, at the same length: front, side and back. First be sure that it is THIS one's sheet, and not that of somebody dressed alike.
 3. Write down **the three worst faults**, each as *where - what is wrong - what it should be - by how much*: "jaw, front view - narrows to a point like a woman's in this style - corners as wide as the cheekbones, 2 cm lower - +12 mm each side". A fault without a measure is a complaint.
 4. Change **only** those. Keep the file from before.
 5. `$F versus before.glb after.glb --head --sheet sheets/turnaround.png`: the picture of before and after, front and profile, and the list of pieces that moved. It also names what was only repainted, given another shine, or moved by another clip. If a piece is there that is not in your list, undo it: the user had accepted that piece.
@@ -29,6 +30,8 @@ When the user names a fault, do the same with theirs: their words first, exactly
 
 - **People:** eyes at half the head; ears between brow and nose; hands as large as the face from chin to hairline; elbows at the waist; crotch at half the height; feet as long as the forearm; the neck comes out forwards, not up.
 - **Creatures:** where is the weight? would it stand? do legs bend where the animal's bend? is the danger (jaws, claws, sting) the clearest thing?
+- **Animals**, what turns one into another (a boar into a pig): **ears** thick at the root and sunk into the skull, never a blade; **tusks and horns** stout, oval, coming out of the lip or the bone; **eye** in a socket, with lids, under its brow; **nose** a real disc or pad with open nostrils; the line of **jaw and throat**; **legs** with knee and hock told, the hoof cloven or the toes apart, dewclaws rooted in the leg; where the **rump** falls. Then ask: somebody who knows nothing of it, which animal would they say?
+- **Buildings:** straight unless the sheet says otherwise; what hangs is held by something; roof, wall and foot each of a matter that is read from afar; the ends of beams and rafters are there; no hole to the sky, no face without its colour (underside of the eaves, gap between two door leaves, the room behind the window).
 - **Weapons:** haft thin enough for a hand (3 to 4 cm) and not longer than its wielder unless meant; head joined to the haft in a believable way; size at playing distance: usually 1.2 to 1.4 times the real one.
 - **Places:** is there somewhere to go? does the eye find it? is there anything for scale (door, stair, barrel)?
 - **Effects:** see [effects.md](effects.md#the-critic).
@@ -41,6 +44,25 @@ A thing alone always seems good enough. When a game has many, photograph ALL of 
 ## A second pair of eyes
 
 If helper agents were agreed (`rules.helpers`), give one ONLY the sheet, the picture and the style, without your reasons, and ask for the three worst faults. It has not fallen in love with the thing. If not, look away first: do another piece, then come back.
+
+## Mend before the painter, not after
+
+Whatever goes to be sculpted or painted over your own grey comes back pixel over pixel: a wrong ear comes back as a wrong ear, beautifully made. So the outline, what sticks out, eyes, hands and feet are right BEFORE the order goes. A faint line in your grey comes back as a beam or a seam, and a ragged cut where a part ends comes back as tufts: clean the first, cut the second straight.
+
+## Once it stands in the game
+
+Photograph it in the place of the old one, **beside it, from the same spot**, at noon and at night, from where it is played and from near. Then, in this order:
+
+1. **At noon it looks like its painted picture.** Darker or greyer? Find the cause before lightening anything: the picture read in the wrong colour space, the shade of the relief laid on a colour that has it already, or the game's own shade in the corners on top of both.
+2. **The fire warms it as it warms its neighbours**, and does not burn it: skin beside a flame is still skin, a wall is still a wall, the frame of a lamp is read against its own light.
+3. **From afar nobody looks undressed**: plain linen needs another tone than the skin, by day and by the fire.
+4. **Age is uneven**: moss, rust, damp and dust in patches, where the water runs and the sun does not reach. The same everywhere is a stain.
+5. Small things (candles, barrels, stones) in uneven groups, where somebody would have left them; never in a row.
+6. **Has the old one still more character?** Say what gives it (a dormer, moss, a crooked ridge) and go round once more before anybody sees it.
+
+## How a correction is written
+
+To a helper, to the painter or to yourself, the same way: what is GOOD and stays as it is, first and by name; then each fault with its number: where, what is seen, what the sheet has, by how much; the cause to look for, when it is a matter of light or colour; what must not be touched; and which picture will prove it. If they answer that you are the one who is wrong, look again: they have the thing before them.
 
 ## Before it is called finished
 
