@@ -42,4 +42,8 @@ A lantern, a torch, a staff. It is the cheapest drama there is, and it goes wron
 - **One ceiling for all of it**, in milliseconds, in the style's `budget`, beside that of living things ([living.md](living.md#what-it-costs)). Each has a switch, and a weak machine loses them from the bottom of the table upwards: the sun and the grading stay.
 - **Skin, cloth, metal and hair are judged in four lights** before they are given for good: noon, against the sun, shade, and night by a fire. What looks right in one only was made for that one.
 - A fair game: fog, halo and grading may not hide a blow that is coming. Look at a fight with each of them.
+- **Every place where people stop has its own fire**, and a fire that is seen lights what is round it: a flame that gives no light is the first thing that looks cheap. Use what already hangs there (lanterns, candles, braziers) before adding anything.
+- **Far from every fire people keep half of their colour**, under a cold light with a thin edge. All grey, they are statues. Measure it: how much colour skin has beside a fire and away from it.
+- **Nothing hides the hero**: a crown or a roof between the camera and the hero opens by a screen of dots round them. No more draws, nothing see-through.
+- **Noise without a sine** in clouds, mist and smoke. `fract(sin(dot(p, ...)) * 43758.5)` is rounded by the card otherwise in each square, their borders do not meet, and the clouds are torn paper with straight edges. `vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z);` costs the same.
 - **Say what was not tried**: another card, a phone, a crowd.
