@@ -63,7 +63,7 @@ Whoever you have, in this order:
 |---|---|
 | **Codex CLI** | signed in with your ChatGPT plan |
 | **An image tool connected to Claude Code** | Higgsfield or any other; if it spends credits, it asks first |
-| **ChatGPT or Gemini in your own Chrome or Brave** | only if you say yes. It opens a temporary chat in a tab of its own, sends the order, keeps the picture and closes the tab. ChatGPT does not paint in temporary chats: with it, only if you also say yes to normal ones, which stay in your history. Or together: it writes, *you* press send and save |
+| **ChatGPT or Gemini in your own Chrome or Brave** | only if you say yes. It opens a temporary chat in a tab of its own, sends the order, keeps the picture and closes the tab. ChatGPT does not paint in temporary chats: with it, only if you also say yes to one normal chat, always the same, deleted when it is full. Codex and the browser can relieve one another when a quota runs out. Or together: it writes, *you* press send and save |
 | **You** | a page with every order and a button to copy it; drop the pictures in a folder |
 
 It never types a password, never touches a captcha, never buys anything, never gets round a limit.

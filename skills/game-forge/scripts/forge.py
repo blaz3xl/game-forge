@@ -12,8 +12,9 @@ The forge from the terminal. Everything works with plain Python 3; Pillow is nee
   brief ID STEP                         everything a helper agent has to know for one step of one thing
 
   painters                              who can paint here, in order, and what the terms of the services say
-  painter WAY [--service chatgpt|gemini] [--mode debug|together] [--browser NAME] [--tool NAME] [--words "..."] [--normal-chats "..."]   write down what was agreed (codex tool browser hand)
-  browser [--ask --service chatgpt|gemini] [--lang L]   whether the user's browser is ready to paint, and how to get it ready; --ask: the question to put to them first
+  painter WAY [--service chatgpt|gemini] [--mode debug|together] [--browser NAME] [--tool NAME] [--words "..."] [--normal-chats "..."] [--then]   write down what was agreed (codex tool browser hand); --then: after the ones there, to relieve them when they have no quota
+  browser [--ask --service chatgpt|gemini] [--after WHO | --then WHO] [--lang L]   whether the user's browser is ready to paint, and how to get it ready; --ask: the question to put to them first (--after codex: «Codex paints; may this go on?»)
+  tray [--hours 4] [--stop]             joins the browser once (one Allow) and paints what paint leaves for it, for hours
   bone-ways                             where the bones can come from, for this plan and this computer
 
   example person|person-90s|corner ID   a complete anime person, or the pieces of a corner of the open air, in code that works: put in forge/things/ID/build.py, to be changed at its top
@@ -102,10 +103,10 @@ def main():
             print(f'{to / "style.json"}: a draft. Only assumed, so ask or decide, then empty the list "assumed": ' + ', '.join(style['assumed']))
         if (to / 'plan.json').exists(): print(f'{to / "plan.json"} was there already: left as it is')
         else: shutil.copyfile(HERE / 'assets' / 'plan.json', to / 'plan.json'); print(f'{to / "plan.json"}: write in it everything that will be made')
-        if not (to / '.gitignore').exists(): (to / '.gitignore').write_text('inbox/\norders/\nbrowser-notes.jsonl\nbrowser-pause.json\nproposals/\n__pycache__/\n', encoding='utf-8')
+        if not (to / '.gitignore').exists(): (to / '.gitignore').write_text('inbox/\norders/\nbrowser-notes.jsonl\nbrowser-pause.json\nchatgpt-chat.json\ntray/\nproposals/\n__pycache__/\n', encoding='utf-8')
         if (to.resolve().parent / '.git').exists(): print('its sheets weigh megabytes: only if they want them out of git, forge.py ignore (all of forge/) or forge.py ignore --sheets')
         return
-    if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'browser', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'views', 'carve', 'clay', 'beside', 'skills'):
+    if cmd in ('status', 'cost', 'gate', 'learn', 'memory', 'brief', 'painters', 'painter', 'browser', 'bone-ways', 'show', 'answer', 'orders', 'take', 'order', 'paint', 'tray', 'views', 'carve', 'clay', 'beside', 'skills'):
         from forge import plan
         add('--forge', default='forge')
         if cmd == 'status': show(plan.Forge(done().forge).status())
@@ -139,13 +140,14 @@ def main():
             done(); show(painters.told(painters.find()))
         elif cmd == 'painter':
             from forge import painters
-            add('way', choices=painters.WAYS); add('--service', default=''); add('--mode', default=''); add('--browser', default='', choices=('', 'chrome', 'brave', 'edge')); add('--tool', default=''); add('--words', default=''); add('--normal-chats', default='', metavar='WORDS'); a = done()
-            print(json.dumps(painters.agree(plan.Forge(a.forge), a.way, a.service, a.words, a.tool, a.mode, a.browser, a.normal_chats), ensure_ascii=False))
+            add('way', choices=painters.WAYS); add('--service', default=''); add('--mode', default=''); add('--browser', default='', choices=('', 'chrome', 'brave', 'edge')); add('--tool', default=''); add('--words', default=''); add('--normal-chats', default='', metavar='WORDS'); add('--then', action='store_true'); a = done(); f = plan.Forge(a.forge)
+            painters.agree(f, a.way, a.service, a.words, a.tool, a.mode, a.browser, a.normal_chats, a.then)
+            print(json.dumps(painters.queue(f) if a.then else painters.agreed(f), ensure_ascii=False))
         elif cmd == 'browser':
             from forge import browser
-            add('--ask', action='store_true'); add('--service', default='chatgpt', choices=tuple(browser.SITES)); add('--lang', default=''); a = done()
+            add('--ask', action='store_true'); add('--service', default='chatgpt', choices=tuple(browser.SITES)); add('--lang', default=''); add('--after', default='', choices=('', 'codex', *browser.SITES)); add('--then', default='', choices=('', 'codex', *browser.SITES)); a = done()
             lang = a.lang or (plan.Forge(a.forge).language if (Path(a.forge) / 'style.json').exists() else 'en')
-            if a.ask: print(browser.question(a.service, lang))
+            if a.ask: print(browser.question(a.service, lang, after=a.after, then=a.then))
             else: show(browser.told(lang))
         elif cmd == 'bone-ways':
             from forge import start, ways
@@ -216,6 +218,13 @@ def main():
             for i, s, where in placed: print(f'{where}'); show(sheet.measure(where, sheet.FIGURES.get(s))[0])
             for n in lost: print(f'  LOOK {n}: nobody knows what it is; call it <thing>.<sheet>.png')
             if not placed: print('nothing was taken')
+        elif cmd == 'tray':
+            from forge import tray
+            import signal
+            add('--hours', type=float, default=4); add('--stop', action='store_true'); a = done(); f = plan.Forge(a.forge)
+            if a.stop: return print('the tray closes' if tray.stop(f) else 'no tray is open')
+            signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+            tray.run(f, a.hours, lambda x: print(x, flush=True))
         elif cmd == 'skills':
             add('file', nargs='?'); a = done()
             f = plan.Forge(a.forge) if not a.file else None
@@ -233,15 +242,17 @@ def main():
                 from forge import sculpt
                 carved = [(a.id, j) for j in sculpt.jobs(f.at / 'things' / a.id, a.sheet)]
             words = lambda i, s, end: sculpt.asked(f, i, s, end)[0] if (i, s) in carved else sheet.order(s, f.style, f.thing(i), f.memory.order(i, f.kind(i), s), end)
-            from forge import painters
+            from forge import painters, tray
             how = painters.agreed(f) or {}
             if cmd == 'order':
                 if carved: return print('\n\n'.join((f'=== {s}, over ' + ' and '.join(map(str, sculpt.asked(f, i, s)[1])) + f'; take it in with: take FILE {i} {s}\n' if len(carved) else '') + words(i, s, how.get('way', 'codex') == 'codex') for i, s in carved))
                 print(words(a.id, a.sheet, how.get('way', 'codex') == 'codex'))
                 for r in sheet.references(f, a.id, a.sheet): print(f'goes with it: {r.resolve()}' + ('' if r.exists() else '   (not there yet: that one is painted first)'), file=sys.stderr)
                 return
-            debug = how.get('way') == 'browser' and how.get('mode') == 'debug'
-            if how.get('way') != 'codex' and not debug: raise SystemExit(f'paint is for Codex, or for the browser in the mode debug, and what was agreed is: {" ".join(how[k] for k in ("way", "mode") if k in how) or "nothing yet"}. See who can paint (forge.py painters), write it down (forge.py painter ...), or use: forge.py orders, forge.py take')
+            rows = painters.able(f)
+            if not rows:
+                how = painters.agreed(f) or {}
+                raise SystemExit(f'paint is for Codex, or for the browser in the mode debug with the yes given here, and what was agreed is: {" ".join(how[k] for k in ("way", "mode") if k in how) or "nothing yet"}. See who can paint (forge.py painters), write it down (forge.py painter ...), or use: forge.py orders, forge.py take')
             jobs = list(carved) or [(a.id, a.sheet)] if a.all is None else plan.to_paint(f, a.all)[:a.many]
             if not jobs: return print('nothing left to paint')
             for i, _ in jobs: f.may_paint(i)
@@ -250,30 +261,30 @@ def main():
                 for r in refs:
                     if not r.exists(): raise SystemExit(f'{r} is not there: the sheet {s} is painted from it, so that one comes first')
                 return words(i, s, end), refs
-            at = lambda i, s: sculpt.file_of(f.at / 'things' / i, s) if (i, s) in carved else f.at / 'things' / i / 'sheets' / f'{s}.png'
-            if debug:
+            at = lambda i, s: painters.home(f, i, s)
+            if tray.is_open(f):
+                for i, s in jobs:
+                    text, refs = make(i, s); tray.leave(f, i, s, text, refs)
+                    print(f'left for the tray: {at(i, s)}')
+                return
+            if not painters.free(f, rows): raise SystemExit(painters.nothing(f, rows))
+            def codex(i, s):
+                text, refs = make(i, s, True)
+                return sheet.paint(text, at(i, s), refs, a.model)
+            def web(how, left):
                 from forge import browser
                 import signal, tempfile
                 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))               # so that its tabs are closed also when it is told to stop
                 def keep(i, s, data):
-                    with tempfile.TemporaryDirectory() as d: (got := Path(d) / 'picture').write_bytes(data); out = painters.take(f, got, i, s) if (i, s) not in carved else at(i, s); out.write_bytes(data) if (i, s) in carved else None
+                    with tempfile.TemporaryDirectory() as d: (got := Path(d) / 'picture').write_bytes(data); out = painters.take(f, got, i, s)
                     out.with_suffix('.order.txt').write_text(words(i, s, False), encoding='utf-8'); return out
-                tell = lambda x: print(x, flush=True)
-                made, left, why = browser.work(f, how, jobs, make, keep, tell)
-                for i, s in made if not carved else (): show(sheet.measure(at(i, s), sheet.FIGURES.get(s))[0])
-                if why: print(f'STOPPED: {why}')
-                print(f'{len(made)} painted, {len(jobs) - len(made)} not. Look at each one before going on')
-                if len(made) < len(jobs): sys.exit(1)
-            elif carved:                                         # the same thing from several sides: ordered all at once
-                from concurrent.futures import ThreadPoolExecutor
-                with ThreadPoolExecutor(6) as pool: said = list(pool.map(lambda j: sheet.paint(*(lambda t, r: (t, at(*j), r))(*make(*j, True)), a.model), jobs))
-                show(said)
-                if not all(x.startswith('painted') for x in said): sys.exit(1)
-                print(f"then: forge.py carve {a.id}" + (' --paint' if a.sheet.startswith('paint') else ''))
-            else:
-                for i, s in jobs:
-                    got = sheet.paint(*(lambda t, r: (t, at(i, s), r))(*make(i, s, True)), a.model); print(got, flush=True)
-                    if not got.startswith('painted'): sys.exit(1)
+                return browser.work(f, how, left, make, keep, lambda x: print(x, flush=True))
+            made, left, why = painters.relay(f, jobs, codex, web, lambda x: print(x, flush=True), 6 if carved else 1)         # the same thing from several sides: ordered all at once
+            for i, s in made if not carved else (): show(sheet.measure(at(i, s), sheet.FIGURES.get(s))[0])
+            if why: print(f'STOPPED: {why}')
+            print(f'{len(made)} painted, {len(jobs) - len(made)} not. Look at each one before going on')
+            if len(made) < len(jobs): sys.exit(1)
+            if carved: print(f"then: forge.py carve {a.id}" + (' --paint' if a.sheet.startswith('paint') else ''))
     elif cmd == 'sheet':
         from forge import sheet
         add('file'); add('--want', type=int); a = done()

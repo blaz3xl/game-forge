@@ -2,6 +2,9 @@
 ChatGPT or Gemini, in the browser the user has open, through that browser's own remote debugging: it opens a temporary chat in a tab of its
 own, attaches the reference, writes the order, sends it, waits for the picture, keeps it whole and closes the tab.
 
+ChatGPT does not paint in temporary chats. With the user's own yes to a normal one it uses ONE, that it began itself and whose address it
+keeps (Chat): it writes in no other, and deletes that one and no other when it is full.
+
 The user switches debugging on in their browser, and the browser asks them again when the program connects. What connects to a browser in
 that way could reach all of it; so what this one may do is written here as a short list, and everything else is refused by the code:
 only the commands of MAY, only tabs it opened itself, only the two addresses of SITES, looked at again before every action. It signs in
@@ -26,6 +29,8 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .painters import paused, rest
+
 HERE = Path(__file__).resolve().parent
 MAY = {'Target.createTarget', 'Target.getTargetInfo', 'Target.attachToTarget', 'Target.closeTarget', 'Page.enable', 'Page.bringToFront', 'Page.getResourceTree', 'Page.getResourceContent', 'Runtime.evaluate', 'DOM.setFileInputFiles', 'Input.insertText'}
 LABELS = {'sendLabel': r'^(send|enviar)( (prompt|message|mensaje|petici[oó]n|indicaci[oó]n))?$', 'stopLabel': r'^(stop|detener|parar)\b', 'loginLabel': r'^(log in|sign in|iniciar sesi[oó]n|inicia sesi[oó]n|acceder)$',
@@ -37,7 +42,13 @@ LABELS = {'sendLabel': r'^(send|enviar)( (prompt|message|mensaje|petici[oó]n|in
 SITES = {
     'chatgpt': {**LABELS, 'name': 'ChatGPT', 'origin': 'https://chatgpt.com', 'start': 'https://chatgpt.com/?temporary-chat=true', 'normal': 'https://chatgpt.com/', 'tempParam': 'temporary-chat',
                 'editor': '#prompt-textarea[contenteditable=true], .ProseMirror[contenteditable=true], textarea#prompt-textarea', 'send': '[data-testid="send-button"], #composer-submit-button[data-testid*="send"]', 'stop': '[data-testid="stop-button"]',
-                'user': '[data-message-author-role="user"], [data-turn="user"]', 'login': '[data-testid="login-button"]', 'doors': ['auth.openai.com', 'auth0.openai.com']},
+                'user': '[data-message-author-role="user"], [data-turn="user"]', 'login': '[data-testid="login-button"]', 'doors': ['auth.openai.com', 'auth0.openai.com'],
+                # the one long chat: what the page says when it is full or is not there, and the three things pressed to delete it
+                'full': [r'conversation[^.\n]{0,30}too long|maximum length[^.\n]{0,30}conversation|(length limit|max(imum)? length)[^.\n]{0,40}(chat|conversation)', r'conversaci[oó]n[^.\n]{0,30}demasiado larga|(longitud|duraci[oó]n) m[aá]xima[^.\n]{0,30}(conversaci[oó]n|chat)|l[ií]mite de longitud[^.\n]{0,40}(conversaci[oó]n|chat)'],
+                'gone': [r'unable to load conversation|conversation[^.\n]{0,40}not found|no se (ha )?(pod(ido|[ií]a)|puede|pudo) (cargar|encontrar)[^.\n]{0,20}conversaci[oó]n'],
+                'more': '[data-testid="conversation-options-button"]', 'moreLabel': r'^(open )?conversation options$|^(abrir )?opciones de (la )?conversaci[oó]n$',
+                'remove': '[data-testid="delete-chat-menu-item"]', 'removeLabel': r'^(delete|eliminar|borrar)( (chat|conversation|el chat|la conversaci[oó]n))?$',
+                'sure': '[data-testid="delete-conversation-confirm-button"]', 'sureAbout': r'(delete|eliminar|borrar)[^?\n]{0,40}(chat|conversation|conversaci[oó]n)'},
     'gemini': {**LABELS, 'name': 'Gemini', 'origin': 'https://gemini.google.com', 'start': 'https://gemini.google.com/app', 'temp': 'button[data-test-id="temp-chat-button"]', 'tempLabel': r'temporary chat|(chat|conversaci[oó]n) temporal',
                'editor': 'rich-textarea [contenteditable=true], .ql-editor[contenteditable=true]', 'send': 'button.send-button:not(.stop)', 'stop': 'button.send-button.stop',
                'user': 'user-query', 'login': 'a[href*="accounts.google.com/ServiceLogin"]', 'doors': ['accounts.google.com']},
@@ -46,7 +57,8 @@ ASK = 'Make ONE picture, and answer with nothing but the picture. '             
 LEAST = 512                                                                         # a picture smaller than this is a preview or an ornament
 SHOWN = 160                                                                         # and one shown narrower than this is what we attached, or an icon
 WAIT = {'allow': 900, 'load': 60, 'attach': 90, 'start': 60, 'picture': 600, 'quiet': 90, 'still': 8, 'user': 600, 'beat': 2.}
-REST = {'same': 3600, 'other': 24 * 3600}                                           # after a limit: not again so soon, and not the other service instead
+CHAT = {'most': 25, 'slow': 3, 'first': 3}                                          # the one chat is full: so many pictures, or one takes so many times what the first ones took
+ONLY = 'Only the picture attached to THIS message counts; forget the earlier ones. '  # a long chat remembers
 
 
 class Stop(Exception):
@@ -60,9 +72,19 @@ class Refused(Stop):
     """The service does not paint in temporary chats. Normal ones are another thing to ask the user, never a way out taken from here."""
 
 
+class Full(Exception):
+    """The page says that the chat is too long."""
+
+
 class Lost(Exception):
     """A step was not found on the page. Nothing was pressed blindly; this picture goes another way."""
     def __init__(self, step, more=''): super().__init__(step + (f': {more}' if more else '')); self.step = step
+
+
+class Moved(Exception):
+    """The tab is at the service, but no longer at the chat it has to be in. Not a Lost: no step may take it for its own and go on."""
+    step = 'the chat'
+    def __init__(self): super().__init__('the tab is not where it was, so nothing was done there')
 
 
 # --- which browsers, and whether their switch is on ----------------------------------------------------------------------------------
@@ -205,6 +227,7 @@ class Browser:
     def __init__(self, line):
         self.line, self.n, self.mine, self.inbox = line, 0, {}, queue.Queue()       # mine: {tab: (service, session)}
         self.normal = False                                                         # normal chats, only after the user's own yes to them
+        self.own, self.pins = set(), {}                                             # the address of the chat it began; {tab: the path it has to be at}
         threading.Thread(target=self._ears, daemon=True).start()
 
     def _ears(self):
@@ -217,7 +240,7 @@ class Browser:
         params = dict(params or {})
         if method not in MAY: raise PermissionError(f'{method} is not among what this program may do')
         if method == 'Target.createTarget':
-            if params.get('url') not in {s['start'] for s in SITES.values()} | ({s['normal'] for s in SITES.values() if 'normal' in s} if self.normal else set()): raise PermissionError('only the two services may be opened')
+            if params.get('url') not in {s['start'] for s in SITES.values()} | ({s['normal'] for s in SITES.values() if 'normal' in s} | self.own if self.normal else set()): raise PermissionError('only the two services may be opened')
         elif method.startswith('Target.'):
             if params.get('targetId') not in self.mine: raise PermissionError('that tab was not opened by this program')
         else:
@@ -243,9 +266,10 @@ class Browser:
     def at_home(self, tab):
         u = urlsplit(self.address(tab)); site = SITES[self.mine[tab][0]]
         if f'{u.scheme}://{u.netloc}' != site['origin']: raise Away(u.hostname or '', site)
+        if tab in self.pins and not re.fullmatch(self.pins[tab], u.path): raise Moved()
 
-    def open(self, service, normal=False):
-        tab = self.call('Target.createTarget', {'url': SITES[service]['normal' if normal else 'start']})['targetId']
+    def open(self, service, normal=False, chat=''):
+        tab = self.call('Target.createTarget', {'url': chat or SITES[service]['normal' if normal else 'start']})['targetId']
         self.mine[tab] = (service, None)
         self.mine[tab] = (service, self.call('Target.attachToTarget', {'targetId': tab, 'flatten': True})['sessionId'])
         return tab
@@ -254,15 +278,15 @@ class Browser:
         if tab not in self.mine: return
         try: self.call('Target.closeTarget', {'targetId': tab}, wait=10)
         except (Lost, Stop, OSError): pass
-        self.mine.pop(tab, None)
+        self.mine.pop(tab, None); self.pins.pop(tab, None)
 
     def run(self, tab, code, value=True, wait=60):
         r = self.call('Runtime.evaluate', {'expression': code, 'awaitPromise': True, 'returnByValue': value, 'userGesture': True}, tab, wait)
         if 'exceptionDetails' in r: raise Lost('reading the page', str(r['exceptionDetails'].get('text', ''))[:80])
         return r['result'].get('value') if value else r['result']
 
-    def eyes(self, tab, what='look', order=''):
-        site = {**{k: v for k, v in SITES[self.mine[tab][0]].items() if k not in ('start', 'normal', 'doors', 'name')}, 'order': order}
+    def eyes(self, tab, what='look', order='', chat=None, mark=''):
+        site = {**{k: v for k, v in SITES[self.mine[tab][0]].items() if k not in ('start', 'normal', 'doors', 'name')}, 'order': order, 'chat': chat, 'mark': mark}
         got = self.run(tab, f"/*forge:{what}*/({(HERE / 'eyes.js').read_text(encoding='utf-8').strip()})({json.dumps(site)}, {json.dumps(what)})") or {}
         if got.get('away'): raise Away('', SITES[self.mine[tab][0]])
         return got
@@ -290,15 +314,48 @@ class _Folder:
     def __exit__(self, *a): self.folder.cleanup()
 
 
+# --- the one long chat ---------------------------------------------------------------------------------------------------------------
+class Chat:
+    """
+    The one normal chat that this program began: its address, kept beside painter.json, and how it has gone. An address that was not written
+    here, by this computer for this folder, is nobody's: it is neither opened nor deleted.
+    """
+    def __init__(self, forge, service='chatgpt'):
+        self.p, self.key, self.site = forge.at / f'{service}-chat.json', seal(forge), SITES[service]
+        try: row = json.loads(self.p.read_text(encoding='utf-8'))
+        except (OSError, ValueError): row = {}
+        good = self.ours(str(row.get('url', ''))) and row.get('seal') == self._seal(row['url'])
+        self.row = row if good else {}
+
+    def ours(self, url): return bool(re.fullmatch(re.escape(self.site['origin']) + r'/c/[\w-]+', url))
+    def _seal(self, url): return hashlib.sha256(f'{self.key}|{url}'.encode()).hexdigest()[:16]
+    @property
+    def url(self): return self.row.get('url', '')
+    def save(self): self.p.write_text(json.dumps(self.row) + '\n', encoding='utf-8')
+    def begin(self, url): self.row = {'url': url, 'seal': self._seal(url), 'sent': 1, 'times': []}; self.save()
+    def forget(self): self.row = {}; self.p.unlink(missing_ok=True)
+
+    def took(self, seconds):
+        """Notes how long a picture took. Returns why the chat is full now, or nothing."""
+        if not self.url: return ''
+        first = self.row['times']
+        slow = len(first) >= CHAT['first'] and seconds > CHAT['slow'] * sum(first) / len(first)
+        if len(first) < CHAT['first']: first.append(round(seconds, 2))
+        self.save()
+        return 'it has grown slow' if slow else f"it holds {CHAT['most']} pictures" if self.row['sent'] >= CHAT['most'] else ''
+
+
 # --- one picture ---------------------------------------------------------------------------------------------------------------------
 class Hand:
-    """One order in one temporary chat of one service."""
-    def __init__(self, browser, service, say=print, normal=False):
+    """One order in one temporary chat of one service, or in the one chat that is this program's own."""
+    def __init__(self, browser, service, say=print, normal=False, chat=None):
         self.b, self.service, self.site, self.say, self.tab, self.normal, self.text, self.before = browser, service, SITES[service], say, None, normal, '', set()
+        self.chat, self.sent = chat if normal else None, False
+        if self.chat and self.chat.url: self.b.own.add(self.chat.url)
 
     def _state(self):
         """What the page shows, with the three things that are not ours to solve told apart: signing in, a human check, a limit."""
-        try: s = self.b.eyes(self.tab, order=self.text)
+        try: s = self.b.eyes(self.tab, order=self.text, mark=ONLY if self.chat else '')
         except Away as a: return {'login': True} if a.door else {'away': a.host or 'another address'}
         except Lost: return {}                                                      # the page was changing under us: look again
         return s
@@ -309,6 +366,7 @@ class Hand:
         while True:
             s = self._state()
             if s.get('refused') and not self.normal: raise Refused(f"{self.site['name']} does not paint in temporary chats: «{s['refused']}»")
+            if self.chat and s.get('full'): raise Full(s['full'])
             if s.get('limit'): raise Limit(s['limit'])
             if s.get('away') and s['away'] != 'another address': raise Stop(f"the tab went to {s['away']}, which is not {self.site['name']}: nothing was done there")
             need = 'sign in' if s.get('login') else 'answer the human check' if s.get('human') else 'close the window that is open on that page' if s.get('window') else ''
@@ -323,25 +381,79 @@ class Hand:
 
     def paint(self, text, refs=()):
         """Returns the bytes of the picture as the service gave them. Whatever happens, its tab is closed."""
-        self.text, self.refs = ' '.join(text.split()), refs
+        text, self.refs, why = ' '.join(text.split()), refs, f"{self.site['name']} keeps asking for the user"
         for _ in range(3):
-            self.helped = False
+            self.helped, self.sent, url = False, False, self.chat.url if self.chat else ''
+            self.text = f"{ONLY}Request {self.chat.row.get('sent', 0) + 1} of this chat. {text}" if self.chat else text     # no two alike in one chat
             try:
-                self.tab = self.b.open(self.service, self.normal)
+                self.tab = self.b.open(self.service, self.normal, url)
+                if url and not self._back(url): continue
+                if self.chat: self._stay(urlsplit(url or self.site['normal']).path)
                 s = self._until(lambda s: s.get('loaded') and s.get('editor'), WAIT['load'], 'where one writes')
                 if self.helped: continue                                            # the user signed in or solved something: begin clean
                 with self._copies(refs) as files: return self._order(s, self.text, files)
+            except Moved:
+                if self.sent: raise                                                 # the order went: it is not sent twice
+                why = f"the tab does not stay in its chat at {self.site['name']}: nothing was sent"
+            except Full:
+                if not (self.chat and self.chat.url): raise Lost('the chat', 'the page says that a new one is too long already')
+                self._drop('the page says it is too long')
             except Away as a: raise Stop(f"the tab left {self.site['name']}{' to sign in' if a.door else ''}: nothing more was done")
-            finally: self.b.shut(self.tab)
-        raise Stop(f"{self.site['name']} keeps asking for the user")
+            finally:
+                self._remember()
+                self.b.shut(self.tab)
+        raise Stop(why)
 
-    def _press(self, what, tries=5):
+    def _stay(self, path):
+        """From here on nothing is done in this tab unless it is at this path."""
+        self.path, self.b.pins[self.tab] = path, re.escape(path)
+
+    def _at(self): return re.split(r'[?#]', self.b.address(self.tab))[0]
+
+    def _back(self, url):
+        """Is the chat it began still there? If not, or if that cannot be seen, it is forgotten and a new one begins."""
+        here = lambda: self._at() == url
+        try:
+            s = self._until(lambda s: s.get('loaded') and (s.get('ours') or s.get('gone') or not here()), WAIT['load'], 'the chat it began')
+            if self.helped: return False
+            if s.get('ours') and not s.get('gone') and here(): return True
+            self.say(f"the chat this program began is not there any more (deleted?): a new one begins")
+        except Lost: self.say(f'LOOK the chat this program began could not be seen again: a new one begins. If it is still in the history, the user deletes it by hand: {url}')
+        self.chat.forget(); self.b.shut(self.tab)
+        return False
+
+    def _remember(self):
+        """Writes down the address of the chat that has just begun: only while the page there shows the order that this program sent."""
+        if not (self.chat and self.sent and not self.chat.url and self.tab in self.b.mine): return
+        try:
+            url = self._at()
+            if self.chat.ours(url) and self.b.eyes(self.tab, order=self.text)['asked'] and self._at() == url:
+                self.chat.begin(url); self.b.own.add(url); self._stay(urlsplit(url).path)
+        except (Lost, Moved, Stop, Away, KeyError): pass
+
+    def _drop(self, why):
+        """Deletes the chat it began and no other: the tab at that very address, looked at again before each press. If in doubt, nothing."""
+        url = self.chat.url; path = urlsplit(url).path
+        try:
+            self._stay(path)
+            if self._at() != url: raise Moved()
+            for what in ('more', 'remove', 'sure'): self._press(what, chat=path)
+            end = time.time() + WAIT['load']
+            while self._at() == url:
+                if time.time() > end: raise Lost('deleting', 'the chat is still shown')
+                time.sleep(WAIT['beat'])
+            self.say(f'the chat of this program was full ({why}): it was deleted, and a new one begins')
+        except (Lost, Moved, Stop, Away): self.say(f'LOOK the chat of this program is full ({why}) and it could not be surely deleted: a new one begins, and the user deletes the old one by hand: {url}')
+        self.chat.forget(); self.b.shut(self.tab)
+
+    def _press(self, what, tries=5, chat=None):
         for _ in range(tries):
-            did = self.b.eyes(self.tab, what)['did']
+            did = self.b.eyes(self.tab, what, chat=chat)['did']
             if did == 'pressed': return True
+            if did == 'moved': raise Moved()
             if did == 'money': raise Lost(what, 'what is in its place leads to a payment; it was not pressed')
             time.sleep(WAIT['beat'])
-        raise Lost(what, {'missing': 'it is not on the page', 'off': 'it stays off', 'covered': 'something covers it'}[did])
+        raise Lost(what, {'missing': 'it is not on the page', 'off': 'it stays off', 'covered': 'something covers it', 'many': 'there is more than one'}[did])
 
     def _copies(self, refs):
         """The references under names that say nothing, in a folder of their own that the browser can read and that goes away at the end."""
@@ -365,8 +477,13 @@ class Hand:
         except Lost: raise Lost('writing the order', 'what the box holds is not the order, so it was not sent')
         if not s['temporary'] and not self.normal: raise Lost('temporary chat', 'it went off, so nothing was sent')
         self.before = set(s['there'])                                               # pictures that were there before asking are not the answer
+        if self.chat and self.chat.url: self.chat.row['sent'] += 1; self.chat.save()
+        begun = time.time()
         self._send()
-        return self._picture()
+        data = self._picture()
+        self._remember()
+        if self.chat and (why := self.chat.took(time.time() - begun)): self._drop(why)
+        return data
 
     def _attach(self, files):
         before = self._until(lambda s: s.get('files'), 15, 'where a picture is attached')
@@ -382,7 +499,10 @@ class Hand:
         while time.time() < end:
             s = self._until(lambda s: 'editor' in s, WAIT['start'], 'send')
             if s['asked'] or s['busy'] or pressed and not s['text'].strip(): return
-            if s['text'].strip(): pressed = self._press('send')
+            if s['text'].strip():
+                new = self.chat and not self.chat.url
+                pressed = self.sent = self._press('send', chat=self.path if self.chat else None)
+                if new: self.b.pins[self.tab] = rf"{re.escape(self.path)}|/c/[\w-]+"   # the chat gets its address now
             time.sleep(WAIT['beat'])
         raise Lost('send', 'it was pressed and nothing began')
 
@@ -392,6 +512,7 @@ class Hand:
         while time.time() < end:
             s = self._until(lambda s: 'pictures' in s, WAIT['load'], 'the answer')
             found |= s['asked']
+            self._remember()
             good = [p for p in s['pictures'] if max(p['w'], p['h']) >= LEAST and min(p['w'], p['h']) >= LEAST / 2 and p['shown'] >= SHOWN and p['src'] not in self.before]
             if good:
                 best = max(p['w'] * p['h'] for p in good); p = [p for p in good if p['w'] * p['h'] == best][-1]
@@ -428,19 +549,21 @@ class Hand:
 NO_TEMPORARY = 'Normal chats are another question, that the user answers apart (forge.py browser --ask --service chatgpt; then painter ... --normal-chats "their words"): do not switch to them by yourself. With a ChatGPT plan, Codex paints with the same account and without the browser (forge.py painter codex); or go on together or by hand'
 
 
+def join(wanted, say=print):
+    """(the browser agreed, or the one whose switch was turned on last, joined once; its name)."""
+    row = choose(look(), wanted)
+    if not row: raise SystemExit('no browser with remote debugging switched on: forge.py browser says how')
+    try: return connect(row, say), row['browser']
+    except Stop as e: raise SystemExit(f'{e}. Nothing was sent')
+
+
+def normal_chats(agreed): return bool(agreed.get('normal_chats')) and 'normal' in SITES[agreed['service']]
+
+
 # --- a batch -------------------------------------------------------------------------------------------------------------------------
 def seal(forge):
     """Ties a yes to this folder of this computer: a painter.json that came with somebody else's repository is not this user's word."""
     return hashlib.sha256(f'{platform.node()}|{Path.home()}|{forge.at.resolve()}'.encode()).hexdigest()[:16]
-
-
-def paused(forge, service):
-    """Why this service may not be used now, after a limit that it or the other one told. Empty if it may."""
-    p = forge.at / 'browser-pause.json'
-    if not p.exists(): return ''
-    row = json.loads(p.read_text(encoding='utf-8')); gone = time.time() - row['at']
-    if gone >= REST['same' if row['service'] == service else 'other']: return ''
-    return f"{SITES[row['service']]['name']} said {max(1, round(gone / 60))} minutes ago that there are no more pictures for now: «{row['says']}». " + ('Wait for it' if row['service'] == service else 'The other service is not used to get round that') + '; go on with what needs no picture, or hand over the orders (forge.py orders)'
 
 
 def note(forge, service, where, step, lang=''):
@@ -464,27 +587,23 @@ def work(forge, agreed, jobs, make, keep, say=print, browser=None):
     if agreed.get('seal') != seal(forge): raise SystemExit('the yes in painter.json was not given here: ask the user (forge.py browser --ask) and write it down again')
     if why := paused(forge, service): raise SystemExit(why)
     where = agreed.get('browser', '')
-    if browser is None:
-        row = choose(look(), where)
-        if not row: raise SystemExit('no browser with remote debugging switched on: forge.py browser says how')
-        where = row['browser']
-        try: browser = connect(row, say)
-        except Stop as e: raise SystemExit(f'{e}. Nothing was sent')
-    browser.normal = normal = bool(agreed.get('normal_chats')) and 'normal' in SITES[service]
+    if browser is None: browser, where = join(where, say)
+    browser.normal = normal = normal_chats(agreed)
+    chat = Chat(forge, service) if normal else None
     done, left, bad, why = [], list(jobs), 0, ''
     try:
         while left:
             id_, sheet = left[0]
             try: text, refs = make(id_, sheet)
             except SystemExit as e: say(f'  LOOK {id_} {sheet}: {e}'); left.pop(0); continue
-            try: data = Hand(browser, service, say, normal).paint(ASK + text, refs); say(f'painted: {keep(id_, sheet, data)}'); done.append(left.pop(0)); bad = 0
-            except Lost as e:
+            try: data = Hand(browser, service, say, normal, chat).paint(ASK + text, refs); say(f'painted: {keep(id_, sheet, data)}'); done.append(left.pop(0)); bad = 0
+            except (Lost, Moved) as e:
                 note(forge, service, where, e.step); left.pop(0); bad += 1
                 say(f'  LOOK {id_} {sheet}: step not found: {e}. For this one: forge.py orders {id_} (together, or by hand)')
                 if bad == 2: why = 'two in a row failed: the page may have changed'; break
             except Refused as e: why = f'{e}. {NO_TEMPORARY}'; break
             except Limit as e:
-                (forge.at / 'browser-pause.json').write_text(json.dumps({'service': service, 'at': time.time(), 'says': str(e)}, ensure_ascii=False) + '\n', encoding='utf-8')
+                rest(forge, service, str(e))
                 why = f"{SITES[service]['name']} has no more pictures for now: «{e}»"; break
             except Stop as e: why = str(e); break
     finally: browser.close()
@@ -512,11 +631,15 @@ You can answer:
 3. No: I give you the orders to copy, and you paint them wherever you like.
 {normal}
 I ask only once for this game.''',
+        'relay': '{first} paints; when it has no quota left, may {next} go on in your {b}?',
+        'relieved': '{first} paints in your {b}; when it has no quota left, may {next} go on?',
         'codex': '''
 If you have a ChatGPT plan, there is something better: Codex paints with that same account and needs no browser. That is what I propose first.
 ''',
         'normal': '''
-And one question apart, which a yes to the first does not answer. ChatGPT does not paint in temporary chats (seen on 1 January 2027), so by itself it would have to use NORMAL chats: each sheet stays as a chat in your history, where I neither delete nor rename anything, and the data settings of your account apply to it. I do it only if you say so, in words like «normal chats too». If not, ChatGPT stays for 2 and 3.
+And one question apart, which a yes to the first does not answer: ChatGPT does not paint in temporary chats (seen on 1 January 2027).
+By itself it would use ONE normal chat, always the same, so the pictures stay in that chat of your history, under your account's data settings, until it is deleted (when it is full I delete it, only that one, and begin another). Codex and ChatGPT live on the same account, and the service's terms speak against automatic use, so the risk is that account's.
+I do it only if you say so, in words like «a normal chat too». If not, ChatGPT stays for 2 and 3.
 '''},
     'es': {
         'ready': '{b}: listo. Cuando salga el primer encargo, {b} pregunta si lo permites: pulsa Permitir.', 'off': '{b}: el interruptor está apagado.\n   1. En {b}, abre {page}\n   2. Marca la casilla que permite la depuración remota («Allow remote debugging for this browser instance»; hace falta la versión 144 o posterior)\n   3. Deja {b} abierto y ejecuta esto otra vez',
@@ -537,11 +660,15 @@ Puedes contestar:
 3. No: te doy los encargos para copiar y los pintas donde quieras.
 {normal}
 Solo lo pregunto una vez para este juego.''',
+        'relay': 'Pinta {first}; cuando se quede sin cupo, ¿puede seguir {next} en tu {b}?',
+        'relieved': 'Pinta {first} en tu {b}; cuando se quede sin cupo, ¿puede seguir {next}?',
         'codex': '''
 Si tienes un plan de ChatGPT hay algo mejor: Codex pinta con esa misma cuenta y no necesita el navegador. Es lo primero que te propongo.
 ''',
         'normal': '''
-Y una pregunta aparte, que no se contesta con el sí de arriba. ChatGPT no pinta en los chats temporales (visto el 1 de enero de 2027), así que para hacerlo yo solo tendría que usar chats NORMALES: cada lámina se queda como un chat en tu historial, donde no borro ni cambio de nombre nada, y se le aplican los ajustes de datos de tu cuenta. Solo lo hago si lo dices tú, con palabras como «también chats normales». Si no, ChatGPT queda para la 2 y la 3.
+Y una pregunta aparte, que no se contesta con el sí de arriba: ChatGPT no pinta en los chats temporales (visto el 1 de enero de 2027).
+Yo solo usaría UN chat normal, siempre el mismo, así que las imágenes se quedan en ese chat de tu historial, con los ajustes de datos de tu cuenta, hasta que se borra (cuando se llena lo borro, solo ese, y empiezo otro). Codex y ChatGPT viven en la misma cuenta, y las condiciones del servicio hablan en contra del uso automático, así que el riesgo es para esa cuenta.
+Solo lo hago si lo dices tú, con palabras como «también un chat normal». Si no, ChatGPT queda para la 2 y la 3.
 '''},
 }
 
@@ -556,9 +683,15 @@ def told(lang='en', rows=None):
     return out or [t['none']]
 
 
-def question(service, lang='en', rows=None):
-    from .painters import TERMS
+def question(service, lang='en', rows=None, after='', then=''):
+    """after = who paints before this service; then = who goes on when it has no quota. Both yeses may be asked for at once."""
+    from .painters import NAMES, TERMS
     rows = look() if rows is None else rows
     b = next((r['browser'] for r in rows if r['port']), rows[0]['browser'] if rows else 'Chrome')
     t = SAY.get(lang.split('-')[0], SAY['en']); more = {k: t[k] if 'normal' in SITES[service] else '' for k in ('codex', 'normal')}
-    return t['ask'].format(**more, name=SITES[service]['name'], b=b, page=PAGES[b], says=TERMS[service]['says'], where='  '.join(TERMS[service]['where']))
+    first = ''
+    if after or then:
+        names = dict(first=NAMES[after or service], next=NAMES[then or service], b=b)
+        first = t['relay' if after else 'relieved'].format(**names) + '\n\n'
+        if 'codex' in (after, then): more['codex'] = ''
+    return first + t['ask'].format(**more, name=SITES[service]['name'], b=b, page=PAGES[b], says=TERMS[service]['says'], where='  '.join(TERMS[service]['where']))

@@ -130,7 +130,7 @@ f = finish.Finish('out/bake'); f.skin('skin', '#b98a6c', blood=[(knee, .06, .8),
 - **Hollows are wide and soft and have no edge.** One with an edge is read as a line drawn on the skin, on back and ribs before anywhere. Look at both twice: without the relief, and at the relief alone. What is still a line goes out.
 - **Do not correct its colour by numbers afterwards.** Greyed, calmed or darkened "to come nearer the sheet", skin dies. Nor hair nearly black: it loses its shape.
 
-**Painted over its clay:**
+**Painted over its clay** (for an order of your own, [the six things it says](painters.md#an-order-that-comes-back-pixel-over-pixel)):
 
 1. In thing.json, `"over"`: one entry for each region, with what is seen there in the painter's words, its views, its pieces; an arm, a hand or a foot alone, turned four times (`"upright"`, `"mirror"`). The head of `forge/over.py` has the whole example.
 2. `$F clay ID out/thing.glb` draws them without light. `$F paint ID REGION` orders each one painted over: same canvas, same outline, flat light, the tones of the sheet. Without Codex the same orders are in `$F orders ID`, with the clay to attach.
